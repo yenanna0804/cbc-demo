@@ -473,11 +473,11 @@ function seed(){
     });
   });
   const users = [
-    {id:'U1', username:'soanthao1', name:'Nguyễn Văn An', unit:'VNPT-VinaPhone', phone:'0912345101', email:'an.nv@vnpt.vn', role:'SO', status:'active'},
-    {id:'U2', username:'soanthao2', name:'Trần Thị Bình', unit:'VNPT-VinaPhone', phone:'0912345102', email:'binh.tt@vnpt.vn', role:'SO', status:'active'},
-    {id:'U3', username:'pheduyet1', name:'Lê Minh Châu', unit:'VNPT-VinaPhone', phone:'0912345103', email:'chau.lm@vnpt.vn', role:'PD', status:'active'},
-    {id:'U4', username:'pheduyet2', name:'Phạm Quốc Dũng', unit:'VNPT-VinaPhone', phone:'0912345104', email:'dung.pq@vnpt.vn', role:'PD', status:'active'},
-    {id:'U5', username:'quantri', name:'Hoàng Thu Hà', unit:'VNPT-VinaPhone', phone:'0912345105', email:'ha.ht@vnpt.vn', role:'QT', status:'active'}];
+    {id:'U1', username:'soanthao1', name:'Nguyễn Văn An', unit:'VNPT-VinaPhone', phone:'0912345101', role:'SO', status:'active'},
+    {id:'U2', username:'soanthao2', name:'Trần Thị Bình', unit:'VNPT-VinaPhone', phone:'0912345102', role:'SO', status:'active'},
+    {id:'U3', username:'pheduyet1', name:'Lê Minh Châu', unit:'VNPT-VinaPhone', phone:'0912345103', role:'PD', status:'active'},
+    {id:'U4', username:'pheduyet2', name:'Phạm Quốc Dũng', unit:'VNPT-VinaPhone', phone:'0912345104', role:'PD', status:'active'},
+    {id:'U5', username:'quantri', name:'Hoàng Thu Hà', unit:'VNPT-VinaPhone', phone:'0912345105', role:'QT', status:'active'}];
   users.forEach(u => { u.password = 'Demo@123'; u.failLogin = 0; u.createdAt = now(); });
   const priorities = CMAS.map(x => ({...x, active:true}));
   const T = (code, group, header, body, mi=4370) => ({id:code, code, name:header.replace(/[\[\]]/g,''), group, header, body, mi, active:true, createdAt:now()});
@@ -751,7 +751,7 @@ function migrate(){
   if (S.settings.otpSendMax == null){ S.settings.otpSendMax = 3; S.settings.otpSendWindow = 5; }
   if (S.settings.pwMaxFail == null){ S.settings.pwMaxFail = 5; S.settings.pwFailWindow = 15; S.settings.pwLockMin = 15; }
   S.users.forEach(u => { delete u.mustChange; });
-  if (!S.roles){ S.roles = JSON.parse(JSON.stringify(ROLES0)); S.users.forEach(u => { if (!u.email) u.email = ''; }); }
+  if (!S.roles){ S.roles = JSON.parse(JSON.stringify(ROLES0)); }
   if (!S.permSplit){ S.permSplit = 1; S.roles.forEach(r => { if (r.perms.includes('msg.compose')) r.perms = PERM_ALL.filter(p => r.perms.includes(p) || ['msg.submit','msg.change','msg.retry'].includes(p)); }); }
   if (!S.seed31){ S.seed31 = 1; S.settings.approveUpdateStop = false; }
   if (!S.seedCmas){ S.seedCmas = 1; S.priorities = CMAS.map(x => ({...x, active:true})); S.templates.forEach(t => { delete t.sound; if (!S.priorities.some(p => p.mi===t.mi)) t.mi = 4370; }); }
@@ -1642,7 +1642,7 @@ function saveSettings(fd){
 }
 /* ---------- Quản trị người dùng: tài khoản, vai trò, quyền (17/11) ---------- */
 let userFilter = {q:'', role:'', st:''};
-const USER_COLS = ['ten_dang_nhap','ho_ten','don_vi','so_dien_thoai','email','vai_tro'];
+const USER_COLS = ['ten_dang_nhap','ho_ten','don_vi','so_dien_thoai','vai_tro'];
 const errBox = (id, e) => { $(id).innerHTML = `<div class="alert err"><ul>${e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`; };
 const PW_RULE = 'Ít nhất 8 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt.';
 const pwOk = v => v.length >= 8 && /[A-Z]/.test(v) && /[a-z]/.test(v) && /\d/.test(v) && /[^A-Za-z0-9]/.test(v);
@@ -1663,18 +1663,18 @@ function viewAccounts(){
   const f = userFilter; let list = S.users;
   if (f.role) list = list.filter(u => f.role==='_none' ? !RO(u.role) : u.role===f.role);
   if (f.st) list = list.filter(u => u.status===f.st);
-  if (f.q){ const k = noAccent(f.q.toLowerCase()); list = list.filter(u => noAccent(`${u.username} ${u.name} ${u.phone} ${u.email||''} ${u.unit}`.toLowerCase()).includes(k)); }
+  if (f.q){ const k = noAccent(f.q.toLowerCase()); list = list.filter(u => noAccent(`${u.username} ${u.name} ${u.phone} ${u.unit}`.toLowerCase()).includes(k)); }
   const st = u => u.status==='active' ? '<span class="badge b-broadcasting">Hoạt động</span>' + (u.tmpLockUntil > now() ? `<div class="small" style="color:#c05000">Tạm khoá đến ${fmtHM(u.tmpLockUntil).slice(-5)}</div>` : '') : `<span class="badge b-rejected">Đã khoá</span>${u.lockReason?`<div class="small muted" style="max-width:180px">${esc(u.lockReason)}</div>`:''}`;
   return `<div class="ph"><h1>Quản trị người dùng</h1><div class="sp"></div><div class="acts"><button class="btn pri" data-act="userEdit">+ Thêm tài khoản</button><button class="btn" data-act="userImport">Import tài khoản</button></div></div>
   ${userTabs('')}
   <div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="userFilter">
-    <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Tên đăng nhập, họ tên, số điện thoại, email"></div>
+    <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Tên đăng nhập, họ tên, số điện thoại"></div>
     <div><label class="f">Vai trò</label><select name="role"><option value="">Tất cả</option>${S.roles.map(x => `<option value="${x.id}" ${f.role===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}<option value="_none" ${f.role==='_none'?'selected':''}>Chưa phân quyền</option></select></div>
     <div><label class="f">Trạng thái</label><select name="st"><option value="">Tất cả</option><option value="active" ${f.st==='active'?'selected':''}>Hoạt động</option><option value="locked" ${f.st==='locked'?'selected':''}>Đã khoá</option></select></div>
     <div style="min-width:auto"><button class="btn pri">Lọc</button></div></form></div>
-  ${list.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th>Họ tên · Tên đăng nhập</th><th>Đơn vị</th><th>Vai trò</th><th>SĐT nhận OTP · Email</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead><tbody>
+  ${list.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th>Họ tên · Tên đăng nhập</th><th>Đơn vị</th><th>Vai trò</th><th>SĐT nhận OTP</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead><tbody>
   ${list.map((u,i) => `<tr><td>${i+1}</td><td><b>${esc(u.name)}</b>${u.id===me.id?' <span class="small muted">(bạn)</span>':''}<div class="mono small muted">${esc(u.username)}</div></td><td class="small">${esc(u.unit)}</td>
-    <td>${RO(u.role)?`<span class="badge b-role">${esc(roleName(u.role))}</span>`:'<span class="small" style="color:#c05000">Chưa phân quyền</span>'}</td><td class="small">${esc(u.phone)}<div class="muted">${esc(u.email||'–')}</div></td>
+    <td>${RO(u.role)?`<span class="badge b-role">${esc(roleName(u.role))}</span>`:'<span class="small" style="color:#c05000">Chưa phân quyền</span>'}</td><td class="small">${esc(u.phone)}</td>
     <td>${st(u)}</td><td class="small">${fmtD(u.createdAt)}</td>
     <td class="row" style="flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" data-act="userEdit" data-id="${u.id}">Sửa</button><button class="btn sm" data-act="userReset" data-id="${u.id}">Đặt lại MK</button>${u.tmpLockUntil > now() ? `<button class="btn sm" data-act="userTmpUnlock" data-id="${u.id}">Mở tạm khoá</button>` : ''}${u.id!==me.id?`<button class="btn sm ${u.status==='active'?'danger':''}" data-act="userToggle" data-id="${u.id}">${u.status==='active'?'Khoá':'Mở khoá'}</button>`:''}</td></tr>`).join('')}
   </tbody></table></div>` : '<div class="empty">Không có tài khoản phù hợp.</div>'}
@@ -1682,14 +1682,13 @@ function viewAccounts(){
 }
 function roleOptions(sel){ return `<option value="">Chưa phân quyền</option>${S.roles.map(x => `<option value="${x.id}" ${sel===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}`; }
 function userForm(u){
-  const isNew = !u; u = u || {name:'', username:'', unit:'VNPT-VinaPhone', phone:'', email:'', role:''};
+  const isNew = !u; u = u || {name:'', username:'', unit:'VNPT-VinaPhone', phone:'', role:''};
   const self = u.id===me.id;
   modal(isNew?'Thêm tài khoản':'Sửa tài khoản', `<form novalidate id="userF" class="grid g2">
     <div><label class="f">Tên đăng nhập <span class="req">*</span></label><input type="text" name="username" value="${esc(u.username)}" ${isNew?'':'readonly'}></div>
     <div><label class="f">Họ tên <span class="req">*</span></label><input type="text" name="name" value="${esc(u.name)}"></div>
     <div><label class="f">Đơn vị <span class="req">*</span></label><input type="text" name="unit" value="${esc(u.unit)}"></div>
     <div><label class="f">Số điện thoại nhận OTP <span class="req">*</span></label><input type="tel" name="phone" value="${esc(u.phone)}" placeholder="09xxxxxxxx"></div>
-    <div><label class="f">Email</label><input type="email" name="email" value="${esc(u.email||'')}" placeholder="ten@vnpt.vn"></div>
     <div><label class="f">Vai trò</label><select name="role" ${self?'disabled':''}>${roleOptions(u.role)}</select>${self?'<div class="hint">Không tự đổi vai trò của chính mình.</div>':'<div class="hint">Để trống: tài khoản ở trạng thái Chưa phân quyền, chưa đăng nhập được.</div>'}</div>
     ${isNew?'<div class="hint" style="grid-column:1/-1">Hệ thống tạo mật khẩu tạm thời, gửi SMS tới số điện thoại trên.</div>':''}<div style="grid-column:1/-1" id="userErr"></div></form>`,
     `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="userSave" data-id="${u.id||''}">Lưu</button>`, true);
@@ -1700,18 +1699,16 @@ function userCheck(d, isNew, skipU){
   if (isNew && S.users.some(u => u.username===d.username)) e.push('Tên đăng nhập đã tồn tại.');
   if (!d.name) e.push('Nhập họ tên.'); if (!d.unit) e.push('Nhập đơn vị.');
   if (!/^0\d{9}$/.test(d.phone)) e.push('Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0 (dùng nhận OTP).');
-  if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) e.push('Email không đúng định dạng.');
-  if (d.email && S.users.some(u => u.id!==skipU && (u.email||'').toLowerCase()===d.email.toLowerCase())) e.push('Email đã được dùng cho tài khoản khác.');
   return e;
 }
 function userSave(id){
   const d = Object.fromEntries(new FormData($('#userF'))); Object.keys(d).forEach(k => d[k] = String(d[k]).trim());
   const e = userCheck(d, !id, id); if (e.length) return errBox('#userErr', e);
   if (id){ const u = S.users.find(x => x.id===id); const old = u.role;
-    Object.assign(u, {name:d.name, unit:d.unit, phone:d.phone, email:d.email}); if (u.id!==me.id) u.role = d.role || '';
+    Object.assign(u, {name:d.name, unit:d.unit, phone:d.phone}); if (u.id!==me.id) u.role = d.role || '';
     log('Người dùng','Sửa tài khoản', u.username);
     if (old !== u.role) log('Người dùng','Gán vai trò cho tài khoản', `${u.username} · ${roleName(old)||'Chưa phân quyền'} → ${roleName(u.role)||'Chưa phân quyền'}`, 'Quan trọng'); }
-  else { const pw = tmpPw(); S.users.push({id:uid('U'), username:d.username, name:d.name, unit:d.unit, phone:d.phone, email:d.email, role:d.role||'', status:'active', password:pw, createdAt:now()});
+  else { const pw = tmpPw(); S.users.push({id:uid('U'), username:d.username, name:d.name, unit:d.unit, phone:d.phone, role:d.role||'', status:'active', password:pw, createdAt:now()});
     log('Người dùng','Tạo tài khoản', `${d.username} · ${roleName(d.role)||'Chưa phân quyền'}`); smsShow(d.phone, `CBC VNPT: Tai khoan ${d.username} da duoc tao. Mat khau tam thoi: ${pw}. Doi mat khau khi dang nhap lan dau.`); }
   save(); closeModal(); toast('Đã lưu tài khoản.', 'ok'); render();
 }
@@ -1760,7 +1757,7 @@ function pwSave(){
 let IMP = null;
 function importForm(){
   IMP = null;
-  modal('Import tài khoản', `<ol class="small" style="padding-left:18px;margin-top:0"><li>Tải file mẫu, điền mỗi tài khoản 1 dòng. Cột: <span class="mono">${USER_COLS.join(', ')}</span>. Cột <span class="mono">email</span>, <span class="mono">vai_tro</span> có thể để trống; <span class="mono">vai_tro</span> ghi đúng tên vai trò trên hệ thống.</li>
+  modal('Import tài khoản', `<ol class="small" style="padding-left:18px;margin-top:0"><li>Tải file mẫu, điền mỗi tài khoản 1 dòng. Cột: <span class="mono">${USER_COLS.join(', ')}</span>. Cột <span class="mono">vai_tro</span> có thể để trống; <span class="mono">vai_tro</span> ghi đúng tên vai trò trên hệ thống.</li>
     <li>Chọn file CSV hoặc Excel, hệ thống kiểm tra từng dòng.</li><li>Xem kết quả kiểm tra, bấm Nhập để tạo các dòng hợp lệ. Dòng lỗi được bỏ qua.</li></ol>
     <div class="row"><button class="btn" data-act="userImportTpl">Tải file mẫu</button><label class="btn" style="margin:0">Chọn file…<input type="file" accept=".csv,.xlsx,.xls" id="userFile" hidden></label></div>
     <div id="impRes" style="margin-top:12px"></div>`,
@@ -1775,7 +1772,7 @@ function importPreview(rows, e0){
   const ix = Object.fromEntries(USER_COLS.map(c => [c, hdr.indexOf(c)])); const seen = {}, out = [];
   rows.slice(1).forEach((r,i) => { if (!r.some(v => String(v).trim())) return;
     const g = c => ix[c] < 0 ? '' : String(r[ix[c]]||'').trim();
-    const d = {username:g('ten_dang_nhap').toLowerCase(), name:g('ho_ten'), unit:g('don_vi'), phone:g('so_dien_thoai'), email:g('email')}; const rn = g('vai_tro');
+    const d = {username:g('ten_dang_nhap').toLowerCase(), name:g('ho_ten'), unit:g('don_vi'), phone:g('so_dien_thoai')}; const rn = g('vai_tro');
     const e = userCheck(d, true);
     const ro = rn ? S.roles.find(x => x.name.toLowerCase()===rn.toLowerCase()) : null; if (rn && !ro) e.push(`Vai trò "${rn}" không có trên hệ thống.`);
     if (seen[d.username]) e.push(`Trùng tên đăng nhập với dòng ${seen[d.username]}.`); else seen[d.username] = i+2;
@@ -2068,7 +2065,7 @@ const A = {
   userReset(el){ resetForm(S.users.find(x => x.id===el.dataset.id)); },
   userResetSave(el){ resetSave(el.dataset.id); },
   userImport(){ importForm(); },
-  userImportTpl(){ download('mau_import_tai_khoan.csv', csv([USER_COLS, ['soanthao3','Nguyễn Thị Mai','VNPT-VinaPhone','0912345106','mai.nt@vnpt.vn','Người soạn thảo']])); },
+  userImportTpl(){ download('mau_import_tai_khoan.csv', csv([USER_COLS, ['soanthao3','Nguyễn Thị Mai','VNPT-VinaPhone','0912345106','Người soạn thảo']])); },
   userImportSave(){ importSave(); },
   roleEdit(el){ roleEditForm(el.dataset.id ? RO(el.dataset.id) : null); },
   roleEditSave(el){ roleEditSave(el.dataset.id); },
