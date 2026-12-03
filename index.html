@@ -482,7 +482,7 @@ function seed(){
   const priorities = CMAS.map(x => ({...x, active:true}));
   const T = (code, group, header, body, mi=4370) => ({id:code, code, name:header.replace(/[\[\]]/g,''), group, header, body, mi, active:true, createdAt:now()});
     const templates = TEMPLATES_50.map(x => T(...x));
-  const settings = {repetition:20, duration:120, priority:4370, maxPages:15, otpTtl:300, otpMaxFail:3, otpSendMax:3, otpSendWindow:5, loginOtp:true,
+  const settings = {repetition:20, duration:120, priority:4370, maxPages:15, otpTtl:300, otpMaxFail:3, otpSendMax:3, otpSendWindow:5, pwMaxFail:5, pwFailWindow:15, pwLockMin:15, loginOtp:true,
     approveUpdateStop:false, retrySend:3, retryMax:3, simFail:2, logRetentionDays:365, sessionTimeout:30};
   S = {v:1, lld:1, mmes:MMES0.map(x => ({...x})), provinces, xas, cells, users, priorities, templates, settings, messages:[], logs:[], seq:{}, cellsUpdatedAt:now()};
   seedMessages();
@@ -746,6 +746,7 @@ function tick(){
 /* chuyển dữ liệu demo cũ (chưa có lượt gửi) sang cấu trúc mới */
 function migrate(){
   if (S.settings.otpSendMax == null){ S.settings.otpSendMax = 3; S.settings.otpSendWindow = 5; }
+  if (S.settings.pwMaxFail == null){ S.settings.pwMaxFail = 5; S.settings.pwFailWindow = 15; S.settings.pwLockMin = 15; }
   S.users.forEach(u => { delete u.mustChange; });
   if (!S.roles){ S.roles = JSON.parse(JSON.stringify(ROLES0)); S.users.forEach(u => { if (!u.email) u.email = ''; }); }
   if (!S.permSplit){ S.permSplit = 1; S.roles.forEach(r => { if (r.perms.includes('msg.compose')) r.perms = PERM_ALL.filter(p => r.perms.includes(p) || ['msg.submit','msg.change','msg.retry'].includes(p)); }); }
@@ -887,7 +888,7 @@ function viewLogin(){
     <h1 style="margin-bottom:4px">Đăng nhập</h1><p class="muted" style="margin-top:0">Hệ thống quản lý phát tin Cell Broadcast</p>
     ${loginStep.err?`<div class="alert err">${esc(loginStep.err)}</div>`:''}
     <form novalidate data-form="login">
-      <div class="mb"><label class="f">Tên đăng nhập <span class="req">*</span></label><input type="text" name="username" autocomplete="username" autofocus></div>
+      <div class="mb"><label class="f">Tên đăng nhập <span class="req">*</span></label><input type="text" name="username" maxlength="64" autocomplete="username" autofocus></div>
       <div class="mb"><label class="f">Mật khẩu <span class="req">*</span></label><input type="password" name="password" autocomplete="current-password"></div>
       <button class="btn pri" style="width:100%;justify-content:center">Đăng nhập</button>
     </form></div></div>
@@ -924,15 +925,29 @@ function loginLeft(){
 function doLogin(fd){
   const un = (fd.get('username')||'').trim(), pw = fd.get('password')||'';
   if (!un || !pw){ loginStep.err = 'Nhập tên đăng nhập và mật khẩu.'; return render(); }
+  const GEN = 'Tên đăng nhập hoặc mật khẩu không đúng.', ST = S.settings, t = now();
+  const fail = (why, who) => { log('Đăng nhập','Đăng nhập thất bại', `${un} · ${why}`, 'Cảnh báo', who || 'SYS'); save(); };
   const u = S.users.find(x => x.username === un);
-  if (!u || u.password !== pw){ loginStep.err = 'Tên đăng nhập hoặc mật khẩu không đúng.'; return render(); }
-  if (u.status !== 'active'){ loginStep.err = 'Tài khoản đã bị khoá. Liên hệ Quản trị hệ thống.'; return render(); }
-  if (!u.role || !RO(u.role)){ loginStep.err = 'Tài khoản chưa được phân quyền. Liên hệ Quản trị hệ thống.'; return render(); }
+  if (!u){ fail('Tên đăng nhập không tồn tại'); loginStep.err = GEN; return render(); }
+  const tmpLocked = u.tmpLockUntil && u.tmpLockUntil > t;
+  if (u.tmpLockUntil && !tmpLocked){ u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; log('Đăng nhập','Tự mở khoá tạm thời', u.username, 'Thông tin', 'SYS'); }
+  if (u.password !== pw){
+    if (!tmpLocked){
+      if (!u.pwFailFirst || t - u.pwFailFirst > ST.pwFailWindow*60000){ u.pwFailFirst = t; u.pwFails = 0; }
+      u.pwFails = (u.pwFails||0) + 1;
+      if (u.pwFails >= ST.pwMaxFail){ u.tmpLockUntil = t + ST.pwLockMin*60000; u.pwFails = 0; u.pwFailFirst = 0;
+        log('Đăng nhập','Tạm khoá tài khoản', `${u.username} · sai mật khẩu ${ST.pwMaxFail} lần trong ${ST.pwFailWindow} phút, khoá đến ${fmtHM(u.tmpLockUntil)}`, 'Quan trọng', 'SYS'); }
+    }
+    fail(tmpLocked ? 'Sai mật khẩu trong thời gian tạm khoá (không tính)' : 'Sai mật khẩu', u.id); loginStep.err = GEN; return render(); }
+  if (u.status !== 'active'){ fail('Tài khoản Đã khoá', u.id); loginStep.err = 'Tài khoản đã bị khoá. Liên hệ Quản trị hệ thống.'; return render(); }
+  if (tmpLocked){ fail('Tài khoản đang tạm khoá', u.id); loginStep.err = `Tài khoản tạm khoá do nhập sai mật khẩu nhiều lần. Thử lại sau ${Math.ceil((u.tmpLockUntil - t)/60000)} phút.`; return render(); }
+  if (!u.role || !RO(u.role)){ fail('Chưa được phân quyền', u.id); loginStep.err = 'Tài khoản chưa được phân quyền. Liên hệ Quản trị hệ thống.'; return render(); }
   if (!S.settings.loginOtp) return finishLogin(u);
   if (!otpStart(u, 'dang nhap CMS')){ loginStep = {u:null, err:`Đã gửi mã quá số lần cho phép. Thử lại sau ${S.settings.otpSendWindow} phút.`}; return render(); }
   loginStep = {u, err:''}; render();
 }
 function finishLogin(u){
+  u.pwFails = 0; u.pwFailFirst = 0;
   loginStep = {u:null, err:''}; setSession(u); log('Đăng nhập','Đăng nhập thành công', u.username); save();
   toast(`Xin chào ${u.name}`, 'ok'); location.hash = '#/dashboard'; render();
 }
@@ -1606,12 +1621,16 @@ function viewSettings(){
     ${fld('otpMaxFail','Số lần nhập sai OTP tối đa','Số nguyên từ 1 trở lên','min=1')}
     ${fld('otpSendMax','Số lần gửi OTP tối đa (N)','Số nguyên từ 1 trở lên, tính cả lần gửi đầu','min=1')}
     ${fld('otpSendWindow','Khoảng thời gian giới hạn gửi OTP (M phút)','Số nguyên từ 1 trở lên','min=1')}</div></div>
+  <div class="card mb"><div class="hd"><h2>Tham số khoá đăng nhập</h2></div><div class="bd grid g3">
+    ${fld('pwMaxFail','Số lần nhập sai mật khẩu tối đa','Số nguyên từ 1 trở lên','min=1')}
+    ${fld('pwFailWindow','Khoảng thời gian tính số lần nhập sai (phút)','Số nguyên từ 1 trở lên','min=1')}
+    ${fld('pwLockMin','Thời gian khoá tạm thời (phút)','Số nguyên từ 1 trở lên','min=1')}</div></div>
   <div class="card mb" style="border-style:dashed"><div class="hd"><h2>Mô phỏng mạng</h2><span class="small muted">chỉ có trong bản demo</span></div><div class="bd grid g3">${fld('simFail','Tỷ lệ cell lỗi giả lập khi phát (%)','0–20%','min=0 max=20 step=0.5')}</div></div>
   <div id="setErr"></div><button class="btn pri">Lưu</button></form>`;
 }
 function saveSettings(fd){
   const e = [];
-  const rules = {repetition:['Chu kỳ lặp',5,300], duration:['Thời hạn phát',15,2880], retryMax:['Số lần phát lại tối đa',1,5], otpTtl:['Thời hạn OTP',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa',1,Infinity], otpSendMax:['Số lần gửi OTP tối đa',1,Infinity], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP',1,Infinity], simFail:['Tỷ lệ cell lỗi giả lập',0,20]};
+  const rules = {repetition:['Chu kỳ lặp',5,300], duration:['Thời hạn phát',15,2880], retryMax:['Số lần phát lại tối đa',1,5], otpTtl:['Thời hạn OTP',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa',1,Infinity], otpSendMax:['Số lần gửi OTP tối đa',1,Infinity], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP',1,Infinity], pwMaxFail:['Số lần nhập sai mật khẩu tối đa',1,Infinity], pwFailWindow:['Khoảng thời gian tính số lần nhập sai',1,Infinity], pwLockMin:['Thời gian khoá tạm thời',1,Infinity], simFail:['Tỷ lệ cell lỗi giả lập',0,20]};
   Object.entries(rules).forEach(([k,[l,a,b]]) => { const raw = (fd.get(k)||'').trim(), v = Number(raw); if (raw === '' || !(v>=a && v<=b) || (b === Infinity && !Number.isInteger(v))) e.push(b === Infinity ? `${l}: nhập số nguyên từ ${nf(a)} trở lên.` : `${l}: nhập giá trị từ ${nf(a)} đến ${nf(b)}.`); });
   if (e.length){ $('#setErr').innerHTML = `<div class="alert err"><ul>${e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`; return; }
   const ch = Object.keys(rules).filter(k => S.settings[k] !== Number(fd.get(k))).map(k => `${rules[k][0]}: ${S.settings[k]} → ${Number(fd.get(k))}`);
@@ -1642,7 +1661,7 @@ function viewAccounts(){
   if (f.role) list = list.filter(u => f.role==='_none' ? !RO(u.role) : u.role===f.role);
   if (f.st) list = list.filter(u => u.status===f.st);
   if (f.q){ const k = noAccent(f.q.toLowerCase()); list = list.filter(u => noAccent(`${u.username} ${u.name} ${u.phone} ${u.email||''} ${u.unit}`.toLowerCase()).includes(k)); }
-  const st = u => u.status==='active' ? '<span class="badge b-broadcasting">Hoạt động</span>' : `<span class="badge b-rejected">Đã khoá</span>${u.lockReason?`<div class="small muted" style="max-width:180px">${esc(u.lockReason)}</div>`:''}`;
+  const st = u => u.status==='active' ? '<span class="badge b-broadcasting">Hoạt động</span>' + (u.tmpLockUntil > now() ? `<div class="small" style="color:#c05000">Tạm khoá đến ${fmtHM(u.tmpLockUntil).slice(-5)}</div>` : '') : `<span class="badge b-rejected">Đã khoá</span>${u.lockReason?`<div class="small muted" style="max-width:180px">${esc(u.lockReason)}</div>`:''}`;
   return `<div class="ph"><h1>Quản trị người dùng</h1><div class="sp"></div><div class="acts"><button class="btn pri" data-act="userEdit">+ Thêm tài khoản</button><button class="btn" data-act="userImport">Import tài khoản</button></div></div>
   ${userTabs('')}
   <div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="userFilter">
@@ -1654,9 +1673,9 @@ function viewAccounts(){
   ${list.map((u,i) => `<tr><td>${i+1}</td><td><b>${esc(u.name)}</b>${u.id===me.id?' <span class="small muted">(bạn)</span>':''}<div class="mono small muted">${esc(u.username)}</div></td><td class="small">${esc(u.unit)}</td>
     <td>${RO(u.role)?`<span class="badge b-role">${esc(roleName(u.role))}</span>`:'<span class="small" style="color:#c05000">Chưa phân quyền</span>'}</td><td class="small">${esc(u.phone)}<div class="muted">${esc(u.email||'–')}</div></td>
     <td>${st(u)}</td><td class="small">${fmtD(u.createdAt)}</td>
-    <td class="row" style="flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" data-act="userEdit" data-id="${u.id}">Sửa</button><button class="btn sm" data-act="userReset" data-id="${u.id}">Đặt lại MK</button>${u.id!==me.id?`<button class="btn sm ${u.status==='active'?'danger':''}" data-act="userToggle" data-id="${u.id}">${u.status==='active'?'Khoá':'Mở khoá'}</button>`:''}</td></tr>`).join('')}
+    <td class="row" style="flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" data-act="userEdit" data-id="${u.id}">Sửa</button><button class="btn sm" data-act="userReset" data-id="${u.id}">Đặt lại MK</button>${u.tmpLockUntil > now() ? `<button class="btn sm" data-act="userTmpUnlock" data-id="${u.id}">Mở tạm khoá</button>` : ''}${u.id!==me.id?`<button class="btn sm ${u.status==='active'?'danger':''}" data-act="userToggle" data-id="${u.id}">${u.status==='active'?'Khoá':'Mở khoá'}</button>`:''}</td></tr>`).join('')}
   </tbody></table></div>` : '<div class="empty">Không có tài khoản phù hợp.</div>'}
-  <div class="bd small muted">Không xoá tài khoản, chỉ khoá để giữ lịch sử thao tác. Tài khoản bị khoá hoặc chưa phân quyền không đăng nhập được. Bạn không tự khoá, không tự đổi vai trò của chính mình.</div></div>`;
+  <div class="bd small muted">Không xoá tài khoản, chỉ khoá để giữ lịch sử thao tác. Tài khoản bị khoá, đang tạm khoá hoặc chưa phân quyền không đăng nhập được. Bạn không tự khoá, không tự đổi vai trò của chính mình.</div></div>`;
 }
 function roleOptions(sel){ return `<option value="">Chưa phân quyền</option>${S.roles.map(x => `<option value="${x.id}" ${sel===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}`; }
 function userForm(u){
@@ -1704,7 +1723,7 @@ function lockSave(id){
   const u = S.users.find(x => x.id===id);
   if (u.status==='active'){ const why = ($('#lockWhy').value||'').trim(); if (!why) return errBox('#lockErr', ['Nhập lý do khoá.']);
     u.status = 'locked'; u.lockReason = why; log('Người dùng','Khoá tài khoản', `${u.username} · ${why}`, 'Quan trọng'); toast('Đã khoá tài khoản.', 'ok'); }
-  else { u.status = 'active'; u.lockReason = ''; u.failLogin = 0; log('Người dùng','Mở khoá tài khoản', u.username, 'Quan trọng'); toast('Đã mở khoá tài khoản.', 'ok'); }
+  else { u.status = 'active'; u.lockReason = ''; u.failLogin = 0; u.pwFails = 0; u.pwFailFirst = 0; u.tmpLockUntil = 0; log('Người dùng','Mở khoá tài khoản', u.username, 'Quan trọng'); toast('Đã mở khoá tài khoản.', 'ok'); }
   save(); closeModal(); render();
 }
 function resetForm(u){
@@ -2042,6 +2061,7 @@ const A = {
   userSave(el){ userSave(el.dataset.id); },
   userToggle(el){ lockForm(S.users.find(x => x.id===el.dataset.id)); },
   userLockSave(el){ lockSave(el.dataset.id); },
+  userTmpUnlock(el){ const u = S.users.find(x => x.id===el.dataset.id); u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; log('Người dùng','Mở khoá tạm thời trước hạn', u.username, 'Quan trọng'); save(); toast('Đã mở khoá tạm thời.', 'ok'); render(); },
   userReset(el){ resetForm(S.users.find(x => x.id===el.dataset.id)); },
   userResetSave(el){ resetSave(el.dataset.id); },
   userImport(){ importForm(); },
