@@ -272,198 +272,55 @@ input[type=text],input[type=password],input[type=number],input[type=date],input[
 .vp.sboard{background:#fff;padding:28px 32px;box-sizing:border-box;width:1440px}
 .sb-h{font-size:20px;margin:28px 0 12px}.sb-h:first-child{margin-top:0}.sb-s{font-size:16px;margin:18px 0 8px}
 .sb-t{border-collapse:collapse}.sb-t th,.sb-t td{border:1px solid #e1e4e8;padding:12px 14px;text-align:left;vertical-align:middle}.sb-t th{background:#f5f6f8;font-size:14px}
-html,body{min-width:1440px}</style></head><body class="" style="min-height:1456px">
+html,body{min-width:1440px}</style></head><body class="" style="min-height:900px">
 <div id="root"><div id="app">
     <aside class="side"><div class="brand"><b>CMS Cell Broadcast</b><span>VNPT · Cảnh báo khẩn cấp</span></div>
-      <nav class="nav"><a href="#/dashboard" class="" style="padding-left:18px"><span>▦</span>Tổng quan</a><div class="grp">Phát tin cảnh báo</div><a href="#/messages" class="on" style="padding-left:18px"><span>✉</span>Bản tin cảnh báo</a><div class="grp">Theo dõi và báo cáo</div><a href="#/reports" class="" style="padding-left:18px"><span>▤</span>Báo cáo chiến dịch</a><div class="grp">Quản lý danh mục</div><a href="#/templates" class="" style="padding-left:18px"><span>☰</span>Thư viện mẫu tin</a></nav><div class="foot">Bản demo GĐ1 · dữ liệu lưu trên trình duyệt</div></aside>
+      <nav class="nav"><a href="#/dashboard" class="" style="padding-left:18px"><span>▦</span>Tổng quan</a><div class="grp">Phát tin cảnh báo</div><a href="#/messages" class="" style="padding-left:18px"><span>✉</span>Bản tin cảnh báo</a><div class="grp">Theo dõi và báo cáo</div><a href="#/reports" class="" style="padding-left:18px"><span>▤</span>Báo cáo chiến dịch</a><div class="grp">Quản lý danh mục</div><a href="#/templates" class="" style="padding-left:18px"><span>☰</span>Thư viện mẫu tin</a><a href="#/catalog/priorities" class="" style="padding-left:18px"><span>!</span>Mức độ ưu tiên (CMAS)</a><a href="#/catalog/areas" class="" style="padding-left:18px"><span>⌖</span>Tỉnh/Xã</a><a href="#/catalog/cells" class="" style="padding-left:18px"><span>⇄</span>Dữ liệu Trạm – Cell</a><a href="#/settings" class="" style="padding-left:18px"><span>⚙</span>Tham số hệ thống</a><div class="grp">Quản trị người dùng</div><a href="#/users" class="on" style="padding-left:18px"><span>👤</span>Tài khoản &amp; vai trò</a><a href="#/logs" class="" style="padding-left:18px"><span>≡</span>Nhật ký hệ thống</a></nav><div class="foot">Bản demo GĐ1 · dữ liệu lưu trên trình duyệt</div></aside>
     <div class="main">
       <header class="top"><button class="btn sm hamb" data-act="toggleNav" aria-label="Menu">☰ Menu</button><div class="sp"></div>
-        <a class="btn pri" href="#/messages/new">+ Tạo bản tin</a>
-        <div class="who" data-act="toggleMenu"><div class="av">A</div>
-          <div><div style="font-weight:600;line-height:1.2">Nguyễn Văn An</div><div class="small muted">Người soạn thảo</div></div>
+        
+        <div class="who" data-act="toggleMenu"><div class="av">H</div>
+          <div><div style="font-weight:600;line-height:1.2">Hoàng Thu Hà</div><div class="small muted">Quản trị hệ thống</div></div>
           <div class="menu" id="umenu">
-            <div class="small muted" style="padding:6px 10px">soanthao1 · VNPT-VinaPhone</div><hr>
+            <div class="small muted" style="padding:6px 10px">quantri · VNPT-VinaPhone</div><hr>
             <div class="small muted" style="padding:2px 10px">Chuyển tài khoản (demo, bỏ qua OTP)</div>
-            <button data-act="switchUser" data-id="U2">Trần Thị Bình <span class="small muted">· Người soạn thảo</span></button><button data-act="switchUser" data-id="U3">Lê Minh Châu <span class="small muted">· Người phê duyệt</span></button><button data-act="switchUser" data-id="U4">Phạm Quốc Dũng <span class="small muted">· Người phê duyệt</span></button><button data-act="switchUser" data-id="U5">Hoàng Thu Hà <span class="small muted">· Quản trị hệ thống</span></button>
-            <hr><button data-act="resetDemo">Đặt lại dữ liệu demo</button><button data-act="logout">Đăng xuất</button>
+            <button data-act="switchUser" data-id="U1">Nguyễn Văn An <span class="small muted">· Người soạn thảo</span></button><button data-act="switchUser" data-id="U2">Trần Thị Bình <span class="small muted">· Người soạn thảo</span></button><button data-act="switchUser" data-id="U3">Lê Minh Châu <span class="small muted">· Người phê duyệt</span></button><button data-act="switchUser" data-id="U4">Phạm Quốc Dũng <span class="small muted">· Người phê duyệt</span></button>
+            <hr><button data-act="changePw">Đổi mật khẩu</button><button data-act="resetDemo">Đặt lại dữ liệu demo</button><button data-act="logout">Đăng xuất</button>
           </div></div>
       </header>
-      <main class="content"><div class="small muted" style="margin-bottom:6px">Phát tin cảnh báo › Bản tin cảnh báo</div><div class="ph"><a href="#/messages" class="btn sm">← Danh sách</a><h1 class="mono">CMP-20261107-001</h1><span class="badge b-expired">Hết hạn</span><div class="sp"></div><a class="btn" href="#/reports?id=Mmwem1u4r7aaj">Xem báo cáo</a></div>
-  
-  
-  
-  
-  <div class="compose"><div>
-    <div class="card mb"><div class="hd"><h2>Thông tin chung</h2></div><div class="bd kv">
-      <div>Tên chiến dịch</div><div><b>Bão số 6 – sơ tán ven biển</b></div><div>Số văn bản yêu cầu</div><div>125/BCĐ-PCTT</div>
-      <div>Cách soạn</div><div>Theo mẫu TMP-01</div>
-      <div>Mức ưu tiên</div><div>4370 – Cảnh báo Khẩn cấp Quốc gia</div>
-      <div>Chu kỳ lặp / thời hạn</div><div>20 giây · 3 giờ</div>
-      <div>Thời điểm phát</div><div>Phát ngay sau khi duyệt</div>
-      <div>Người soạn</div><div>Nguyễn Văn An · 07/11/2026 06:43:28</div>
-      <div>Người duyệt</div><div>Lê Minh Châu (VNPT-VinaPhone) · 07/11/2026 06:46:28</div>
-      <div>Thời gian phát</div><div>07/11/2026 06:46:29 → 07/11/2026 09:46:29</div>
-      <div>Kết thúc</div><div>07/11/2026 09:46:29</div>
-      <div>Serial Number</div><div class="mono">0x4000 <span class="muted">(lần cập nhật 0)</span></div>
-    </div></div>
-    <div class="card mb"><div class="hd"><h2>Vùng phát</h2><span class="small muted">3 xã/phường</span></div><div class="bd">
-      <span class="chip" style="padding-right:10px">Phường Sơn Trà, Đà Nẵng</span><span class="chip" style="padding-right:10px">Phường Ngũ Hành Sơn, Đà Nẵng</span><span class="chip" style="padding-right:10px">Phường Hội An, Đà Nẵng</span>
-      <div class="small muted" style="margin-top:8px">14 trạm · 42 cell trong vùng</div>
-    </div></div>
-    <div class="card mb"><div class="hd"><h2>Lệnh gửi tới mạng và kết quả theo cell</h2><div class="sp"></div><span class="small muted">Cập nhật lúc 13/11/2026 06:44:52</span><button class="btn sm" data-act="refresh">Làm mới</button></div><div class="bd">
-    <div class="howto small">CBC gửi <b>một lệnh</b> xuống mạng; sau đó trạm <b>tự phát lặp lại mỗi 20 giây</b> trong suốt thời hạn 3 giờ (khoảng 540 lần mỗi cell), không cần CBC gửi thêm. Mạng chỉ trả kết quả thành công/lỗi cho <b>từng lệnh</b>, không trả kết quả cho từng lần lặp. Mỗi lần phát lại, cập nhật hay huỷ là một lệnh mới, được liệt kê bên dưới theo thứ tự.</div>
-    <div class="row" style="margin:12px 0"><div><b>Đã kết thúc</b> · hết thời hạn phát, mạng VNPT Net tự dừng phát (CBC không gửi lệnh huỷ)</div><div class="sp"></div>
-      <span class="small muted">Tổng cộng mỗi cell đã phát trên sóng khoảng <b>540</b>/540 lần</span></div>
-    
-    
-    <div class="cmds"><div class="cmd "><div class="row"><span class="no">1</span><b>Lệnh phát</b><span class="small muted mono">Write-Replace Warning Request</span><div class="sp"></div><span class="small muted">07/11/2026 06:46:29 · Hệ thống</span></div>
-      <div class="small" style="margin:4px 0 6px">Gửi tới 42 cell · Serial 0x4000</div>
-      <div class="prog" title="Thành công 42 · Lỗi 0 · Chờ phản hồi 0"><i style="width:100%;background:var(--ok)"></i><i style="width:0%;background:var(--err)"></i><i style="width:0%;background:#c9d3e0"></i></div>
-      <div class="small" style="margin-top:6px"><b style="color:var(--ok)">42</b> cell bắt đầu phát
-         · hoàn thành sau 1.8 giây</div></div></div>
-    <details id="cellDet" style="margin-top:14px"><summary style="cursor:pointer"><b>Trạng thái từng cell</b> <span class="small muted">(42 cell)</span></summary>
-      <div class="row small" style="margin:8px 0"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-act="onlyFail"> Chỉ hiện cell có lỗi</label></div>
-      <div style="max-height:320px;overflow:auto"><table class="t"><thead><tr><th>Cell ID</th><th>eNodeB</th><th>Xã/Phường</th><th>Trạng thái</th><th class="num">Số lệnh đã nhận</th><th class="num">Số lần đã phát trên sóng</th><th></th></tr></thead><tbody>
-      <tr><td class="mono small">452-02-10192-1</td><td class="small">10192</td><td class="small">Phường Sơn Trà</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10192-2</td><td class="small">10192</td><td class="small">Phường Sơn Trà</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10192-3</td><td class="small">10192</td><td class="small">Phường Sơn Trà</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10193-1</td><td class="small">10193</td><td class="small">Phường Sơn Trà</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10193-2</td><td class="small">10193</td><td class="small">Phường Sơn Trà</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10193-3</td><td class="small">10193</td><td class="small">Phường Sơn Trà</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10194-1</td><td class="small">10194</td><td class="small">Phường Ngũ Hành Sơn</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10194-2</td><td class="small">10194</td><td class="small">Phường Ngũ Hành Sơn</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10194-3</td><td class="small">10194</td><td class="small">Phường Ngũ Hành Sơn</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10195-1</td><td class="small">10195</td><td class="small">Phường Ngũ Hành Sơn</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10195-2</td><td class="small">10195</td><td class="small">Phường Ngũ Hành Sơn</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10195-3</td><td class="small">10195</td><td class="small">Phường Ngũ Hành Sơn</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10196-1</td><td class="small">10196</td><td class="small">Phường Ngũ Hành Sơn</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10196-2</td><td class="small">10196</td><td class="small">Phường Ngũ Hành Sơn</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10196-3</td><td class="small">10196</td><td class="small">Phường Ngũ Hành Sơn</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10197-1</td><td class="small">10197</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10197-2</td><td class="small">10197</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10197-3</td><td class="small">10197</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10198-1</td><td class="small">10198</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10198-2</td><td class="small">10198</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10198-3</td><td class="small">10198</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10199-1</td><td class="small">10199</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10199-2</td><td class="small">10199</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10199-3</td><td class="small">10199</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10200-1</td><td class="small">10200</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10200-2</td><td class="small">10200</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10200-3</td><td class="small">10200</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10201-1</td><td class="small">10201</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10201-2</td><td class="small">10201</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10201-3</td><td class="small">10201</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10202-1</td><td class="small">10202</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10202-2</td><td class="small">10202</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10202-3</td><td class="small">10202</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10203-1</td><td class="small">10203</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10203-2</td><td class="small">10203</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10203-3</td><td class="small">10203</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10204-1</td><td class="small">10204</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10204-2</td><td class="small">10204</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10204-3</td><td class="small">10204</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10205-1</td><td class="small">10205</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10205-2</td><td class="small">10205</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr><tr><td class="mono small">452-02-10205-3</td><td class="small">10205</td><td class="small">Phường Hội An</td>
-          <td class="small" style="color:var(--ok)">Đã phát</td><td class="num small">1</td>
-          <td class="num small">~540</td>
-          <td style="text-align:right"></td></tr>
-      </tbody></table></div>
-      <div class="small muted" style="margin-top:6px">"Số lần đã phát trên sóng": khi đang phát là số ước tính theo chu kỳ 20 giây (dấu ~); khi dừng thủ công là số mạng trả về trong kết quả lệnh huỷ; khi hết thời hạn là số tính theo thời hạn phát.</div></details>
-  </div></div>
-    
-    <div class="card"><div class="hd"><h2>Lịch sử xử lý</h2></div><div class="bd"><ul class="timeline"><li><b>Hết thời hạn phát – mạng VNPT Net tự dừng phát</b> <span class="small muted">· Hệ thống · 07/11/2026 09:46:29</span></li><li><b>Gửi lệnh phát tới MME</b> <span class="small muted">· Hệ thống · 07/11/2026 06:46:29</span><div class="small muted">42 cell, sau 0.64 giây</div></li><li><b>Duyệt (OTP hợp lệ)</b> <span class="small muted">· Lê Minh Châu · 07/11/2026 06:46:28</span></li><li><b>Gửi duyệt</b> <span class="small muted">· Nguyễn Văn An · 07/11/2026 06:44:28</span></li><li><b>Tạo bản tin</b> <span class="small muted">· Nguyễn Văn An · 07/11/2026 06:43:28</span></li></ul></div></div>
-  </div><div class="sticky"><div class="card"><div class="hd"><h2>Nội dung bản tin</h2></div><div class="bd"><div class="phone"><div class="screen"><div class="alertbox"><div class="ttl">⚠ Cảnh báo Khẩn cấp Quốc gia</div>
-    <div class="msg">[BÃO CỰC KỲ NGUY HIỂM] Bão số 6 dự kiến đổ bộ vào Đà Nẵng sức gió cấp 12 vào 15h30 ngày 22/10. Toàn bộ người dân ở yên trong nhà kiên cố từ 14h00. Hotline: 112.</div><div class="okb">ĐÃ HIỂU</div></div></div></div>
-    <div class="stats"><div><b style="color:inherit">160/650</b><span>ký tự</span></div><div><b>4</b><span>trang CB</span></div><div><b style="font-size:13px">41</b><span>ký tự/trang</span></div></div>
-    <div class="small muted" style="margin-top:8px">Bộ ký tự: Có dấu (UCS-2). Hiển thị thực tế phụ thuộc thiết bị của người dân.</div></div></div></div></div></main>
+      <main class="content"><div class="small muted" style="margin-bottom:6px">Quản trị người dùng › Tài khoản &amp; vai trò</div><div class="ph"><h1>Quản trị người dùng</h1><div class="sp"></div><div class="acts" data-arr="1"><button class="btn pri" data-act="userEdit" data-crawl="0">+ Thêm tài khoản</button><button class="btn" data-act="userImport" data-crawl="1">Import tài khoản</button></div></div>
+  <div class="tabs"><a href="#/users" class="on">Tài khoản <span class="small muted">(5)</span></a><a href="#/users/roles" class="">Vai trò và quyền <span class="small muted">(3)</span></a></div>
+  <div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate="" class="filters" data-form="userFilter">
+    <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="" placeholder="Tên đăng nhập, họ tên, số điện thoại, email"></div>
+    <div><label class="f">Vai trò</label><select name="role"><option value="" selected="">Tất cả</option><option value="SO">Người soạn thảo</option><option value="PD">Người phê duyệt</option><option value="QT">Quản trị hệ thống</option><option value="_none">Chưa phân quyền</option></select></div>
+    <div><label class="f">Trạng thái</label><select name="st"><option value="" selected="">Tất cả</option><option value="active">Hoạt động</option><option value="locked">Đã khoá</option></select></div>
+    <div style="min-width:auto"><button class="btn pri" data-crawl="2">Lọc</button></div></form></div>
+  <div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th>Họ tên · Tên đăng nhập</th><th>Đơn vị</th><th>Vai trò</th><th>SĐT nhận OTP · Email</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead><tbody>
+  <tr><td>1</td><td><b>Nguyễn Văn An</b><div class="mono small muted">soanthao1</div></td><td class="small">VNPT-VinaPhone</td>
+    <td><span class="badge b-role">Người soạn thảo</span></td><td class="small">0912345101<div class="muted">an.nv@vnpt.vn</div></td>
+    <td><span class="badge b-broadcasting">Hoạt động</span></td><td class="small">03/12/2026</td>
+    <td class="row" style="flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" data-act="userEdit" data-id="U1">Sửa</button><button class="btn sm" data-act="userReset" data-id="U1" data-crawl="3">Đặt lại MK</button><button class="btn sm danger" data-act="userToggle" data-id="U1" data-crawl="4">Khoá</button></td></tr><tr><td>2</td><td><b>Trần Thị Bình</b><div class="mono small muted">soanthao2</div></td><td class="small">VNPT-VinaPhone</td>
+    <td><span class="badge b-role">Người soạn thảo</span></td><td class="small">0912345102<div class="muted">binh.tt@vnpt.vn</div></td>
+    <td><span class="badge b-broadcasting">Hoạt động</span></td><td class="small">03/12/2026</td>
+    <td class="row" style="flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" data-act="userEdit" data-id="U2">Sửa</button><button class="btn sm" data-act="userReset" data-id="U2">Đặt lại MK</button><button class="btn sm danger" data-act="userToggle" data-id="U2">Khoá</button></td></tr><tr><td>3</td><td><b>Lê Minh Châu</b><div class="mono small muted">pheduyet1</div></td><td class="small">VNPT-VinaPhone</td>
+    <td><span class="badge b-role">Người phê duyệt</span></td><td class="small">0912345103<div class="muted">chau.lm@vnpt.vn</div></td>
+    <td><span class="badge b-broadcasting">Hoạt động</span></td><td class="small">03/12/2026</td>
+    <td class="row" style="flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" data-act="userEdit" data-id="U3">Sửa</button><button class="btn sm" data-act="userReset" data-id="U3">Đặt lại MK</button><button class="btn sm danger" data-act="userToggle" data-id="U3">Khoá</button></td></tr><tr><td>4</td><td><b>Phạm Quốc Dũng</b><div class="mono small muted">pheduyet2</div></td><td class="small">VNPT-VinaPhone</td>
+    <td><span class="badge b-role">Người phê duyệt</span></td><td class="small">0912345104<div class="muted">dung.pq@vnpt.vn</div></td>
+    <td><span class="badge b-broadcasting">Hoạt động</span></td><td class="small">03/12/2026</td>
+    <td class="row" style="flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" data-act="userEdit" data-id="U4">Sửa</button><button class="btn sm" data-act="userReset" data-id="U4">Đặt lại MK</button><button class="btn sm danger" data-act="userToggle" data-id="U4">Khoá</button></td></tr><tr><td>5</td><td><b>Hoàng Thu Hà</b> <span class="small muted">(bạn)</span><div class="mono small muted">quantri</div></td><td class="small">VNPT-VinaPhone</td>
+    <td><span class="badge b-role">Quản trị hệ thống</span></td><td class="small">0912345105<div class="muted">ha.ht@vnpt.vn</div></td>
+    <td><span class="badge b-broadcasting">Hoạt động</span></td><td class="small">03/12/2026</td>
+    <td class="row" style="flex-wrap:nowrap;justify-content:flex-end"><button class="btn sm" data-act="userEdit" data-id="U5">Sửa</button><button class="btn sm" data-act="userReset" data-id="U5">Đặt lại MK</button></td></tr>
+  </tbody></table></div>
+  <div class="bd small muted">Không xoá tài khoản, chỉ khoá để giữ lịch sử thao tác. Tài khoản bị khoá hoặc chưa phân quyền không đăng nhập được. Bạn không tự khoá, không tự đổi vai trò của chính mình.</div></div></main>
     </div></div></div>
 <div id="toasts"></div>
 <div id="sms"></div>
-<div id="modal"></div>
+<div id="modal"><div class="ov" data-ov=""><div class="modal " role="dialog" aria-modal="true">
+    <div class="hd"><h2>Khoá tài khoản<span class="tipw"><button type="button" class="tipb" aria-label="Chú thích: dấu * đỏ là trường bắt buộc" aria-expanded="false" data-tip="">i</button><span class="tipt" role="tooltip">Dấu <span style="color:#ff8a7a">*</span> đỏ là trường bắt buộc</span></span></h2><button class="x" data-act="closeModal" aria-label="Đóng">×</button></div>
+    <div class="bd"><p>Khoá tài khoản <b class="mono">soanthao1</b> · Nguyễn Văn An. Người dùng bị đăng xuất và không đăng nhập được cho tới khi được mở khoá.</p>
+    <label class="f">Lý do khoá <span class="req">*</span></label><textarea id="lockWhy" rows="3" maxlength="200" placeholder="VD: Nghỉ việc, chuyển công tác, nghi lộ mật khẩu"></textarea><div id="lockErr"></div></div><div class="ft" data-arr="1"><button class="btn dangerfill" data-act="userLockSave" data-id="U1">Khoá tài khoản</button><button class="btn link" data-act="closeModal">Huỷ</button></div></div></div></div>
 
 
 

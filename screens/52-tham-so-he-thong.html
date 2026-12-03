@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1440"><title>52 Tham số phát mặc định</title><link rel="stylesheet" href="../fonts/public-sans.css"><style>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1440"><title>52 Tham số hệ thống</title><link rel="stylesheet" href="../fonts/public-sans.css"><style>
 :root{
   --bg:#f4f6f9; --panel:#fff; --line:#dfe3ea; --line2:#eef1f5; --text:#1b2330; --muted:#5d6878; --faint:#8a94a3;
   --pri:#1f5fae; --pri-d:#174a88; --pri-l:#e8f0fb;
@@ -272,10 +272,10 @@ input[type=text],input[type=password],input[type=number],input[type=date],input[
 .vp.sboard{background:#fff;padding:28px 32px;box-sizing:border-box;width:1440px}
 .sb-h{font-size:20px;margin:28px 0 12px}.sb-h:first-child{margin-top:0}.sb-s{font-size:16px;margin:18px 0 8px}
 .sb-t{border-collapse:collapse}.sb-t th,.sb-t td{border:1px solid #e1e4e8;padding:12px 14px;text-align:left;vertical-align:middle}.sb-t th{background:#f5f6f8;font-size:14px}
-html,body{min-width:1440px}</style></head><body class="" style="min-height:933px">
+html,body{min-width:1440px}</style></head><body class="" style="min-height:1335px">
 <div id="root"><div id="app">
     <aside class="side"><div class="brand"><b>CMS Cell Broadcast</b><span>VNPT · Cảnh báo khẩn cấp</span></div>
-      <nav class="nav"><a href="#/dashboard" class="" style="padding-left:18px"><span>▦</span>Tổng quan</a><div class="grp">Phát tin cảnh báo</div><a href="#/messages" class="" style="padding-left:18px"><span>✉</span>Bản tin cảnh báo</a><div class="grp">Theo dõi và báo cáo</div><a href="#/reports" class="" style="padding-left:18px"><span>▤</span>Báo cáo chiến dịch</a><div class="grp">Quản lý danh mục</div><a href="#/templates" class="" style="padding-left:18px"><span>☰</span>Thư viện mẫu tin</a><a href="#/catalog/priorities" class="" style="padding-left:18px"><span>!</span>Mức độ ưu tiên (CMAS)</a><a href="#/catalog/areas" class="" style="padding-left:18px"><span>⌖</span>Tỉnh/Xã</a><a href="#/catalog/cells" class="" style="padding-left:18px"><span>⇄</span>Ánh xạ Xã – Cell ID</a><a href="#/settings" class="on" style="padding-left:18px"><span>⚙</span>Tham số phát mặc định</a><div class="grp">Quản trị người dùng</div><a href="#/users" class="" style="padding-left:18px"><span>👤</span>Tài khoản &amp; phân quyền</a><a href="#/logs" class="" style="padding-left:18px"><span>≡</span>Nhật ký hệ thống</a></nav><div class="foot">Bản demo GĐ1 · dữ liệu lưu trên trình duyệt</div></aside>
+      <nav class="nav"><a href="#/dashboard" class="" style="padding-left:18px"><span>▦</span>Tổng quan</a><div class="grp">Phát tin cảnh báo</div><a href="#/messages" class="" style="padding-left:18px"><span>✉</span>Bản tin cảnh báo</a><div class="grp">Theo dõi và báo cáo</div><a href="#/reports" class="" style="padding-left:18px"><span>▤</span>Báo cáo chiến dịch</a><div class="grp">Quản lý danh mục</div><a href="#/templates" class="" style="padding-left:18px"><span>☰</span>Thư viện mẫu tin</a><a href="#/catalog/priorities" class="" style="padding-left:18px"><span>!</span>Mức độ ưu tiên (CMAS)</a><a href="#/catalog/areas" class="" style="padding-left:18px"><span>⌖</span>Tỉnh/Xã</a><a href="#/catalog/cells" class="" style="padding-left:18px"><span>⇄</span>Dữ liệu Trạm – Cell</a><a href="#/settings" class="on" style="padding-left:18px"><span>⚙</span>Tham số hệ thống</a><div class="grp">Quản trị người dùng</div><a href="#/users" class="" style="padding-left:18px"><span>👤</span>Tài khoản &amp; vai trò</a><a href="#/logs" class="" style="padding-left:18px"><span>≡</span>Nhật ký hệ thống</a></nav><div class="foot">Bản demo GĐ1 · dữ liệu lưu trên trình duyệt</div></aside>
     <div class="main">
       <header class="top"><button class="btn sm hamb" data-act="toggleNav" aria-label="Menu">☰ Menu</button><div class="sp"></div>
         
@@ -285,15 +285,20 @@ html,body{min-width:1440px}</style></head><body class="" style="min-height:933px
             <div class="small muted" style="padding:6px 10px">quantri · VNPT-VinaPhone</div><hr>
             <div class="small muted" style="padding:2px 10px">Chuyển tài khoản (demo, bỏ qua OTP)</div>
             <button data-act="switchUser" data-id="U1">Nguyễn Văn An <span class="small muted">· Người soạn thảo</span></button><button data-act="switchUser" data-id="U2">Trần Thị Bình <span class="small muted">· Người soạn thảo</span></button><button data-act="switchUser" data-id="U3">Lê Minh Châu <span class="small muted">· Người phê duyệt</span></button><button data-act="switchUser" data-id="U4">Phạm Quốc Dũng <span class="small muted">· Người phê duyệt</span></button>
-            <hr><button data-act="resetDemo">Đặt lại dữ liệu demo</button><button data-act="logout">Đăng xuất</button>
+            <hr><button data-act="changePw">Đổi mật khẩu</button><button data-act="resetDemo">Đặt lại dữ liệu demo</button><button data-act="logout">Đăng xuất</button>
           </div></div>
       </header>
-      <main class="content"><div class="small muted" style="margin-bottom:6px">Quản lý danh mục › Tham số phát mặc định</div><div class="ph"><h1>Cấu hình tham số phát mặc định</h1><span class="tipw"><button type="button" class="tipb" aria-label="Chú thích: dấu * đỏ là trường bắt buộc" aria-expanded="false" data-tip="">i</button><span class="tipt" role="tooltip">Dấu <span style="color:#ff8a7a">*</span> đỏ là trường bắt buộc</span></span></div><form novalidate="" data-form="settings">
+      <main class="content"><div class="small muted" style="margin-bottom:6px">Quản lý danh mục › Tham số hệ thống</div><div class="ph"><h1>Cấu hình tham số hệ thống</h1><span class="tipw"><button type="button" class="tipb" aria-label="Chú thích: dấu * đỏ là trường bắt buộc" aria-expanded="false" data-tip="">i</button><span class="tipt" role="tooltip">Dấu <span style="color:#ff8a7a">*</span> đỏ là trường bắt buộc</span></span></div><form novalidate="" data-form="settings">
   <div class="card mb"><div class="hd"><h2>Tham số phát</h2></div><div class="bd grid g3">
     <div><label class="f">Chu kỳ lặp (giây) <span class="req">*</span></label><input type="number" name="repetition" value="20" min="5" max="300"><div class="hint">5–300 giây, khuyến nghị 15–20 giây/lần</div></div>
     <div><label class="f">Thời hạn phát (phút) <span class="req">*</span></label><input type="number" name="duration" value="120" min="15" max="2880"><div class="hint">15 phút – 48 giờ (15–2.880 phút)</div></div>
     <div><label class="f">Số lần phát lại tối đa cho mỗi cell lỗi <span class="req">*</span></label><input type="number" name="retryMax" value="3" min="1" max="5"><div class="hint">1–5 lần</div></div>
-    <div><label class="f">Thời hạn OTP (giây) <span class="req">*</span></label><input type="number" name="otpTtl" value="300" min="60" max="600"><div class="hint">60–600 giây</div></div></div></div>
+    </div></div>
+  <div class="card mb"><div class="hd"><h2>Tham số OTP</h2></div><div class="bd grid g3">
+    <div><label class="f">Thời hạn OTP (giây) <span class="req">*</span></label><input type="number" name="otpTtl" value="300" min="60" max="600"><div class="hint">60–600 giây</div></div>
+    <div><label class="f">Số lần nhập sai OTP tối đa <span class="req">*</span></label><input type="number" name="otpMaxFail" value="3" min="1"><div class="hint">Số nguyên từ 1 trở lên</div></div>
+    <div><label class="f">Số lần gửi OTP tối đa (N) <span class="req">*</span></label><input type="number" name="otpSendMax" value="3" min="1"><div class="hint">Số nguyên từ 1 trở lên, tính cả lần gửi đầu</div></div>
+    <div><label class="f">Khoảng thời gian giới hạn gửi OTP (M phút) <span class="req">*</span></label><input type="number" name="otpSendWindow" value="5" min="1"><div class="hint">Số nguyên từ 1 trở lên</div></div></div></div>
   <div class="card mb" style="border-style:dashed"><div class="hd"><h2>Mô phỏng mạng</h2><span class="small muted">chỉ có trong bản demo</span></div><div class="bd grid g3"><div><label class="f">Tỷ lệ cell lỗi giả lập khi phát (%) <span class="req">*</span></label><input type="number" name="simFail" value="2" min="0" max="20" step="0.5"><div class="hint">0–20%</div></div></div></div>
   <div id="setErr"></div><button class="btn pri">Lưu</button></form></main>
     </div></div></div>

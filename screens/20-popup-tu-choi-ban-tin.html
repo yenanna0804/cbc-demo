@@ -275,21 +275,22 @@ input[type=text],input[type=password],input[type=number],input[type=date],input[
 html,body{min-width:1440px}</style></head><body class="" style="min-height:900px">
 <div id="root"><div id="app">
     <aside class="side"><div class="brand"><b>CMS Cell Broadcast</b><span>VNPT · Cảnh báo khẩn cấp</span></div>
-      <nav class="nav"><a href="#/dashboard" class="" style="padding-left:18px"><span>▦</span>Tổng quan</a><div class="grp">Phát tin cảnh báo</div><a href="#/messages" class="on" style="padding-left:18px"><span>✉</span>Bản tin cảnh báo<span class="cnt" data-cnt="">3</span></a><div class="grp">Theo dõi và báo cáo</div><a href="#/reports" class="" style="padding-left:18px"><span>▤</span>Báo cáo chiến dịch</a><div class="grp">Quản lý danh mục</div><a href="#/templates" class="" style="padding-left:18px"><span>☰</span>Thư viện mẫu tin</a></nav><div class="foot">Bản demo GĐ1 · dữ liệu lưu trên trình duyệt</div></aside>
+      <nav class="nav"><a href="#/dashboard" class="" style="padding-left:18px"><span>▦</span>Tổng quan</a><div class="grp">Phát tin cảnh báo</div><a href="#/messages" class="on" style="padding-left:18px"><span>✉</span>Bản tin cảnh báo</a><div class="grp">Theo dõi và báo cáo</div><a href="#/reports" class="" style="padding-left:18px"><span>▤</span>Báo cáo chiến dịch</a><div class="grp">Quản lý danh mục</div><a href="#/templates" class="" style="padding-left:18px"><span>☰</span>Thư viện mẫu tin</a></nav><div class="foot">Bản demo GĐ1 · dữ liệu lưu trên trình duyệt</div></aside>
     <div class="main">
       <header class="top"><button class="btn sm hamb" data-act="toggleNav" aria-label="Menu">☰ Menu</button><div class="sp"></div>
-        
-        <div class="who" data-act="toggleMenu"><div class="av">C</div>
-          <div><div style="font-weight:600;line-height:1.2">Lê Minh Châu</div><div class="small muted">Người phê duyệt</div></div>
+        <a class="btn pri" href="#/messages/new">+ Tạo bản tin</a>
+        <div class="who" data-act="toggleMenu"><div class="av">A</div>
+          <div><div style="font-weight:600;line-height:1.2">Nguyễn Văn An</div><div class="small muted">Người soạn thảo</div></div>
           <div class="menu" id="umenu">
-            <div class="small muted" style="padding:6px 10px">pheduyet1 · VNPT-VinaPhone</div><hr>
+            <div class="small muted" style="padding:6px 10px">soanthao1 · VNPT-VinaPhone</div><hr>
             <div class="small muted" style="padding:2px 10px">Chuyển tài khoản (demo, bỏ qua OTP)</div>
-            <button data-act="switchUser" data-id="U1">Nguyễn Văn An <span class="small muted">· Người soạn thảo</span></button><button data-act="switchUser" data-id="U2">Trần Thị Bình <span class="small muted">· Người soạn thảo</span></button><button data-act="switchUser" data-id="U4">Phạm Quốc Dũng <span class="small muted">· Người phê duyệt</span></button><button data-act="switchUser" data-id="U5">Hoàng Thu Hà <span class="small muted">· Quản trị hệ thống</span></button>
-            <hr><button data-act="resetDemo">Đặt lại dữ liệu demo</button><button data-act="logout">Đăng xuất</button>
+            <button data-act="switchUser" data-id="U2">Trần Thị Bình <span class="small muted">· Người soạn thảo</span></button><button data-act="switchUser" data-id="U3">Lê Minh Châu <span class="small muted">· Người phê duyệt</span></button><button data-act="switchUser" data-id="U4">Phạm Quốc Dũng <span class="small muted">· Người phê duyệt</span></button><button data-act="switchUser" data-id="U5">Hoàng Thu Hà <span class="small muted">· Quản trị hệ thống</span></button>
+            <hr><button data-act="changePw">Đổi mật khẩu</button><button data-act="resetDemo">Đặt lại dữ liệu demo</button><button data-act="logout">Đăng xuất</button>
           </div></div>
       </header>
-      <main class="content"><div class="small muted" style="margin-bottom:6px">Phát tin cảnh báo › Bản tin cảnh báo</div><div class="ph"><a href="#/messages" class="btn sm">← Danh sách</a><h1 class="mono">CMP-20261113-001</h1><span class="badge b-pending">Chờ duyệt</span><div class="sp"></div><button class="btn danger" data-act="reject" data-id="Mmwem1u4sc641" data-crawl="0">Từ chối</button><button class="btn ok" data-act="approve" data-id="Mmwem1u4sc641" data-crawl="1">Duyệt và phát</button></div>
+      <main class="content"><div class="small muted" style="margin-bottom:6px">Phát tin cảnh báo › Bản tin cảnh báo</div><div class="ph"><a href="#/messages" class="btn sm">← Danh sách</a><h1 class="mono">CMP-20261203-001</h1><span class="badge b-pending">Chờ duyệt</span><div class="sp"></div></div>
   
+  <div class="alert info">Bản tin đang chờ Người phê duyệt xem xét.</div>
   
   
   
@@ -300,7 +301,7 @@ html,body{min-width:1440px}</style></head><body class="" style="min-height:900px
       <div>Mức ưu tiên</div><div>4370 – Cảnh báo Khẩn cấp Quốc gia</div>
       <div>Chu kỳ lặp / thời hạn</div><div>15 giây · 2 giờ</div>
       <div>Thời điểm phát</div><div>Phát ngay sau khi duyệt</div>
-      <div>Người soạn</div><div>Trần Thị Bình · 13/11/2026 06:18:28</div>
+      <div>Người soạn</div><div>Trần Thị Bình · 03/12/2026 01:44:32</div>
       <div>Người duyệt</div><div>–</div>
       
       
@@ -308,11 +309,11 @@ html,body{min-width:1440px}</style></head><body class="" style="min-height:900px
     </div></div>
     <div class="card mb"><div class="hd"><h2>Vùng phát</h2><span class="small muted">1 xã/phường</span></div><div class="bd">
       <span class="chip" style="padding-right:10px">Xã Hòa Vang, Đà Nẵng</span>
-      <div class="small muted" style="margin-top:8px">5 trạm · 15 cell trong vùng</div>
+      <div class="small muted" style="margin-top:8px">7 trạm · 21 cell trong vùng</div>
     </div></div>
     
     
-    <div class="card"><div class="hd"><h2>Lịch sử xử lý</h2></div><div class="bd"><ul class="timeline"><li><b>Gửi duyệt</b> <span class="small muted">· Trần Thị Bình · 13/11/2026 06:23:28</span></li><li><b>Tạo bản tin</b> <span class="small muted">· Trần Thị Bình · 13/11/2026 06:18:28</span></li></ul></div></div>
+    <div class="card"><div class="hd"><h2>Lịch sử xử lý</h2></div><div class="bd"><ul class="timeline"><li><b>Gửi duyệt</b> <span class="small muted">· Trần Thị Bình · 03/12/2026 01:49:32</span></li><li><b>Tạo bản tin</b> <span class="small muted">· Trần Thị Bình · 03/12/2026 01:44:32</span></li></ul></div></div>
   </div><div class="sticky"><div class="card"><div class="hd"><h2>Nội dung bản tin</h2></div><div class="bd"><div class="phone"><div class="screen"><div class="alertbox"><div class="ttl">⚠ Cảnh báo Khẩn cấp Quốc gia</div>
     <div class="msg">[THỦY ĐIỆN XẢ LŨ] Thủy điện A Vương xả lũ lưu lượng 1.200m3/s từ 16h00 hôm nay. Nước sông dâng nhanh trong 45 phút. Sơ tán khẩn cấp!</div><div class="okb">ĐÃ HIỂU</div></div></div></div>
     <div class="stats"><div><b style="color:inherit">132/650</b><span>ký tự</span></div><div><b>4</b><span>trang CB</span></div><div><b style="font-size:13px">41</b><span>ký tự/trang</span></div></div>
@@ -320,9 +321,7 @@ html,body{min-width:1440px}</style></head><body class="" style="min-height:900px
     </div></div></div>
 <div id="toasts"></div>
 <div id="sms"></div>
-<div id="modal"><div class="ov" data-ov=""><div class="modal " role="dialog" aria-modal="true">
-    <div class="hd"><h2>Từ chối bản tin CMP-20261113-001<span class="tipw"><button type="button" class="tipb" aria-label="Chú thích: dấu * đỏ là trường bắt buộc" aria-expanded="false" data-tip="">i</button><span class="tipt" role="tooltip">Dấu <span style="color:#ff8a7a">*</span> đỏ là trường bắt buộc</span></span></h2><button class="x" data-act="closeModal" aria-label="Đóng">×</button></div>
-    <div class="bd"><label class="f">Lý do từ chối (gửi cho Người soạn thảo) <span class="req">*</span></label><textarea id="reasonIn" rows="3"></textarea><div id="reasonErr"></div></div><div class="ft" data-arr="1"><button class="btn dangerfill" data-act="reasonOk">Từ chối</button><button class="btn link" data-act="closeModal">Huỷ</button></div></div></div></div>
+<div id="modal"></div>
 
 
 

@@ -1603,16 +1603,16 @@ function viewSettings(){
     </div></div>
   <div class="card mb"><div class="hd"><h2>Tham số OTP</h2></div><div class="bd grid g3">
     ${fld('otpTtl','Thời hạn OTP (giây)','60–600 giây','min=60 max=600')}
-    ${fld('otpMaxFail','Số lần nhập sai OTP tối đa','1–10 lần','min=1 max=10')}
-    ${fld('otpSendMax','Số lần gửi OTP tối đa (N)','1–10 lần, tính cả lần gửi đầu','min=1 max=10')}
-    ${fld('otpSendWindow','Khoảng thời gian giới hạn gửi OTP (M phút)','1–60 phút','min=1 max=60')}</div></div>
+    ${fld('otpMaxFail','Số lần nhập sai OTP tối đa','Số nguyên từ 1 trở lên','min=1')}
+    ${fld('otpSendMax','Số lần gửi OTP tối đa (N)','Số nguyên từ 1 trở lên, tính cả lần gửi đầu','min=1')}
+    ${fld('otpSendWindow','Khoảng thời gian giới hạn gửi OTP (M phút)','Số nguyên từ 1 trở lên','min=1')}</div></div>
   <div class="card mb" style="border-style:dashed"><div class="hd"><h2>Mô phỏng mạng</h2><span class="small muted">chỉ có trong bản demo</span></div><div class="bd grid g3">${fld('simFail','Tỷ lệ cell lỗi giả lập khi phát (%)','0–20%','min=0 max=20 step=0.5')}</div></div>
   <div id="setErr"></div><button class="btn pri">Lưu</button></form>`;
 }
 function saveSettings(fd){
   const e = [];
-  const rules = {repetition:['Chu kỳ lặp',5,300], duration:['Thời hạn phát',15,2880], retryMax:['Số lần phát lại tối đa',1,5], otpTtl:['Thời hạn OTP',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa',1,10], otpSendMax:['Số lần gửi OTP tối đa',1,10], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP',1,60], simFail:['Tỷ lệ cell lỗi giả lập',0,20]};
-  Object.entries(rules).forEach(([k,[l,a,b]]) => { const raw = (fd.get(k)||'').trim(), v = Number(raw); if (raw === '' || !(v>=a && v<=b)) e.push(`${l}: nhập giá trị từ ${nf(a)} đến ${nf(b)}.`); });
+  const rules = {repetition:['Chu kỳ lặp',5,300], duration:['Thời hạn phát',15,2880], retryMax:['Số lần phát lại tối đa',1,5], otpTtl:['Thời hạn OTP',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa',1,Infinity], otpSendMax:['Số lần gửi OTP tối đa',1,Infinity], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP',1,Infinity], simFail:['Tỷ lệ cell lỗi giả lập',0,20]};
+  Object.entries(rules).forEach(([k,[l,a,b]]) => { const raw = (fd.get(k)||'').trim(), v = Number(raw); if (raw === '' || !(v>=a && v<=b) || (b === Infinity && !Number.isInteger(v))) e.push(b === Infinity ? `${l}: nhập số nguyên từ ${nf(a)} trở lên.` : `${l}: nhập giá trị từ ${nf(a)} đến ${nf(b)}.`); });
   if (e.length){ $('#setErr').innerHTML = `<div class="alert err"><ul>${e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`; return; }
   const ch = Object.keys(rules).filter(k => S.settings[k] !== Number(fd.get(k))).map(k => `${rules[k][0]}: ${S.settings[k]} → ${Number(fd.get(k))}`);
   Object.keys(rules).forEach(k => S.settings[k] = Number(fd.get(k)));
