@@ -932,7 +932,7 @@ function doLogin(fd){
   const u = S.users.find(x => x.username === un);
   if (!u){ fail('Tên đăng nhập không tồn tại'); loginStep.err = GEN; return render(); }
   const tmpLocked = u.tmpLockUntil && u.tmpLockUntil > t;
-  if (u.tmpLockUntil && !tmpLocked){ u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; log('Đăng nhập','Tự mở khoá tạm thời', u.username, 'Thông tin', 'SYS'); }
+  if (u.tmpLockUntil && !tmpLocked){ u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; log('Đăng nhập','Tự mở tạm khoá', u.username, 'Thông tin', 'SYS'); }
   if (u.password !== pw){
     if (!tmpLocked){
       if (!u.pwFailFirst || t - u.pwFailFirst > ST.pwFailWindow*60000){ u.pwFailFirst = t; u.pwFails = 0; }
@@ -1623,16 +1623,17 @@ function viewSettings(){
     ${fld('otpMaxFail','Số lần nhập sai OTP tối đa','Số nguyên từ 1 trở lên','min=1')}
     ${fld('otpSendMax','Số lần gửi OTP tối đa (N)','Số nguyên từ 1 trở lên, tính cả lần gửi đầu','min=1')}
     ${fld('otpSendWindow','Khoảng thời gian giới hạn gửi OTP (M phút)','Số nguyên từ 1 trở lên','min=1')}</div></div>
-  <div class="card mb"><div class="hd"><h2>Tham số khoá đăng nhập</h2></div><div class="bd grid g3">
+  <div class="card mb"><div class="hd"><h2>Tham số đăng nhập</h2></div><div class="bd grid g3">
     ${fld('pwMaxFail','Số lần nhập sai mật khẩu tối đa','Số nguyên từ 1 trở lên','min=1')}
     ${fld('pwFailWindow','Khoảng thời gian tính số lần nhập sai (phút)','Số nguyên từ 1 trở lên','min=1')}
-    ${fld('pwLockMin','Thời gian khoá tạm thời (phút)','Số nguyên từ 1 trở lên','min=1')}</div></div>
+    ${fld('pwLockMin','Thời gian tạm khoá (phút)','Số nguyên từ 1 trở lên','min=1')}
+    ${fld('sessionTimeout','Thời gian hết phiên (phút)','Hết phiên đăng nhập khi người dùng không thao tác quá số phút này. Số nguyên từ 1 trở lên','min=1')}</div></div>
   <div class="card mb" style="border-style:dashed"><div class="hd"><h2>Mô phỏng mạng</h2><span class="small muted">chỉ có trong bản demo</span></div><div class="bd grid g3">${fld('simFail','Tỷ lệ cell lỗi giả lập khi phát (%)','0–20%','min=0 max=20 step=0.5')}</div></div>
   <div id="setErr"></div><button class="btn pri">Lưu</button></form>`;
 }
 function saveSettings(fd){
   const e = [];
-  const rules = {repetition:['Chu kỳ lặp',5,300], duration:['Thời hạn phát',15,2880], retryMax:['Số lần phát lại tối đa',1,5], otpTtl:['Thời hạn OTP',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa',1,Infinity], otpSendMax:['Số lần gửi OTP tối đa',1,Infinity], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP',1,Infinity], pwMaxFail:['Số lần nhập sai mật khẩu tối đa',1,Infinity], pwFailWindow:['Khoảng thời gian tính số lần nhập sai',1,Infinity], pwLockMin:['Thời gian khoá tạm thời',1,Infinity], simFail:['Tỷ lệ cell lỗi giả lập',0,20]};
+  const rules = {repetition:['Chu kỳ lặp',5,300], duration:['Thời hạn phát',15,2880], retryMax:['Số lần phát lại tối đa',1,5], otpTtl:['Thời hạn OTP',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa',1,Infinity], otpSendMax:['Số lần gửi OTP tối đa',1,Infinity], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP',1,Infinity], pwMaxFail:['Số lần nhập sai mật khẩu tối đa',1,Infinity], pwFailWindow:['Khoảng thời gian tính số lần nhập sai',1,Infinity], pwLockMin:['Thời gian tạm khoá',1,Infinity], sessionTimeout:['Thời gian hết phiên',1,Infinity], simFail:['Tỷ lệ cell lỗi giả lập',0,20]};
   Object.entries(rules).forEach(([k,[l,a,b]]) => { const raw = (fd.get(k)||'').trim(), v = Number(raw); if (raw === '' || !(v>=a && v<=b) || (b === Infinity && !Number.isInteger(v))) e.push(b === Infinity ? `${l}: nhập số nguyên từ ${nf(a)} trở lên.` : `${l}: nhập giá trị từ ${nf(a)} đến ${nf(b)}.`); });
   if (e.length){ $('#setErr').innerHTML = `<div class="alert err"><ul>${e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`; return; }
   const ch = Object.keys(rules).filter(k => S.settings[k] !== Number(fd.get(k))).map(k => `${rules[k][0]}: ${S.settings[k]} → ${Number(fd.get(k))}`);
@@ -2063,7 +2064,7 @@ const A = {
   userSave(el){ userSave(el.dataset.id); },
   userToggle(el){ lockForm(S.users.find(x => x.id===el.dataset.id)); },
   userLockSave(el){ lockSave(el.dataset.id); },
-  userTmpUnlock(el){ const u = S.users.find(x => x.id===el.dataset.id); u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; log('Người dùng','Mở khoá tạm thời trước hạn', u.username, 'Quan trọng'); save(); toast('Đã mở khoá tạm thời.', 'ok'); render(); },
+  userTmpUnlock(el){ const u = S.users.find(x => x.id===el.dataset.id); u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; log('Người dùng','Mở tạm khoá trước hạn', u.username, 'Quan trọng'); save(); toast('Đã mở khoá tạm thời.', 'ok'); render(); },
   userReset(el){ resetForm(S.users.find(x => x.id===el.dataset.id)); },
   userResetSave(el){ resetSave(el.dataset.id); },
   userImport(){ importForm(); },
