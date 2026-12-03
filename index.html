@@ -583,9 +583,10 @@ function modal(title, body, foot, wide){
   const f = $('#modal').querySelector('input,textarea,select'); if (f) setTimeout(() => f.focus(), 30);
 }
 function closeModal(){ $('#modal').innerHTML = ''; }
+const maskPhone = p => 'x'.repeat(Math.max(0,(p||'').length-4)) + (p||'').slice(-4);
 function smsShow(phone, text){
   const box = $('#sms');
-  box.innerHTML = `<div class="card"><div class="hd"><b>📱 SMS mô phỏng</b><span class="small muted">tới ${esc(phone.slice(0,4))}***${esc(phone.slice(-3))}</span><button class="x" data-act="smsClose">×</button></div>
+  box.innerHTML = `<div class="card"><div class="hd"><b>📱 SMS mô phỏng</b><span class="small muted">tới ${esc(maskPhone(phone))}</span><button class="x" data-act="smsClose">×</button></div>
     <div class="bd">${esc(text)}<div class="hint">Demo: hệ thống thật gửi SMS tới điện thoại người dùng.</div></div></div>`;
   box.style.display = 'block';
 }
@@ -599,17 +600,19 @@ function otpStart(user, purpose, onOk, onFail){
   if (hist.length >= S.settings.otpSendMax){ toast(`Đã gửi mã quá số lần cho phép. Thử lại sau ${S.settings.otpSendWindow} phút.`, 'err'); return null; }
   hist.push(t);
   const code = String(Math.floor(100000 + Math.random()*900000));
-  otpCtx = {code, exp: now() + S.settings.otpTtl*1000, fails:0, user, purpose, onOk, onFail};
-  smsShow(user.phone, `Ma OTP CBC VNPT: ${code}. Dung de ${noAccent(purpose)}. Hieu luc ${Math.round(S.settings.otpTtl/60)} phut. Khong cung cap ma cho nguoi khac.`);
+  const fails = (otpCtx && otpCtx.user && otpCtx.user.id===user.id && otpCtx.purpose===purpose) ? otpCtx.fails : 0; // gửi lại mã: không đặt lại số lần sai
+  otpCtx = {code, exp: now() + S.settings.otpTtl*1000, fails, user, purpose, onOk, onFail};
+  smsShow(user.phone, `Ma OTP ${noAccent(purpose)} CBC VNPT: ${code}. Hieu luc ${Math.floor(S.settings.otpTtl/60)} phut. Khong cung cap ma cho nguoi khac.`);
   return otpCtx;
 }
 function otpCheck(input){
   if (!otpCtx) return {ok:false, msg:'Phiên OTP không tồn tại.'};
-  if (now() > otpCtx.exp) return {ok:false, msg:'Mã OTP đã hết hiệu lực. Bấm "Gửi lại mã".', expired:true};
+  if (!input.trim()) return {ok:false, msg:'Nhập mã OTP.', empty:true};
+  if (now() > otpCtx.exp) return {ok:false, msg:'Mã OTP đã hết hiệu lực. Bấm “Gửi lại mã”.', expired:true};
   if (input.trim() === otpCtx.code){ const c = otpCtx; otpCtx = null; smsHide(); return {ok:true, ctx:c}; }
   otpCtx.fails++;
   const remain = S.settings.otpMaxFail - otpCtx.fails;
-  if (remain <= 0){ const c = otpCtx; otpCtx = null; smsHide(); return {ok:false, locked:true, ctx:c, msg:`Nhập sai OTP ${S.settings.otpMaxFail} lần. Phiên xác thực bị huỷ.`}; }
+  if (remain <= 0){ const c = otpCtx; otpCtx = null; smsHide(); return {ok:false, locked:true, ctx:c, msg:'Nhập sai OTP quá số lần cho phép. Phiên xác thực bị huỷ.'}; }
   return {ok:false, msg:`Mã OTP không đúng. Còn ${remain} lần thử.`};
 }
 
@@ -800,18 +803,17 @@ function liveRefresh(){
    ĐIỀU HƯỚNG & KHUNG
    ========================================================================= */
 function route(){
-  const h = (location.hash || '#/dashboard').split('?')[0].slice(2).split('/');
+  const h = (location.hash || '#/messages').split('?')[0].slice(2).split('/');
   if (h[0]==='messages' && h[1]==='new') return {name:'compose'};
   if (h[0]==='messages' && h[1] && h[2]==='edit') return {name:'compose', id:h[1]};
   if (h[0]==='messages' && h[1]) return {name:'msg', id:h[1]};
   if (h[0]==='catalog') return {name:'catalog', tab:h[1]||'priorities'};
   if (h[0]==='users') return {name:'users', tab:h[1]||''};
-  return {name: h[0] || 'dashboard'};
+  return {name: h[0] || 'messages'};
 }
 const go = h => { if (location.hash === h) render(); else location.hash = h; };
 
 const NAV = [
-  {h:'#/dashboard', n:'dashboard', t:'Tổng quan', ic:'▦', roles:['SO','PD','QT']},
   {g:'Phát tin cảnh báo', roles:['SO','PD','QT']},
   {p:['msg.view'], h:'#/messages', n:'messages', t:'Bản tin cảnh báo', ic:'✉', roles:['SO','PD','QT'], also:['msg','compose','approvals'], cnt:true},
   {g:'Theo dõi và báo cáo', roles:['SO','PD','QT']},
@@ -864,7 +866,7 @@ function render(){
     templates:viewTemplates, catalog:viewCatalog, settings:viewSettings, users:viewUsers, logs:viewLogs};
   const allowed = NAV.find(n => n.n===r.name || (n.also||[]).includes(r.name));
   let html;
-  if (!views[r.name] || (allowed && !navOk(allowed))) html = `<div class="card"><div class="empty">Không có quyền truy cập chức năng này hoặc trang không tồn tại. <a href="#/dashboard">Về Tổng quan</a></div></div>`;
+  if (!views[r.name] || (allowed && !navOk(allowed))) html = `<div class="card"><div class="empty">Không có quyền truy cập chức năng này hoặc trang không tồn tại. <a href="#/messages">Về Danh sách bản tin</a></div></div>`;
   else html = views[r.name](r);
   $('#root').innerHTML = shell(html);
   const key = location.hash; if (key !== lastRoute){ window.scrollTo(0,0); lastRoute = key; }
@@ -879,7 +881,7 @@ function viewLogin(){
   const acc = S.users.filter(u => u.status==='active' && u.role);
   if (loginStep.u) return `<div class="login"><div class="l">${loginLeft()}</div><div class="r"><div class="box card"><div class="bd">
     <h1 style="margin-bottom:6px">Xác thực OTP</h1>
-    <p class="muted">Mã OTP đã gửi qua SMS tới số ${esc(loginStep.u.phone.slice(0,4))}***${esc(loginStep.u.phone.slice(-3))}.</p>
+    <p class="muted">Mã OTP đã gửi qua SMS tới số ${esc(maskPhone(loginStep.u.phone))}.</p>
     ${loginStep.err?`<div class="alert err">${esc(loginStep.err)}</div>`:''}
     <form novalidate data-form="loginOtp"><label class="f">Mã OTP <span class="req">*</span></label><input class="otp" name="otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" autofocus>
     <div class="row acts" style="margin-top:14px"><button class="btn" type="button" data-act="loginBack">Quay lại</button><button class="btn link" type="button" data-act="loginResend">Gửi lại mã</button><div class="sp"></div><button class="btn pri">Xác nhận</button></div></form>
@@ -943,13 +945,13 @@ function doLogin(fd){
   if (tmpLocked){ fail('Tài khoản đang tạm khoá', u.id); loginStep.err = `Tài khoản tạm khoá do nhập sai mật khẩu nhiều lần. Thử lại sau ${Math.ceil((u.tmpLockUntil - t)/60000)} phút.`; return render(); }
   if (!u.role || !RO(u.role)){ fail('Chưa được phân quyền', u.id); loginStep.err = 'Tài khoản chưa được phân quyền. Liên hệ Quản trị hệ thống.'; return render(); }
   if (!S.settings.loginOtp) return finishLogin(u);
-  if (!otpStart(u, 'dang nhap CMS')){ loginStep = {u:null, err:`Đã gửi mã quá số lần cho phép. Thử lại sau ${S.settings.otpSendWindow} phút.`}; return render(); }
+  if (!otpStart(u, 'dang nhap')){ loginStep = {u:null, err:`Đã gửi mã quá số lần cho phép. Thử lại sau ${S.settings.otpSendWindow} phút.`}; return render(); }
   loginStep = {u, err:''}; render();
 }
 function finishLogin(u){
   u.pwFails = 0; u.pwFailFirst = 0;
   loginStep = {u:null, err:''}; setSession(u); log('Đăng nhập','Đăng nhập thành công', u.username); save();
-  toast(`Xin chào ${u.name}`, 'ok'); location.hash = '#/dashboard'; render();
+  toast(`Xin chào ${u.name}`, 'ok'); location.hash = '#/messages'; render();
 }
 
 /* =========================================================================
@@ -1343,7 +1345,7 @@ function viewApprovals(){
 }
 function otpModal(title, intro, onOk){
   if (!otpStart(me, title.toLowerCase())) return;
-  const body = () => `${intro}<div class="alert info" style="margin-top:12px">Mã OTP đã gửi qua SMS tới ${esc(me.phone.slice(0,4))}***${esc(me.phone.slice(-3))}. Hiệu lực ${Math.round(S.settings.otpTtl/60)} phút.</div>
+  const body = () => `${intro}<div class="alert info" style="margin-top:12px">Mã OTP đã gửi qua SMS tới ${esc(maskPhone(me.phone))}. Hiệu lực ${Math.round(S.settings.otpTtl/60)} phút.</div>
     <div id="otpErr"></div><label class="f">Mã OTP <span class="req">*</span></label><input class="otp" id="otpIn" maxlength="6" inputmode="numeric" autocomplete="one-time-code">`;
   modal(title, body(), `<button class="btn link" data-act="otpResend">Gửi lại mã</button><div class="sp"></div><button class="btn" data-act="closeModal">Huỷ</button><button class="btn ok" data-act="otpConfirm">Xác nhận</button>`);
   window.__otpOk = onOk; window.__otpTitle = title;
@@ -1728,7 +1730,7 @@ function lockSave(id){
 }
 function resetForm(u){
   modal('Đặt lại mật khẩu', `<p>Đặt lại mật khẩu cho <b class="mono">${esc(u.username)}</b> · ${esc(u.name)}?</p>
-    <ul class="small" style="padding-left:18px"><li>Hệ thống tạo mật khẩu tạm thời và gửi SMS tới số ${esc(u.phone.slice(0,4))}***${esc(u.phone.slice(-3))}.</li><li>Mật khẩu cũ hết hiệu lực ngay.</li></ul>`,
+    <ul class="small" style="padding-left:18px"><li>Hệ thống tạo mật khẩu tạm thời và gửi SMS tới số ${esc(maskPhone(u.phone))}.</li><li>Mật khẩu cũ hết hiệu lực ngay.</li></ul>`,
     `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="userResetSave" data-id="${u.id}">Đặt lại mật khẩu</button>`);
 }
 function resetSave(id){
@@ -1893,15 +1895,15 @@ function reasonModal(title, label, btn, cls, onOk, extra=''){
   window.__reasonOk = onOk;
 }
 const A = {
-  closeModal(){ closeModal(); if (otpCtx && otpCtx.purpose !== 'dang nhap CMS'){ otpCtx = null; smsHide(); } },
+  closeModal(){ closeModal(); if (otpCtx && otpCtx.purpose !== 'dang nhap'){ otpCtx = null; smsHide(); } },
   smsClose(){ smsHide(); },
   onlyFail(el){ window.__onlyFail = el.checked; render(); },
   toggleNav(){ document.querySelector('.side').classList.toggle('open'); },
   fillLogin(el){ const f = document.querySelector('[data-form=login]'); f.username.value = el.dataset.u; f.password.value = 'Demo@123'; f.password.focus(); },
   loginBack(){ loginStep = {u:null, err:''}; otpCtx = null; smsHide(); render(); },
-  loginResend(){ const ok = otpStart(loginStep.u, 'dang nhap CMS'); if (!ok) return; loginStep.err = ''; render(); toast('Đã gửi lại mã OTP.'); },
+  loginResend(){ const ok = otpStart(loginStep.u, 'dang nhap'); if (!ok) return; loginStep.err = ''; render(); toast('Đã gửi lại mã OTP.'); },
   toggleMenu(el, ev){ if (ev.target.closest('.menu')) return; $('#umenu').classList.toggle('open'); },
-  switchUser(el){ const u = S.users.find(x => x.id===el.dataset.id); log('Đăng nhập','Đăng xuất', me.username); setSession(u); log('Đăng nhập','Chuyển tài khoản (demo)', u.username); save(); F = null; toast(`Đang dùng tài khoản ${u.name} – ${roleName(u.role)}`, 'ok'); go('#/dashboard'); },
+  switchUser(el){ const u = S.users.find(x => x.id===el.dataset.id); log('Đăng nhập','Đăng xuất', me.username); setSession(u); log('Đăng nhập','Chuyển tài khoản (demo)', u.username); save(); F = null; toast(`Đang dùng tài khoản ${u.name} – ${roleName(u.role)}`, 'ok'); go('#/messages'); },
   logout(){ log('Đăng nhập','Đăng xuất', me.username); save(); setSession(null); F = null; location.hash = ''; render(); },
   resetDemo(){ if (!confirm('Xoá toàn bộ dữ liệu demo và khởi tạo lại?')) return; lsDel(LS_KEY); lsDel(LS_SES); seed(); save(); me = null; F = null; location.hash = ''; render(); toast('Đã khởi tạo lại dữ liệu demo.', 'ok'); },
   open(el){ go(`#/messages/${el.dataset.id}`); },
