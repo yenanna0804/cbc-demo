@@ -482,7 +482,7 @@ function seed(){
   const priorities = CMAS.map(x => ({...x, active:true}));
   const T = (code, group, header, body, mi=4370) => ({id:code, code, name:header.replace(/[\[\]]/g,''), group, header, body, mi, active:true, createdAt:now()});
     const templates = TEMPLATES_50.map(x => T(...x));
-  const settings = {repetition:20, duration:120, priority:4370, maxPages:15, otpTtl:300, otpMaxFail:3, loginOtp:true,
+  const settings = {repetition:20, duration:120, priority:4370, maxPages:15, otpTtl:300, otpMaxFail:3, otpSendMax:3, otpSendWindow:5, loginOtp:true,
     approveUpdateStop:false, retrySend:3, retryMax:3, simFail:2, logRetentionDays:365, sessionTimeout:30};
   S = {v:1, lld:1, mmes:MMES0.map(x => ({...x})), provinces, xas, cells, users, priorities, templates, settings, messages:[], logs:[], seq:{}, cellsUpdatedAt:now()};
   seedMessages();
@@ -592,7 +592,12 @@ function smsShow(phone, text){
 function smsHide(){ $('#sms').style.display = 'none'; }
 
 /* OTP dùng chung: đăng nhập (NF09) và phê duyệt (YC010) */
+const otpSendLog = {};
 function otpStart(user, purpose, onOk, onFail){
+  const win = S.settings.otpSendWindow*60000, t = now();
+  const hist = (otpSendLog[user.id] = (otpSendLog[user.id]||[]).filter(x => t - x < win));
+  if (hist.length >= S.settings.otpSendMax){ toast(`Đã gửi mã quá số lần cho phép. Thử lại sau ${S.settings.otpSendWindow} phút.`, 'err'); return null; }
+  hist.push(t);
   const code = String(Math.floor(100000 + Math.random()*900000));
   otpCtx = {code, exp: now() + S.settings.otpTtl*1000, fails:0, user, purpose, onOk, onFail};
   smsShow(user.phone, `Ma OTP CBC VNPT: ${code}. Dung de ${noAccent(purpose)}. Hieu luc ${Math.round(S.settings.otpTtl/60)} phut. Khong cung cap ma cho nguoi khac.`);
@@ -740,6 +745,8 @@ function tick(){
 }
 /* chuyển dữ liệu demo cũ (chưa có lượt gửi) sang cấu trúc mới */
 function migrate(){
+  if (S.settings.otpSendMax == null){ S.settings.otpSendMax = 3; S.settings.otpSendWindow = 5; }
+  S.users.forEach(u => { delete u.mustChange; });
   if (!S.roles){ S.roles = JSON.parse(JSON.stringify(ROLES0)); S.users.forEach(u => { if (!u.email) u.email = ''; }); }
   if (!S.permSplit){ S.permSplit = 1; S.roles.forEach(r => { if (r.perms.includes('msg.compose')) r.perms = PERM_ALL.filter(p => r.perms.includes(p) || ['msg.submit','msg.change','msg.retry'].includes(p)); }); }
   if (!S.seed31){ S.seed31 = 1; S.settings.approveUpdateStop = false; }
@@ -813,7 +820,7 @@ const NAV = [
   {p:['cat.manage'], h:'#/catalog/priorities', n:'catalog', tab:'priorities', t:'Mức độ ưu tiên (CMAS)', ic:'!', roles:['QT']},
   {p:['cat.manage'], h:'#/catalog/areas', n:'catalog', tab:'areas', t:'Tỉnh/Xã', ic:'⌖', roles:['QT']},
   {p:['cat.manage'], h:'#/catalog/cells', n:'catalog', tab:'cells', t:'Dữ liệu Trạm – Cell', ic:'⇄', roles:['QT']},
-  {p:['set.manage'], h:'#/settings', n:'settings', t:'Tham số phát mặc định', ic:'⚙', roles:['QT']},
+  {p:['set.manage'], h:'#/settings', n:'settings', t:'Tham số hệ thống', ic:'⚙', roles:['QT']},
   {g:'Quản trị người dùng', roles:['QT']},
   {p:['user.manage','role.manage'], h:'#/users', n:'users', t:'Tài khoản & vai trò', ic:'👤', roles:['QT']},
   {p:['log.view'], h:'#/logs', n:'logs', t:'Nhật ký hệ thống', ic:'≡', roles:['QT']}];
@@ -842,7 +849,7 @@ function shell(inner){
             <div class="small muted" style="padding:6px 10px">${esc(me.username)} · ${esc(me.unit)}</div><hr>
             <div class="small muted" style="padding:2px 10px">Chuyển tài khoản (demo, bỏ qua OTP)</div>
             ${others.map(u => `<button data-act="switchUser" data-id="${u.id}">${esc(u.name)} <span class="small muted">· ${roleName(u.role)}</span></button>`).join('')}
-            <hr><button data-act="resetDemo">Đặt lại dữ liệu demo</button><button data-act="logout">Đăng xuất</button>
+            <hr><button data-act="changePw">Đổi mật khẩu</button><button data-act="resetDemo">Đặt lại dữ liệu demo</button><button data-act="logout">Đăng xuất</button>
           </div></div>
       </header>
       <main class="content">${crumb(r)}${inner}</main>
@@ -922,11 +929,12 @@ function doLogin(fd){
   if (u.status !== 'active'){ loginStep.err = 'Tài khoản đã bị khoá. Liên hệ Quản trị hệ thống.'; return render(); }
   if (!u.role || !RO(u.role)){ loginStep.err = 'Tài khoản chưa được phân quyền. Liên hệ Quản trị hệ thống.'; return render(); }
   if (!S.settings.loginOtp) return finishLogin(u);
-  loginStep = {u, err:''}; otpStart(u, 'dang nhap CMS'); render();
+  if (!otpStart(u, 'dang nhap CMS')){ loginStep = {u:null, err:`Đã gửi mã quá số lần cho phép. Thử lại sau ${S.settings.otpSendWindow} phút.`}; return render(); }
+  loginStep = {u, err:''}; render();
 }
 function finishLogin(u){
   loginStep = {u:null, err:''}; setSession(u); log('Đăng nhập','Đăng nhập thành công', u.username); save();
-  toast(`Xin chào ${u.name}`, 'ok'); location.hash = '#/dashboard'; render(); if (u.mustChange) pwChangeForm();
+  toast(`Xin chào ${u.name}`, 'ok'); location.hash = '#/dashboard'; render();
 }
 
 /* =========================================================================
@@ -1319,7 +1327,7 @@ function viewApprovals(){
   ${own.length?`<p class="small muted">${own.length} bản tin chờ duyệt do bạn soạn được ẩn khỏi danh sách duyệt của bạn.</p>`:''}`;
 }
 function otpModal(title, intro, onOk){
-  otpStart(me, title.toLowerCase());
+  if (!otpStart(me, title.toLowerCase())) return;
   const body = () => `${intro}<div class="alert info" style="margin-top:12px">Mã OTP đã gửi qua SMS tới ${esc(me.phone.slice(0,4))}***${esc(me.phone.slice(-3))}. Hiệu lực ${Math.round(S.settings.otpTtl/60)} phút.</div>
     <div id="otpErr"></div><label class="f">Mã OTP <span class="req">*</span></label><input class="otp" id="otpIn" maxlength="6" inputmode="numeric" autocomplete="one-time-code">`;
   modal(title, body(), `<button class="btn link" data-act="otpResend">Gửi lại mã</button><div class="sp"></div><button class="btn" data-act="closeModal">Huỷ</button><button class="btn ok" data-act="otpConfirm">Xác nhận</button>`);
@@ -1587,23 +1595,28 @@ function importCells(text){
 function viewSettings(){
   const s = S.settings;
   const fld = (k,l,h,attr='') => `<div><label class="f">${l} <span class="req">*</span></label><input type="number" name="${k}" value="${s[k]}" ${attr}><div class="hint">${h}</div></div>`;
-  return `<div class="ph"><h1>Cấu hình tham số phát mặc định</h1></div><form novalidate data-form="settings">
+  return `<div class="ph"><h1>Cấu hình tham số hệ thống</h1></div><form novalidate data-form="settings">
   <div class="card mb"><div class="hd"><h2>Tham số phát</h2></div><div class="bd grid g3">
     ${fld('repetition','Chu kỳ lặp (giây)','5–300 giây, khuyến nghị 15–20 giây/lần','min=5 max=300')}
     ${fld('duration','Thời hạn phát (phút)','15 phút – 48 giờ (15–2.880 phút)','min=15 max=2880')}
     ${fld('retryMax','Số lần phát lại tối đa cho mỗi cell lỗi','1–5 lần','min=1 max=5')}
-    ${fld('otpTtl','Thời hạn OTP (giây)','60–600 giây','min=60 max=600')}</div></div>
+    </div></div>
+  <div class="card mb"><div class="hd"><h2>Tham số OTP</h2></div><div class="bd grid g3">
+    ${fld('otpTtl','Thời hạn OTP (giây)','60–600 giây','min=60 max=600')}
+    ${fld('otpMaxFail','Số lần nhập sai OTP tối đa','1–10 lần','min=1 max=10')}
+    ${fld('otpSendMax','Số lần gửi OTP tối đa (N)','1–10 lần, tính cả lần gửi đầu','min=1 max=10')}
+    ${fld('otpSendWindow','Khoảng thời gian giới hạn gửi OTP (M phút)','1–60 phút','min=1 max=60')}</div></div>
   <div class="card mb" style="border-style:dashed"><div class="hd"><h2>Mô phỏng mạng</h2><span class="small muted">chỉ có trong bản demo</span></div><div class="bd grid g3">${fld('simFail','Tỷ lệ cell lỗi giả lập khi phát (%)','0–20%','min=0 max=20 step=0.5')}</div></div>
   <div id="setErr"></div><button class="btn pri">Lưu</button></form>`;
 }
 function saveSettings(fd){
   const e = [];
-  const rules = {repetition:['Chu kỳ lặp',5,300], duration:['Thời hạn phát',15,2880], retryMax:['Số lần phát lại tối đa',1,5], otpTtl:['Thời hạn OTP',60,600], simFail:['Tỷ lệ cell lỗi giả lập',0,20]};
+  const rules = {repetition:['Chu kỳ lặp',5,300], duration:['Thời hạn phát',15,2880], retryMax:['Số lần phát lại tối đa',1,5], otpTtl:['Thời hạn OTP',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa',1,10], otpSendMax:['Số lần gửi OTP tối đa',1,10], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP',1,60], simFail:['Tỷ lệ cell lỗi giả lập',0,20]};
   Object.entries(rules).forEach(([k,[l,a,b]]) => { const raw = (fd.get(k)||'').trim(), v = Number(raw); if (raw === '' || !(v>=a && v<=b)) e.push(`${l}: nhập giá trị từ ${nf(a)} đến ${nf(b)}.`); });
   if (e.length){ $('#setErr').innerHTML = `<div class="alert err"><ul>${e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`; return; }
   const ch = Object.keys(rules).filter(k => S.settings[k] !== Number(fd.get(k))).map(k => `${rules[k][0]}: ${S.settings[k]} → ${Number(fd.get(k))}`);
   Object.keys(rules).forEach(k => S.settings[k] = Number(fd.get(k)));
-  log('Tham số','Cập nhật tham số phát mặc định', ch.join('; ') || 'Không thay đổi'); save(); toast('Đã lưu tham số.', 'ok'); render();
+  log('Tham số','Cập nhật tham số hệ thống', ch.join('; ') || 'Không thay đổi'); save(); toast('Đã lưu tham số.', 'ok'); render();
 }
 /* ---------- Quản trị người dùng: tài khoản, vai trò, quyền (17/11) ---------- */
 let userFilter = {q:'', role:'', st:''};
@@ -1656,7 +1669,7 @@ function userForm(u){
     <div><label class="f">Số điện thoại nhận OTP <span class="req">*</span></label><input type="tel" name="phone" value="${esc(u.phone)}" placeholder="09xxxxxxxx"></div>
     <div><label class="f">Email</label><input type="email" name="email" value="${esc(u.email||'')}" placeholder="ten@vnpt.vn"></div>
     <div><label class="f">Vai trò</label><select name="role" ${self?'disabled':''}>${roleOptions(u.role)}</select>${self?'<div class="hint">Không tự đổi vai trò của chính mình.</div>':'<div class="hint">Để trống: tài khoản ở trạng thái Chưa phân quyền, chưa đăng nhập được.</div>'}</div>
-    ${isNew?'<div class="hint" style="grid-column:1/-1">Hệ thống tạo mật khẩu tạm thời, gửi SMS tới số điện thoại trên. Người dùng phải đổi mật khẩu ở lần đăng nhập đầu tiên.</div>':''}<div style="grid-column:1/-1" id="userErr"></div></form>`,
+    ${isNew?'<div class="hint" style="grid-column:1/-1">Hệ thống tạo mật khẩu tạm thời, gửi SMS tới số điện thoại trên.</div>':''}<div style="grid-column:1/-1" id="userErr"></div></form>`,
     `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="userSave" data-id="${u.id||''}">Lưu</button>`, true);
 }
 function userCheck(d, isNew, skipU){
@@ -1676,7 +1689,7 @@ function userSave(id){
     Object.assign(u, {name:d.name, unit:d.unit, phone:d.phone, email:d.email}); if (u.id!==me.id) u.role = d.role || '';
     log('Người dùng','Sửa tài khoản', u.username);
     if (old !== u.role) log('Người dùng','Gán vai trò cho tài khoản', `${u.username} · ${roleName(old)||'Chưa phân quyền'} → ${roleName(u.role)||'Chưa phân quyền'}`, 'Quan trọng'); }
-  else { const pw = tmpPw(); S.users.push({id:uid('U'), username:d.username, name:d.name, unit:d.unit, phone:d.phone, email:d.email, role:d.role||'', status:'active', password:pw, mustChange:true, createdAt:now()});
+  else { const pw = tmpPw(); S.users.push({id:uid('U'), username:d.username, name:d.name, unit:d.unit, phone:d.phone, email:d.email, role:d.role||'', status:'active', password:pw, createdAt:now()});
     log('Người dùng','Tạo tài khoản', `${d.username} · ${roleName(d.role)||'Chưa phân quyền'}`); smsShow(d.phone, `CBC VNPT: Tai khoan ${d.username} da duoc tao. Mat khau tam thoi: ${pw}. Doi mat khau khi dang nhap lan dau.`); }
   save(); closeModal(); toast('Đã lưu tài khoản.', 'ok'); render();
 }
@@ -1696,26 +1709,30 @@ function lockSave(id){
 }
 function resetForm(u){
   modal('Đặt lại mật khẩu', `<p>Đặt lại mật khẩu cho <b class="mono">${esc(u.username)}</b> · ${esc(u.name)}?</p>
-    <ul class="small" style="padding-left:18px"><li>Hệ thống tạo mật khẩu tạm thời và gửi SMS tới số ${esc(u.phone.slice(0,4))}***${esc(u.phone.slice(-3))}.</li><li>Mật khẩu cũ hết hiệu lực ngay.</li><li>Người dùng phải đổi mật khẩu ở lần đăng nhập tiếp theo.</li></ul>`,
+    <ul class="small" style="padding-left:18px"><li>Hệ thống tạo mật khẩu tạm thời và gửi SMS tới số ${esc(u.phone.slice(0,4))}***${esc(u.phone.slice(-3))}.</li><li>Mật khẩu cũ hết hiệu lực ngay.</li></ul>`,
     `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="userResetSave" data-id="${u.id}">Đặt lại mật khẩu</button>`);
 }
 function resetSave(id){
-  const u = S.users.find(x => x.id===id), pw = tmpPw(); u.password = pw; u.mustChange = true; u.failLogin = 0;
+  const u = S.users.find(x => x.id===id), pw = tmpPw(); u.password = pw; u.failLogin = 0;
   log('Người dùng','Đặt lại mật khẩu', u.username, 'Quan trọng'); save(); closeModal(); toast('Đã đặt lại mật khẩu và gửi SMS.', 'ok');
-  smsShow(u.phone, `CBC VNPT: Mat khau tam thoi cua tai khoan ${u.username}: ${pw}. Doi mat khau khi dang nhap.`);
+  smsShow(u.phone, `CBC VNPT: Mat khau tam thoi cua tai khoan ${u.username}: ${pw}.`);
 }
 function pwChangeForm(){
-  modal('Đổi mật khẩu', `<div class="alert info">Bạn đang dùng mật khẩu tạm thời. Đổi mật khẩu để tiếp tục.</div>
-    <form novalidate id="pwF"><label class="f">Mật khẩu mới <span class="req">*</span></label><input type="password" name="p1" autocomplete="new-password"><div class="hint">${PW_RULE}</div>
-    <label class="f" style="margin-top:10px">Nhập lại mật khẩu mới <span class="req">*</span></label><input type="password" name="p2" autocomplete="new-password"><div id="pwErr"></div></form>`,
-    `<button class="btn pri" data-act="pwSave">Đổi mật khẩu</button>`);
-  const x = $('#modal .x'); if (x) x.remove();
+  modal('Đổi mật khẩu', `<form novalidate id="pwF"><div id="pwErr"></div>
+    <label class="f">Mật khẩu hiện tại <span class="req">*</span></label><input type="password" name="p0" autocomplete="current-password">
+    <label class="f" style="margin-top:10px">Mật khẩu mới <span class="req">*</span></label><input type="password" name="p1" autocomplete="new-password"><div class="hint">${PW_RULE}</div>
+    <label class="f" style="margin-top:10px">Nhập lại mật khẩu mới <span class="req">*</span></label><input type="password" name="p2" autocomplete="new-password"></form>`,
+    `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="pwSave">Lưu</button>`);
 }
 function pwSave(){
-  const f = $('#pwF'), p1 = f.p1.value, p2 = f.p2.value, e = [];
-  if (!pwOk(p1)) e.push('Mật khẩu chưa đạt: ' + PW_RULE); if (p1 !== p2) e.push('Hai lần nhập không khớp.'); if (p1 === me.password) e.push('Mật khẩu mới phải khác mật khẩu tạm thời.');
-  if (e.length) return errBox('#pwErr', e);
-  me.password = p1; me.mustChange = false; log('Người dùng','Đổi mật khẩu', me.username); save(); closeModal(); toast('Đã đổi mật khẩu.', 'ok');
+  const f = $('#pwF'), p0 = f.p0.value, p1 = f.p1.value, p2 = f.p2.value;
+  const err = !p0 || !p1 || !p2 ? 'Nhập đủ các trường bắt buộc.'
+    : p0 !== me.password ? 'Mật khẩu hiện tại không đúng.'
+    : !pwOk(p1) ? 'Mật khẩu mới chưa đạt yêu cầu: ' + PW_RULE
+    : p1 === p0 ? 'Mật khẩu mới phải khác mật khẩu hiện tại.'
+    : p1 !== p2 ? 'Mật khẩu nhập lại không khớp.' : '';
+  if (err) return errBox('#pwErr', [err]);
+  me.password = p1; log('Người dùng','Đổi mật khẩu', me.username); save(); closeModal(); toast('Đã đổi mật khẩu.', 'ok');
 }
 /* import */
 let IMP = null;
@@ -1750,7 +1767,7 @@ function importPreview(rows, e0){
 }
 function importSave(){
   if (!IMP || !IMP.length) return;
-  IMP.forEach(d => S.users.push({id:uid('U'), ...d, status:'active', password:tmpPw(), mustChange:true, createdAt:now()}));
+  IMP.forEach(d => S.users.push({id:uid('U'), ...d, status:'active', password:tmpPw(), createdAt:now()}));
   log('Người dùng','Import tài khoản', `${IMP.length} tài khoản`, 'Quan trọng'); save(); closeModal();
   toast(`Đã tạo ${IMP.length} tài khoản. Mật khẩu tạm thời được gửi SMS tới từng người.`, 'ok'); IMP = null; render();
 }
@@ -1863,7 +1880,7 @@ const A = {
   toggleNav(){ document.querySelector('.side').classList.toggle('open'); },
   fillLogin(el){ const f = document.querySelector('[data-form=login]'); f.username.value = el.dataset.u; f.password.value = 'Demo@123'; f.password.focus(); },
   loginBack(){ loginStep = {u:null, err:''}; otpCtx = null; smsHide(); render(); },
-  loginResend(){ otpStart(loginStep.u, 'dang nhap CMS'); loginStep.err = ''; render(); toast('Đã gửi lại mã OTP.'); },
+  loginResend(){ const ok = otpStart(loginStep.u, 'dang nhap CMS'); if (!ok) return; loginStep.err = ''; render(); toast('Đã gửi lại mã OTP.'); },
   toggleMenu(el, ev){ if (ev.target.closest('.menu')) return; $('#umenu').classList.toggle('open'); },
   switchUser(el){ const u = S.users.find(x => x.id===el.dataset.id); log('Đăng nhập','Đăng xuất', me.username); setSession(u); log('Đăng nhập','Chuyển tài khoản (demo)', u.username); save(); F = null; toast(`Đang dùng tài khoản ${u.name} – ${roleName(u.role)}`, 'ok'); go('#/dashboard'); },
   logout(){ log('Đăng nhập','Đăng xuất', me.username); save(); setSession(null); F = null; location.hash = ''; render(); },
@@ -2037,6 +2054,7 @@ const A = {
   roleDel(el){ roleDelForm(RO(el.dataset.id)); },
   roleDelSave(el){ roleDelSave(el.dataset.id); },
   pwSave(){ pwSave(); },
+  changePw(){ pwChangeForm(); },
 };
 
 document.addEventListener('click', ev => {
