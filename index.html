@@ -1050,7 +1050,7 @@ function composeInit(id){
 }
 const HEADERS = ['[CẢNH BÁO KHẨN CẤP QUỐC GIA]','[BAN CHỈ ĐẠO QUỐC GIA PCTT]','[CẢNH BÁO THIÊN TAI - UBND TỈNH/THÀNH PHỐ]','[TÌM KIẾM CỨU NẠN KHẨN CẤP]','[CỤC CẢNH SÁT PCCC]'];
 function composeHtml(){
-  const b = esc(F.body).replace(/\{([^{}]+)\}/g, (m,k) => { const v = (F.vars[k]||'').trim(); return v ? `<span class="pvar">${esc(v)}</span>` : `<span class="pvar empty">{${k}}</span>`; });
+  const b = esc(F.body).replace(/\{([^{}]+)\}/g, (m,k) => { const v = (F.vars[k]||'').trim(); return v ? `<span class="pvar">${esc(v)}</span>` : `<span class="pvar">{${k}}</span>`; });
   return [esc(F.header), b].filter(Boolean).join(' ');
 }
 function composeText(){ return F.mode==='template' ? [F.header, fill(F.body, F.vars)].filter(Boolean).join(' ') : [F.header, F.body].filter(Boolean).join(' '); }
