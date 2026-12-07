@@ -1133,7 +1133,7 @@ function bodyEditor(){
   const e = F.errors, tpl = F.mode==='template';
   return `<div class="${e.body?'has-err':''}"><label class="f">Nội dung <span class="req">*</span></label><textarea data-f="body" rows="6" placeholder="Nhập nội dung cảnh báo, có thể kèm số hotline hoặc đường link https://…">${esc(F.body)}</textarea>${e.body?`<div class="ferr">${esc(e.body)}</div>`:''}
     ${tpl?'<div class="hint">Nội dung nạp từ mẫu, được sửa trực tiếp. Phần {…} là biến, nhập giá trị ở bên dưới.</div>':''}
-    <div class="row" style="margin-top:6px;gap:6px"><button class="btn sm" type="button" data-act="insLink">Chèn link</button><button class="btn sm" type="button" data-act="toNoAccent">Chuyển sang không dấu</button><div class="sp"></div><span id="cnt"></span></div></div>
+    <div class="row" style="margin-top:6px;gap:6px"><button class="btn sm" type="button" data-act="toNoAccent">Chuyển sang không dấu</button><div class="sp"></div><span id="cnt"></span></div></div>
     ${tpl?`<div id="varBox" style="margin-top:10px">${varBox()}</div>`:''}`;
 }
 function varBox(){
@@ -1948,10 +1948,6 @@ const A = {
   open(el){ go(`#/messages/${el.dataset.id}`); },
   clearFilter(){ msgFilter = {st:msgFilter.st, q:'', prov:'', mi:'', by:'', from:'', to:''}; render(); },
   setDur(el){ F.duration = Number(el.dataset.v); const i = document.querySelector('[data-f=duration]'); if (i) i.value = F.duration; composeRefresh(); },
-  insLink(){ modal('Chèn link', `<label class="f">Đường link <span class="req">*</span></label><input type="text" id="lnkIn" placeholder="https://…"><div class="hint">Link tới trang chỉ đạo điều hành, bản đồ cứu hộ của Chính phủ, CQQLNN, UB PCCN. Link được tính vào số ký tự.</div><div id="lnkErr"></div>`,
-    `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="insLinkOk">Chèn</button>`); },
-  insLinkOk(){ const v = $('#lnkIn').value.trim(); if (!/^https:\/\/\S+\.\S+$/.test(v)) return $('#lnkErr').innerHTML = '<div class="ferr">Link phải đúng định dạng https://…</div>';
-    const ta = document.querySelector('[data-f=body]'); const p = ta ? ta.selectionStart : F.body.length; F.body = F.body.slice(0,p) + (p && !/\s$/.test(F.body.slice(0,p)) ? ' ' : '') + v + ' ' + F.body.slice(p); closeModal(); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
   cbxToggle(){ const pan = $('#tplPan'), b = $('#tplBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ const q = $('#tplQ'); q.focus(); const sel = pan.querySelector('.sel'); if (sel) sel.scrollIntoView({block:'nearest'}); } },
   cbxPick(el){ F.templateId = el.dataset.id; F.tq = ''; const tm = S.templates.find(x => x.id===F.templateId); if (tm){ F.header = tm.header; F.body = tm.body; F.priority = tm.mi; const ps = document.querySelector('[data-f=priority]'); if (ps) ps.value = tm.mi; } clearErr('templateId'); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
   toNoAccent(){ F.header = noAccent(F.header); F.body = noAccent(F.body); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
