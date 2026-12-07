@@ -1613,43 +1613,57 @@ function importCells(text){
    THAM SỐ (YC030), NGƯỜI DÙNG (YC023, YC024), NHẬT KÝ (YC031)
    ========================================================================= */
 function viewSettings(){
-  const s = S.settings;
-  const T = {repetition:'Số giây giữa 2 lần trạm phát lại bản tin trên cell. CBC chỉ gửi 1 lệnh, trạm tự lặp theo chu kỳ này đến thời điểm hết hạn. Đây là giá trị gán sẵn khi tạo bản tin, người soạn sửa được.', duration:'Dùng để gán sẵn thời điểm hết hạn khi tạo bản tin: thời điểm tạo + số phút này. Người soạn sửa được. Đến thời điểm hết hạn, bản tin chuyển sang Hết hạn.', retryMax:'Số lần tối đa được phát lại cho 1 cell báo lỗi.', otpTtl:'Mã OTP dùng được trong số giây này, tính từ lúc gửi. Hết hạn thì phải bấm Gửi lại mã.', otpMaxFail:'Nhập sai mã OTP đủ số lần này thì mã bị huỷ, người dùng phải gửi lại mã mới.', otpSendMax:'Trong M phút, mỗi tài khoản được gửi OTP tối đa N lần, tính cả lần gửi đầu. Đủ N lần thì phải chờ hết M phút.', otpSendWindow:'Khoảng thời gian M (phút) dùng để đếm số lần gửi OTP.', pwMaxFail:'Nhập sai mật khẩu đủ số lần này trong khoảng thời gian tính thì tài khoản bị tạm khoá.', pwFailWindow:'Số lần sai được đếm trong số phút này, tính từ lần sai đầu tiên. Hết khoảng này thì đếm lại từ 0.', pwLockMin:'Số phút tài khoản bị tạm khoá. Hết thời gian thì tài khoản tự mở, đăng nhập lại được.', sessionTimeout:'Không thao tác quá số phút này thì phiên đăng nhập hết hạn, người dùng phải đăng nhập lại.', simFail:'Chỉ có trong bản demo: tỷ lệ cell giả lập báo lỗi khi phát.', priority:'Mức ưu tiên (Message ID) gán sẵn khi soạn bản tin tự do. Người soạn đổi được khi soạn.', loginOtp:'Bật: sau khi nhập đúng mật khẩu, người dùng phải nhập mã OTP gửi qua SMS. Tắt: chỉ cần mật khẩu.', otpBroadcast:'Bật: duyệt phát, duyệt cập nhật nội dung và phát lại phải nhập mã OTP gửi qua SMS. Tắt: không cần OTP.'};
+  const s = S.settings, E = SET_ERR;
+  const T = {repetition:'Số giây giữa 2 lần trạm phát lại bản tin trên cell. CBC chỉ gửi 1 lệnh, trạm tự lặp theo chu kỳ này đến thời điểm hết hạn. Đây là giá trị gán sẵn khi tạo bản tin, người soạn sửa được.', duration:'Dùng để gán sẵn thời điểm hết hạn khi tạo bản tin: thời điểm tạo + số phút này. Người soạn sửa được. Đến thời điểm hết hạn, bản tin chuyển sang Hết hạn.', otpTtl:'Mã OTP dùng được trong số giây này, tính từ lúc gửi. Hết hạn thì phải bấm Gửi lại mã.', otpMaxFail:'Nhập sai mã OTP đủ số lần này thì mã bị huỷ, người dùng phải gửi lại mã mới.', otpSendMax:'Trong Khoảng thời gian giới hạn gửi OTP, mỗi tài khoản được gửi OTP tối đa số lần này, tính cả lần gửi đầu. Gửi đủ số lần thì phải chờ mới gửi tiếp được.', otpSendWindow:'Số phút dùng để đếm số lần gửi OTP, tính ngược từ thời điểm hiện tại.', pwMaxFail:'Nhập sai mật khẩu đủ số lần này trong Khoảng thời gian tính số lần nhập sai thì tài khoản bị tạm khoá.', pwFailWindow:'Số lần sai được đếm trong số phút này, tính từ lần sai đầu tiên. Hết khoảng này thì đếm lại từ 0.', pwLockMin:'Số phút tài khoản bị tạm khoá. Hết thời gian thì tài khoản tự mở, đăng nhập lại được.', sessionTimeout:'Không thao tác quá số phút này thì phiên đăng nhập hết hạn, người dùng phải đăng nhập lại.', simFail:'Chỉ có trong bản demo: tỷ lệ cell giả lập báo lỗi khi phát.', priority:'Mức ưu tiên (Message ID) gán sẵn khi soạn bản tin tự do. Người soạn đổi được khi soạn.', loginOtp:'Bật: sau khi nhập đúng mật khẩu, người dùng phải nhập mã OTP gửi qua SMS. Tắt: chỉ cần mật khẩu.', otpBroadcast:'Bật: duyệt phát, duyệt cập nhật nội dung và phát lại phải nhập mã OTP gửi qua SMS. Tắt: không cần OTP.'};
   const tip = k => `<span class="tip" tabindex="0">i<span class="tipbox">${T[k]}</span></span>`;
-  const sel = (k,l,opts,h) => `<div><label class="f">${l} <span class="req">*</span>${tip(k)}</label><select name="${k}">${opts.map(([v,t])=>`<option value="${v}"${String(s[k])===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select><div class="hint">${h}</div></div>`;
+  const lab = (k,l) => `<label class="f">${l} <span class="req">*</span>${tip(k)}</label>`;
+  const er = k => E[k] ? `<div class="ferr">${esc(E[k])}</div>` : '';
+  const val = k => k in SET_RAW ? SET_RAW[k] : s[k] === true ? '1' : s[k] === false ? '0' : s[k];
+  const sel = (k,l,opts) => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<select name="${k}">${opts.map(([v,t])=>`<option value="${v}"${String(val(k))===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>${er(k)}<div class="hint">${SET_RULES[k][1]}</div></div>`;
+  const fld = (k,l,attr='') => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<input type="number" name="${k}" value="${esc(String(val(k)))}" ${attr}>${er(k)}<div class="hint">${SET_RULES[k][1]}</div></div>`;
   const onoff = [['1','Bật'],['0','Tắt']];
-  const fld = (k,l,h,attr='') => `<div><label class="f">${l} <span class="req">*</span><span class="tip" tabindex="0">i<span class="tipbox">${T[k]}</span></span></label><input type="number" name="${k}" value="${s[k]}" ${attr}><div class="hint">${h}</div></div>`;
   return `<div class="ph"><h1>Cấu hình tham số hệ thống</h1></div><form novalidate data-form="settings">
   <div class="card mb"><div class="hd"><h2>Tham số phát</h2></div><div class="bd grid g3">
-    ${fld('repetition','Chu kỳ lặp (giây)','5–300 giây, khuyến nghị 15–20 giây/lần','min=5 max=300')}
-    ${fld('duration','Thời lượng phát mặc định (phút)','15 phút – 48 giờ (15–2.880 phút)','min=15 max=2880')}
-    ${sel('priority','Mức ưu tiên mặc định',S.priorities.filter(x=>x.active).map(x=>[x.mi,`${x.mi} – ${x.vi}`]),'Mức ưu tiên (CMAS) đang dùng')}
+    ${fld('repetition','Chu kỳ lặp (giây)','min=5 max=300')}
+    ${fld('duration','Thời lượng phát mặc định (phút)','min=15 max=2880')}
+    ${sel('priority','Mức ưu tiên mặc định',S.priorities.filter(x=>x.active).map(x=>[x.mi,`${x.mi} – ${x.vi}`]))}
     </div></div>
   <div class="card mb"><div class="hd"><h2>Tham số OTP</h2></div><div class="bd grid g3">
-    ${sel('loginOtp','OTP khi đăng nhập',onoff,'Bật / Tắt')}
-    ${sel('otpBroadcast','OTP khi phát',onoff,'Bật / Tắt')}
-    ${fld('otpTtl','Thời hạn OTP (giây)','60–600 giây','min=60 max=600')}
-    ${fld('otpMaxFail','Số lần nhập sai OTP tối đa','Số nguyên từ 1 trở lên','min=1')}
-    ${fld('otpSendMax','Số lần gửi OTP tối đa (N)','Số nguyên từ 1 trở lên, tính cả lần gửi đầu','min=1')}
-    ${fld('otpSendWindow','Khoảng thời gian giới hạn gửi OTP (M phút)','Số nguyên từ 1 trở lên','min=1')}</div></div>
+    ${sel('loginOtp','OTP khi đăng nhập',onoff)}
+    ${sel('otpBroadcast','OTP khi phát',onoff)}
+    ${fld('otpTtl','Thời hạn OTP (giây)','min=60 max=600')}
+    ${fld('otpMaxFail','Số lần nhập sai OTP tối đa','min=1')}
+    ${fld('otpSendMax','Số lần gửi OTP tối đa','min=1')}
+    ${fld('otpSendWindow','Khoảng thời gian giới hạn gửi OTP (phút)','min=1')}</div></div>
   <div class="card mb"><div class="hd"><h2>Tham số đăng nhập</h2></div><div class="bd grid g3">
-    ${fld('pwMaxFail','Số lần nhập sai mật khẩu tối đa','Số nguyên từ 1 trở lên','min=1')}
-    ${fld('pwFailWindow','Khoảng thời gian tính số lần nhập sai (phút)','Số nguyên từ 1 trở lên','min=1')}
-    ${fld('pwLockMin','Thời gian tạm khoá (phút)','Số nguyên từ 1 trở lên','min=1')}
-    ${fld('sessionTimeout','Thời gian hết phiên (phút)','Số nguyên từ 1 trở lên','min=1')}</div></div>
-  <div class="card mb" style="border-style:dashed"><div class="hd"><h2>Mô phỏng mạng</h2><span class="small muted">chỉ có trong bản demo</span></div><div class="bd grid g3">${fld('simFail','Tỷ lệ cell lỗi giả lập khi phát (%)','0–20%','min=0 max=20 step=0.5')}</div></div>
-  <div id="setErr"></div><button class="btn pri">Lưu</button></form>`;
+    ${fld('pwMaxFail','Số lần nhập sai mật khẩu tối đa','min=1')}
+    ${fld('pwFailWindow','Khoảng thời gian tính số lần nhập sai (phút)','min=1')}
+    ${fld('pwLockMin','Thời gian tạm khoá (phút)','min=1')}
+    ${fld('sessionTimeout','Thời gian hết phiên (phút)','min=1')}</div></div>
+  <div class="card mb" style="border-style:dashed"><div class="hd"><h2>Mô phỏng mạng</h2><span class="small muted">chỉ có trong bản demo</span></div><div class="bd grid g3">${fld('simFail','Tỷ lệ cell lỗi giả lập khi phát (%)','min=0 max=20 step=0.5')}</div></div>
+  <div class="row"><button class="btn pri">Lưu</button><button type="button" class="btn" data-act="settingsReset">Huỷ</button></div></form>`;
 }
+/* Tên, giá trị cho phép (mục 3.3 SRS), kiểu: [tên, giá trị cho phép, kiểu, min, max] */
+const SET_RULES = {repetition:['Chu kỳ lặp','5–300','int',5,300], duration:['Thời lượng phát mặc định','15–2.880','int',15,2880], priority:['Mức ưu tiên mặc định','Message ID chính của 1 Mức ưu tiên (CMAS) đang dùng','pri'], loginOtp:['OTP khi đăng nhập','Bật / Tắt','bool'], otpBroadcast:['OTP khi phát','Bật / Tắt','bool'], otpTtl:['Thời hạn OTP','60–600','int',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa','Số nguyên ≥ 1','int',1,Infinity], otpSendMax:['Số lần gửi OTP tối đa','Số nguyên ≥ 1','int',1,Infinity], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP','Số nguyên ≥ 1','int',1,Infinity], pwMaxFail:['Số lần nhập sai mật khẩu tối đa','Số nguyên ≥ 1','int',1,Infinity], pwFailWindow:['Khoảng thời gian tính số lần nhập sai','Số nguyên ≥ 1','int',1,Infinity], pwLockMin:['Thời gian tạm khoá','Số nguyên ≥ 1','int',1,Infinity], sessionTimeout:['Thời gian hết phiên','Số nguyên ≥ 1','int',1,Infinity], simFail:['Tỷ lệ cell lỗi giả lập','0–20','num',0,20]};
+let SET_ERR = {}, SET_RAW = {};
 function saveSettings(fd){
-  const e = [];
-  const rules = {repetition:['Chu kỳ lặp',5,300], duration:['Thời lượng phát mặc định',15,2880], otpTtl:['Thời hạn OTP',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa',1,Infinity], otpSendMax:['Số lần gửi OTP tối đa',1,Infinity], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP',1,Infinity], pwMaxFail:['Số lần nhập sai mật khẩu tối đa',1,Infinity], pwFailWindow:['Khoảng thời gian tính số lần nhập sai',1,Infinity], pwLockMin:['Thời gian tạm khoá',1,Infinity], sessionTimeout:['Thời gian hết phiên',1,Infinity], simFail:['Tỷ lệ cell lỗi giả lập',0,20]};
-  Object.entries(rules).forEach(([k,[l,a,b]]) => { const raw = (fd.get(k)||'').trim(), v = Number(raw); if (raw === '' || !(v>=a && v<=b) || (b === Infinity && !Number.isInteger(v))) e.push(b === Infinity ? `${l}: nhập số nguyên từ ${nf(a)} trở lên.` : `${l}: nhập giá trị từ ${nf(a)} đến ${nf(b)}.`); });
-  if (e.length){ $('#setErr').innerHTML = `<div class="alert err"><ul>${e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`; return; }
-  const ch = Object.keys(rules).filter(k => S.settings[k] !== Number(fd.get(k))).map(k => `${rules[k][0]}: ${S.settings[k]} → ${Number(fd.get(k))}`);
-  Object.keys(rules).forEach(k => S.settings[k] = Number(fd.get(k)));
-  const sv = {priority:['Mức ưu tiên mặc định', v=>Number(v)], loginOtp:['OTP khi đăng nhập', v=>v==='1'], otpBroadcast:['OTP khi phát', v=>v==='1']};
-  Object.entries(sv).forEach(([k,[l,f]]) => { const v = f(fd.get(k)); if (S.settings[k] !== v) ch.push(`${l}: ${S.settings[k]} → ${v}`); S.settings[k] = v; });
-  log('Tham số','Cập nhật tham số hệ thống', ch.join('; ') || 'Không thay đổi'); save(); toast('Đã lưu tham số.', 'ok'); render();
+  const e = {}, nv = {}, raw = {};
+  Object.entries(SET_RULES).forEach(([k,[l,allow,t,a,b]]) => {
+    const r = (fd.get(k)||'').trim(); raw[k] = r;
+    if (r === ''){ e[k] = `Nhập giá trị cho ${l}.`; return; }
+    let v, ok;
+    if (t === 'bool'){ v = r === '1'; ok = r === '1' || r === '0'; }
+    else if (t === 'pri'){ v = Number(r); ok = S.priorities.some(x => x.active && x.mi == v); }
+    else { v = Number(r); ok = v >= a && v <= b && (t !== 'int' || Number.isInteger(v)); }
+    if (!ok) e[k] = `${l}: giá trị cho phép là ${allow}.`; else nv[k] = v;
+  });
+  if (Object.keys(e).length){ SET_ERR = e; SET_RAW = raw; render(); return; }
+  SET_ERR = {}; SET_RAW = {};
+  const fmtV = v => v === true ? 'Bật' : v === false ? 'Tắt' : v;
+  const ch = Object.keys(nv).filter(k => S.settings[k] !== nv[k]);
+  if (!ch.length){ toast('Không có thay đổi để lưu.'); render(); return; }
+  ch.forEach(k => { log('Tham số','Cập nhật tham số hệ thống', `${SET_RULES[k][0]}: ${fmtV(S.settings[k])} → ${fmtV(nv[k])}`); S.settings[k] = nv[k]; });
+  save(); toast('Đã lưu tham số hệ thống.', 'ok'); render();
 }
 /* ---------- Quản trị người dùng: tài khoản, vai trò, quyền (17/11) ---------- */
 let userFilter = {q:'', role:'', st:''};
@@ -2076,6 +2090,7 @@ const A = {
   userReset(el){ resetForm(S.users.find(x => x.id===el.dataset.id)); },
   userResetSave(el){ resetSave(el.dataset.id); },
   userImport(){ importForm(); },
+  settingsReset(){ SET_ERR = {}; SET_RAW = {}; render(); },
   userImportTpl(){ download('mau_import_tai_khoan.csv', csv([USER_COLS, ['soanthao3','Nguyễn Thị Mai','VNPT-VinaPhone','0912345106','Người soạn thảo']])); },
   userImportSave(){ importSave(); },
   roleEdit(el){ roleEditForm(el.dataset.id ? RO(el.dataset.id) : null); },
