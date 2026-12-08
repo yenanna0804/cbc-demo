@@ -164,6 +164,7 @@ h3.sec{margin:2px 0 10px;font-size:13.5px;text-transform:uppercase;letter-spacin
 .xalist{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
 .xalist label{display:flex;gap:8px;align-items:center;padding:4px 0;cursor:pointer}
 .xalist label .faint{margin-left:auto}
+.cbx-pan input[type=checkbox]{width:18px;height:18px;margin:0;flex:none}.vp-prov,.vp-xa{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:4px;cursor:pointer}.vp-prov:hover,.vp-xa:hover{background:#eef2f8}.vp-prov{color:#1b1b1b;font-size:17px;margin-top:4px}.vp-xa{padding-left:38px}.vp-prov .faint,.vp-xa .faint{margin-left:auto}
 .phone{background:#1d232c;border-radius:26px;padding:14px 12px 18px;margin:0 auto;max-width:300px}
 .screen{background:#eef1f5;border-radius:16px;min-height:300px;padding:16px 12px;display:flex;align-items:center}
 .alertbox{background:#fff;border-radius:12px;padding:14px;width:100%;box-shadow:0 4px 16px rgba(0,0,0,.15)}
@@ -1143,26 +1144,35 @@ function cntHtml(){
   return `<span class="small" style="color:${over?'var(--err)':'var(--muted)'}"><b>${nf(ms.len)}</b>/${nf(MAX_CHARS)} ký tự · <b>${ms.pages}</b> trang CB · ${ms.cs}</span>`;
 }
 function composeArea(){
-  const p = F.prov; const xs = S.xas.filter(x => x.provinceId===p);
-  const cnt = id => cells4G().filter(c => c.xaId===id).length;
-  const allOn = xs.length && xs.every(x => F.areas.includes(x.id));
   return `<div class="grid g2"><div>
-    <label class="f">Tỉnh/Thành phố</label><select data-f="prov">${S.provinces.map(x=>`<option value="${x.id}" ${p===x.id?'selected':''}>${esc(x.name)} (${F.areas.filter(a=>XA(a)&&XA(a).provinceId===x.id).length}/${S.xas.filter(y=>y.provinceId===x.id).length} xã)</option>`).join('')}</select>
-    <div class="row" style="margin:8px 0 6px"><b class="small">Xã/Phường</b><div class="sp"></div><button class="btn sm" type="button" data-act="selAllXa">${allOn?'Bỏ chọn cả tỉnh':'Chọn cả tỉnh'}</button></div>
-    <div class="xalist">${xs.map(x => `<label><input type="checkbox" data-xa="${x.id}" ${F.areas.includes(x.id)?'checked':''}> ${esc(x.name)} <span class="faint small">${cnt(x.id)} cell</span></label>`).join('')}</div>
+    <label class="f">Tỉnh/Thành phố – Xã/Phường</label>
+    <div class="cbx" id="vpCbx"><button type="button" class="cbx-btn" id="vpBtn" data-act="vpToggle" aria-haspopup="listbox" aria-expanded="false">${vpLabel()}</button>
+      <div class="cbx-pan" id="vpPan" hidden><input type="text" id="vpQ" autocomplete="off" placeholder="Tìm tỉnh/thành phố, xã/phường…" value="${esc(F.vq||'')}"><div class="cbx-list" id="vpList" role="listbox" aria-multiselectable="true">${vpItems()}</div></div></div>
   </div><div>
     <label class="f">Vùng đã chọn <span class="req">*</span></label>
     <div id="areaSel" style="min-height:40px">${areaChips()}</div>
     <div id="areaRes" style="margin-top:10px"></div>
   </div></div>`;
 }
+function vpLabel(){ const n = F.areas.length; return n ? `Đã chọn ${n} xã/phường` : '— Chọn tỉnh/thành phố, xã/phường —'; }
+function vpItems(){
+  const k = F.vq ? noAccent(F.vq.toLowerCase().trim()) : '', hit = t => !k || noAccent(t.toLowerCase()).includes(k);
+  const cnt = id => cells4G().filter(c => c.xaId===id).length;
+  const out = S.provinces.map(p => {
+    const all = S.xas.filter(x => x.provinceId===p.id), pm = hit(p.name);
+    const xs = pm ? all : all.filter(x => hit(x.name));
+    if (!xs.length && !pm) return '';
+    const on = all.filter(x => F.areas.includes(x.id)).length;
+    return `<label class="vp-prov"><input type="checkbox" data-vprov="${p.id}" ${all.length && on===all.length?'checked':''} ${on && on<all.length?'data-ind="1"':''}> <b>${esc(p.name)}</b> <span class="faint small">${on}/${all.length} xã</span></label>`
+      + xs.map(x => `<label class="vp-xa"><input type="checkbox" data-xa="${x.id}" ${F.areas.includes(x.id)?'checked':''}> ${esc(x.name)} <span class="faint small">${cnt(x.id)} cell</span></label>`).join('');
+  }).join('');
+  return out || '<div class="cbx-empty">Không có tỉnh/thành phố, xã/phường phù hợp.</div>';
+}
+function vpRender(){ const l = $('#vpList'); if (!l) return; const top = l.scrollTop; l.innerHTML = vpItems(); l.scrollTop = top; l.querySelectorAll('[data-ind]').forEach(c => c.indeterminate = true); $('#vpBtn').innerHTML = vpLabel(); }
 function areaChips(){ return F.areas.length ? F.areas.map(a => `<span class="chip">${esc(XA(a).name)}, ${esc(PROV(XA(a).provinceId).name)}<button type="button" data-act="rmXa" data-id="${a}" aria-label="Bỏ">×</button></span>`).join('') : '<span class="muted small">Chưa chọn xã nào.</span>'; }
 function areaSoftRefresh(){
   $('#areaSel').innerHTML = areaChips();
-  document.querySelectorAll('[data-xa]').forEach(c => c.checked = F.areas.includes(c.dataset.xa));
-  const xs = S.xas.filter(x => x.provinceId===F.prov); const b = document.querySelector('[data-act=selAllXa]');
-  if (b) b.textContent = xs.length && xs.every(x => F.areas.includes(x.id)) ? 'Bỏ chọn cả tỉnh' : 'Chọn cả tỉnh';
-  document.querySelectorAll('[data-f=prov] option').forEach(o => { const all = S.xas.filter(y=>y.provinceId===o.value); o.textContent = `${PROV(o.value).name} (${F.areas.filter(a=>XA(a)&&XA(a).provinceId===o.value).length}/${all.length} xã)`; });
+  vpRender();
   composeRefresh();
 }
 function areaResult(){
@@ -1949,7 +1959,7 @@ const A = {
   cbxToggle(){ const pan = $('#tplPan'), b = $('#tplBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ const q = $('#tplQ'); q.focus(); const sel = pan.querySelector('.sel'); if (sel) sel.scrollIntoView({block:'nearest'}); } },
   cbxPick(el){ F.templateId = el.dataset.id; F.tq = ''; const tm = S.templates.find(x => x.id===F.templateId); if (tm){ F.header = tm.header; F.body = tm.body; F.priority = tm.mi; const ps = document.querySelector('[data-f=priority]'); if (ps) ps.value = tm.mi; } clearErr('templateId'); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
   toNoAccent(){ F.header = noAccent(F.header); F.body = noAccent(F.body); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
-  selAllXa(){ const xs = S.xas.filter(x => x.provinceId===F.prov).map(x => x.id); const all = xs.every(x => F.areas.includes(x)); F.areas = all ? F.areas.filter(a => !xs.includes(a)) : [...new Set([...F.areas, ...xs])]; clearErr('areas'); areaSoftRefresh(); },
+  vpToggle(){ const pan = $('#vpPan'), b = $('#vpBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ vpRender(); $('#vpQ').focus(); } },
   rmXa(el){ F.areas = F.areas.filter(a => a !== el.dataset.id); areaSoftRefresh(); },
   saveDraft(){ saveCompose(false); },
   submitMsg(){ saveCompose(true); },
@@ -2119,6 +2129,7 @@ document.addEventListener('click', ev => {
   if (ev.target.matches('[data-ov]')) { A.closeModal(); return; }
   const m = $('#umenu'); if (m && m.classList.contains('open') && !ev.target.closest('.who')) m.classList.remove('open');
   const tp = $('#tplPan'); if (tp && !tp.hidden && !ev.target.closest('#tplCbx')){ tp.hidden = true; $('#tplBtn').setAttribute('aria-expanded','false'); }
+  const vp = $('#vpPan'); if (vp && !vp.hidden && !ev.target.closest('#vpCbx') && !ev.target.closest('[data-act=rmXa]')){ vp.hidden = true; $('#vpBtn').setAttribute('aria-expanded','false'); }
   if (ev.target.closest('[data-stop]')) { ev.stopPropagation(); return; }
   const el = ev.target.closest('[data-act]'); if (!el) return;
   const f = A[el.dataset.act]; if (f){ if (el.tagName==='BUTTON' && el.type==='submit') ev.preventDefault(); f(el, ev); }
@@ -2137,12 +2148,13 @@ document.addEventListener('submit', ev => {
   if (k==='userFilter'){ userFilter = Object.fromEntries(fd); return render(); }
   if (k==='settings') return saveSettings(fd);
 });
-document.addEventListener('keydown', ev => { if (ev.key==='Escape'){ const tp = $('#tplPan'); if (tp && !tp.hidden){ tp.hidden = true; const b = $('#tplBtn'); b.setAttribute('aria-expanded','false'); b.focus(); } } });
+document.addEventListener('keydown', ev => { if (ev.key==='Escape'){ const vp = $('#vpPan'); if (vp && !vp.hidden){ vp.hidden = true; const b = $('#vpBtn'); b.setAttribute('aria-expanded','false'); b.focus(); } const tp = $('#tplPan'); if (tp && !tp.hidden){ tp.hidden = true; const b = $('#tplBtn'); b.setAttribute('aria-expanded','false'); b.focus(); } } });
 document.addEventListener('compositionend', ev => ev.target.dispatchEvent(new Event('input', {bubbles:true})));
 document.addEventListener('input', ev => {
   if (ev.isComposing) return;
   const t = ev.target;
   if (t.id === 'areaQ'){ window.__areaQ = t.value; $('#areaList').innerHTML = areaListHtml(); return; }
+  if (t.id === 'vpQ'){ F.vq = t.value; vpRender(); return; }
   if (t.id === 'tplQ'){ F.tq = t.value; const tl = cbxTplList(), cur = S.templates.find(x => x.id===F.templateId); $('#tplList').innerHTML = tplItems(tl); $('#tplBtn').innerHTML = tplLabel(tl, cur); return; }
   if (t.id === 'cellQ'){ window.__cellQ = t.value; repCellRefresh(); return; }
   if (!F || route().name !== 'compose') return;
@@ -2184,7 +2196,7 @@ document.addEventListener('change', ev => {
   if (t.dataset.f === 'sendMode'){ F.sendMode = t.value; clearErr('schedAt'); const i = document.querySelector('[data-f=schedAt]'); if (i){ i.style.display = t.value==='schedule' ? '' : 'none'; if (t.value==='schedule') i.focus(); } }
   if (t.dataset.f === 'mode'){ F.mode = t.value; F.errors = {}; $('#errBox').innerHTML = ''; $('#secContent').innerHTML = composeContent(); composeRefresh(); }
   if (t.dataset.f === 'priority'){ F.priority = Number(t.value); clearErr('priority', t); composeRefresh(); }
-  if (t.dataset.f === 'prov'){ F.prov = t.value; $('#secArea').innerHTML = composeArea(); composeRefresh(); }
+  if (t.dataset.vprov){ const xs = S.xas.filter(x => x.provinceId===t.dataset.vprov).map(x => x.id); F.areas = t.checked ? [...new Set([...F.areas, ...xs])] : F.areas.filter(a => !xs.includes(a)); clearErr('areas'); areaSoftRefresh(); }
   if (t.dataset.xa){ F.areas = t.checked ? [...new Set([...F.areas, t.dataset.xa])] : F.areas.filter(a => a !== t.dataset.xa); clearErr('areas'); areaSoftRefresh(); }
 });
 document.addEventListener('toggle', ev => { if (ev.target.id === 'cellDet') window.__detOpen = ev.target.open; }, true);
