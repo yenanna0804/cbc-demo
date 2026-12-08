@@ -150,7 +150,7 @@ h3.sec{margin:2px 0 10px;font-size:13.5px;text-transform:uppercase;letter-spacin
 .cbx-btn::after{content:"";position:absolute;right:14px;top:50%;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
 .cbx-pan{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.14);z-index:25;padding:8px}
 .cbx-pan[hidden]{display:none}.cbx-pan input{width:100%;margin-bottom:6px}
-.cbx-list{max-height:260px;overflow:auto}.cbx-it{padding:8px 10px;border-radius:4px;cursor:pointer}.cbx-it:hover{background:#eef2f8}.cbx-it.sel{background:#e3ebf8;font-weight:600}.cbx-empty{padding:10px;color:var(--muted)}
+.cbx-list{max-height:260px;overflow:auto}.cbx-it{padding:8px 10px;border-radius:4px;cursor:pointer}.cbx-it:hover{background:#eef2f8}.cbx-it.sel{background:#e3ebf8;font-weight:600}.cbx-empty{padding:10px;color:var(--muted)}.cbx-grp{padding:8px 10px 4px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.02em}
 .ctabs{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid var(--line);background:#fff}
 .ctabs label{padding:10px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--muted);user-select:none}
 .ctabs input{display:none}
@@ -1099,13 +1099,15 @@ function viewCompose(r){
   </div></div>`;
 }
 function cbxTplList(){
-  let tl = S.templates.filter(t => t.active && (!F.group || t.group===F.group));
+  let tl = S.templates.filter(t => t.active);
   if (F.tq){ const k = noAccent(F.tq.toLowerCase()); tl = tl.filter(t => noAccent(`${t.code} ${t.name} ${t.body}`.toLowerCase()).includes(k)); }
   return tl;
 }
 function tplLabel(tl, t){ return t ? `${t.code} · ${esc(t.name)}` : `— Chọn mẫu (${tl.length}) —`; }
 function tplItems(tl){
-  return tl.length ? tl.map(x=>`<div class="cbx-it${F.templateId===x.id?' sel':''}" role="option" data-act="cbxPick" data-id="${x.id}">${x.code} · ${esc(x.name)}</div>`).join('') : '<div class="cbx-empty">Không có mẫu phù hợp.</div>';
+  if (!tl.length) return '<div class="cbx-empty">Không có mẫu phù hợp.</div>';
+  const gs = [...TPL_GROUPS, ...new Set(tl.map(x=>x.group).filter(g=>!TPL_GROUPS.includes(g)))];
+  return gs.map(g => { const xs = tl.filter(x=>x.group===g); return xs.length ? `<div class="cbx-grp" role="presentation">${esc(g)}</div>` + xs.map(x=>`<div class="cbx-it${F.templateId===x.id?' sel':''}" role="option" data-act="cbxPick" data-id="${x.id}">${x.code} · ${esc(x.name)}</div>`).join('') : ''; }).join('');
 }
 function tplCombo(tl, t){
   return `<div class="cbx" id="tplCbx"><button type="button" class="cbx-btn" id="tplBtn" data-act="cbxToggle" aria-haspopup="listbox" aria-expanded="false">${tplLabel(tl, t)}</button>
@@ -1117,13 +1119,9 @@ function composeContent(){
     <input type="text" autocomplete="off" list="hdrs" data-f="header" value="${esc(F.header)}" maxlength="60" placeholder="Chọn hoặc nhập theo cấp và cơ quan ra lệnh"><datalist id="hdrs">${HEADERS.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>${er('header')}
     <div class="hint">VD: [CẢNH BÁO KHẨN CẤP QUỐC GIA], [CẢNH BÁO THIÊN TAI - UBND TỈNH/THÀNH PHỐ], [TÌM KIẾM CỨU NẠN KHẨN CẤP].</div></div>`;
   if (F.mode === 'template'){
-    const groups = TPL_GROUPS.filter(g => S.templates.some(t => t.group===g));
     const tl = cbxTplList();
     const t = S.templates.find(x => x.id===F.templateId);
-    return `<div class="grid g3 mb">
-      <div><label class="f">Nhóm tình huống</label><select data-f="group"><option value="">Tất cả nhóm</option>${groups.map(g=>`<option ${F.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
-      <div style="grid-column:span 2" class="${e.templateId?'has-err':''}"><label class="f">Mẫu tin <span class="req">*</span></label>${tplCombo(tl, t)}${er('templateId')}</div>
-    </div>
+    return `<div class="mb ${e.templateId?'has-err':''}"><label class="f">Mẫu tin <span class="req">*</span></label>${tplCombo(tl, t)}${er('templateId')}</div>
     ${t ? `${header}${bodyEditor()}`
     : `<div class="muted">Chọn một mẫu để nạp tiêu đề, mức ưu tiên và nội dung. Sau khi nạp vẫn sửa được tiêu đề và nội dung.</div>`}`;
   }
@@ -2185,7 +2183,6 @@ document.addEventListener('change', ev => {
   if (!F || route().name !== 'compose') return;
   if (t.dataset.f === 'sendMode'){ F.sendMode = t.value; clearErr('schedAt'); const i = document.querySelector('[data-f=schedAt]'); if (i){ i.style.display = t.value==='schedule' ? '' : 'none'; if (t.value==='schedule') i.focus(); } }
   if (t.dataset.f === 'mode'){ F.mode = t.value; F.errors = {}; $('#errBox').innerHTML = ''; $('#secContent').innerHTML = composeContent(); composeRefresh(); }
-  if (t.dataset.f === 'group'){ F.group = t.value; $('#secContent').innerHTML = composeContent(); }
   if (t.dataset.f === 'priority'){ F.priority = Number(t.value); clearErr('priority', t); composeRefresh(); }
   if (t.dataset.f === 'prov'){ F.prov = t.value; $('#secArea').innerHTML = composeArea(); composeRefresh(); }
   if (t.dataset.xa){ F.areas = t.checked ? [...new Set([...F.areas, t.dataset.xa])] : F.areas.filter(a => a !== t.dataset.xa); clearErr('areas'); areaSoftRefresh(); }
