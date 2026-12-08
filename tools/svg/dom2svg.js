@@ -67,7 +67,7 @@ window.dom2svg = function () {
       else { let v = tag === 'select' ? (el.options[el.selectedIndex] || {}).text || '' : el.value; let ph = false; if (!v && el.placeholder) { v = el.placeholder; ph = true; }
         if (el.type === 'password' && !ph) v = '•'.repeat(v.length);
         if (v) { const pl = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth); const fs = parseFloat(cs.fontSize); const a = ascent(fontOf(cs));
-          const lh = parseFloat(cs.lineHeight) || fs * 1.2; const firstLine = tag === 'textarea' ? v.split('\n') : [v];
+          const lh = parseFloat(cs.lineHeight) || fs * 1.2; const wrapTa = t => { cv.font = fontOf(cs); const mw = r.w - 2 * pl - 12; const outL = []; t.split('\n').forEach(par => { let cur = ''; par.split(' ').forEach(w => { const tryL = cur ? cur + ' ' + w : w; if (cv.measureText(tryL).width > mw && cur) { outL.push(cur); cur = w; } else cur = tryL; }); outL.push(cur); }); return outL; }; const firstLine = tag === 'textarea' ? wrapTa(v) : [v];
           const top0 = tag === 'textarea' ? r.y + parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth) + (lh - (a + fs * 0.25)) / 2 : r.y + (r.h - (a + fs * 0.25)) / 2;
           const cs2 = { ...cs, color: ph ? 'rgb(118,118,118)' : cs.color, fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, letterSpacing: cs.letterSpacing, textTransform: 'none', textDecorationLine: 'none' };
           firstLine.slice(0, Math.max(1, Math.floor((r.h - 8) / lh))).forEach((ln, i) => { out += textEl(ln, r.x + pl, top0 + a + i * lh, cs2); }); }

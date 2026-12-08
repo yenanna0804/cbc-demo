@@ -12,7 +12,7 @@ body{font:16px/1.5 "Public Sans",Arial,sans-serif;color:#1b2330;background:#fff;
 table{border-collapse:collapse;width:100%;margin:12px 0 24px}td,th{border:1px solid #d5d9df;padding:6px 10px;text-align:left;font-size:15px;vertical-align:top}th{background:#f5f6f8}a{color:#4767a4}
 .n{color:#555}tr.no td{color:#767676}ol{padding-left:20px}</style></head><body><main>
 <h1>Mục lục SVG – màn hình CMS Cell Broadcast</h1>
-<p class="n">Đã tạo ${done}/${items.length} màn hình.</p>
+<p class="n">Đã tạo ${done}/${items.length} màn hình. Biến thể từng khung (dropdown, hẹn giờ, vùng đã chọn, lỗi…): <a href="bien-the/index.html">Biến thể màn Tạo bản tin</a>.</p>
 <h2>Cách đưa vào Figma (không cần plugin)</h2>
 <ol><li>Bấm <b>Tải SVG</b> ở màn hình cần dùng.</li><li>Kéo file .svg vào Figma (hoặc Ctrl/Cmd + Shift + K để nhập).</li><li>Figma tạo 1 khung gồm các khối, viền và <b>chữ sửa được</b>; lớp được đặt tên theo thành phần (vd. <code>div-card</code>, <code>button-btn-pri</code>).</li><li>Phông chữ Public Sans có sẵn trong Figma (Google Fonts), nếu báo thiếu phông thì chọn Public Sans.</li></ol>
 <table><tr><th>STT</th><th>Màn hình</th><th>SVG</th><th>Trang gốc</th></tr>${rows}</table>
