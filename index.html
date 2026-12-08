@@ -1100,7 +1100,7 @@ function viewCompose(r){
 }
 function cbxTplList(){
   let tl = S.templates.filter(t => t.active);
-  if (F.tq){ const k = noAccent(F.tq.toLowerCase()); tl = tl.filter(t => noAccent(`${t.code} ${t.name} ${t.body}`.toLowerCase()).includes(k)); }
+  if (F.tq){ const k = noAccent(F.tq.toLowerCase()); tl = tl.filter(t => noAccent(`${t.code} ${t.name} ${t.body} ${t.group}`.toLowerCase()).includes(k)); }
   return tl;
 }
 function tplLabel(tl, t){ return t ? `${t.code} · ${esc(t.name)}` : `— Chọn mẫu (${tl.length}) —`; }
@@ -1111,7 +1111,7 @@ function tplItems(tl){
 }
 function tplCombo(tl, t){
   return `<div class="cbx" id="tplCbx"><button type="button" class="cbx-btn" id="tplBtn" data-act="cbxToggle" aria-haspopup="listbox" aria-expanded="false">${tplLabel(tl, t)}</button>
-    <div class="cbx-pan" id="tplPan" hidden><input type="text" id="tplQ" autocomplete="off" placeholder="Tìm mẫu theo mã, tiêu đề, nội dung…" value="${esc(F.tq||'')}"><div class="cbx-list" id="tplList" role="listbox">${tplItems(tl)}</div></div></div>`;
+    <div class="cbx-pan" id="tplPan" hidden><input type="text" id="tplQ" autocomplete="off" placeholder="Tìm mẫu theo mã, tiêu đề, nội dung, nhóm…" value="${esc(F.tq||'')}"><div class="cbx-list" id="tplList" role="listbox">${tplItems(tl)}</div></div></div>`;
 }
 function composeContent(){
   const e = F.errors, er = k => e[k] ? `<div class="ferr">${esc(e[k])}</div>` : '';
