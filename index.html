@@ -1133,11 +1133,10 @@ function composeContent(){
 function hdrOptOf(){ if (F.hdrOpt === undefined) F.hdrOpt = HEADERS.includes(F.header) ? F.header : 'self'; return F.hdrOpt; }
 function hdrField(er){
   const o = hdrOptOf(), e = F.errors;
-  const items = [['self','Tự nhập'], ...HEADERS.map(h => [h, h])].map(([v,l]) => `<div class="cbx-it${o===v?' sel':''}" role="option" data-act="hdrPick" data-v="${esc(v)}">${esc(l)}</div>`).join('');
-  return `<div class="mb ${e.header?'has-err':''}"><label class="f">Tiêu đề <span class="req">*</span></label>
-    <div class="cbx" id="hdrCbx"><button type="button" class="cbx-btn" id="hdrBtn" data-act="hdrToggle" aria-haspopup="listbox" aria-expanded="false">${esc(o==='self'?'Tự nhập':o)}</button>
-    <div class="cbx-pan" id="hdrPan" hidden><div class="cbx-list" role="listbox">${items}</div></div></div>
-    ${o==='self'?`<input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" maxlength="60" style="margin-top:6px" aria-label="Nhập tiêu đề">`:''}${er('header')}</div>`;
+  const rb = (v, l) => `<label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="hdrOpt" value="${esc(v)}" data-hdr ${o===v?'checked':''}> ${esc(l)}</label>`;
+  return `<div class="mb ${e.header?'has-err':''}" role="radiogroup" aria-label="Tiêu đề"><label class="f">Tiêu đề <span class="req">*</span></label>
+    ${HEADERS.map(h => rb(h, h)).join('')}${rb('self','Tự nhập')}
+    ${o==='self'?`<div style="margin:2px 0 0 26px;padding-left:12px;border-left:4px solid var(--line)"><input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" maxlength="60" aria-label="Nhập tiêu đề"></div>`:''}${er('header')}</div>`;
 }
 function bodyEditor(){
   const e = F.errors, tpl = F.mode==='template';
@@ -1971,8 +1970,6 @@ const A = {
   setDur(el){ F.duration = Number(el.dataset.v); const i = document.querySelector('[data-f=duration]'); if (i) i.value = F.duration; composeRefresh(); },
   cbxToggle(){ const pan = $('#tplPan'), b = $('#tplBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ const q = $('#tplQ'); q.focus(); const sel = pan.querySelector('.sel'); if (sel) sel.scrollIntoView({block:'nearest'}); } },
   cbxPick(el){ F.templateId = el.dataset.id; F.tq = ''; const tm = S.templates.find(x => x.id===F.templateId); if (tm){ F.header = tm.header; F.body = tm.body; F.priority = tm.mi; const ps = document.querySelector('[data-f=priority]'); if (ps) ps.value = tm.mi; } clearErr('templateId'); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
-  hdrToggle(){ const pan = $('#hdrPan'), b = $('#hdrBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); },
-  hdrPick(el){ const v = el.dataset.v; if (v === 'self'){ if (F.hdrOpt !== 'self') F.header = ''; } else F.header = v; F.hdrOpt = v; clearErr('header'); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
   toNoAccent(){ if (F.mode!=='template' && hdrOptOf()!=='self') F.hdrOpt = 'self'; F.header = noAccent(F.header); F.body = noAccent(F.body); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
   vpToggle(){ const pan = $('#vpPan'), b = $('#vpBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ vpRender(); $('#vpQ').focus(); } },
   rmXa(el){ F.areas = F.areas.filter(a => a !== el.dataset.id); areaSoftRefresh(); },
@@ -2143,7 +2140,6 @@ const A = {
 document.addEventListener('click', ev => {
   if (ev.target.matches('[data-ov]')) { A.closeModal(); return; }
   const m = $('#umenu'); if (m && m.classList.contains('open') && !ev.target.closest('.who')) m.classList.remove('open');
-  const hp2 = $('#hdrPan'); if (hp2 && !hp2.hidden && !ev.target.closest('#hdrCbx')){ hp2.hidden = true; $('#hdrBtn').setAttribute('aria-expanded','false'); }
   const tp = $('#tplPan'); if (tp && !tp.hidden && !ev.target.closest('#tplCbx')){ tp.hidden = true; $('#tplBtn').setAttribute('aria-expanded','false'); }
   const vp = $('#vpPan'); if (vp && !vp.hidden && !ev.target.closest('#vpCbx') && !ev.target.closest('[data-act=rmXa]')){ vp.hidden = true; $('#vpBtn').setAttribute('aria-expanded','false'); }
   if (ev.target.closest('[data-stop]')) { ev.stopPropagation(); return; }
@@ -2210,6 +2206,7 @@ document.addEventListener('change', ev => {
   }
   if (!F || route().name !== 'compose') return;
   if (t.dataset.f === 'sendMode'){ F.sendMode = t.value; clearErr('schedAt'); const i = document.querySelector('[data-f=schedAt]'); if (i){ i.style.display = t.value==='schedule' ? '' : 'none'; if (t.value==='schedule') i.focus(); } }
+  if (t.dataset.hdr !== undefined && t.name === 'hdrOpt'){ const v = t.value; if (v === 'self'){ if (F.hdrOpt !== 'self') F.header = ''; } else F.header = v; F.hdrOpt = v; clearErr('header'); $('#secContent').innerHTML = composeContent(); composeRefresh(); if (v === 'self') { const i = $('#secContent [data-f=header]'); if (i) i.focus(); } }
   if (t.dataset.f === 'mode'){ F.mode = t.value; F.hdrOpt = undefined; F.errors = {}; $('#errBox').innerHTML = ''; $('#secContent').innerHTML = composeContent(); composeRefresh(); }
   if (t.dataset.f === 'priority'){ F.priority = Number(t.value); clearErr('priority', t); composeRefresh(); }
   if (t.dataset.vprov){ const xs = S.xas.filter(x => x.provinceId===t.dataset.vprov).map(x => x.id); F.areas = t.checked ? [...new Set([...F.areas, ...xs])] : F.areas.filter(a => !xs.includes(a)); clearErr('areas'); areaSoftRefresh(); }

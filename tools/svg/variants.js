@@ -47,7 +47,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await open(); await full('0-01-man-nguyen-ban', 'Tạo bản tin – màn nguyên bản (chưa nhập gì)');
   await open(); await fillAll(); await full('0-02-man-da-dien-du', 'Tạo bản tin – đã điền đủ dữ liệu (theo mẫu, chọn cả tỉnh + 1 xã tỉnh khác, hẹn giờ)');
   await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(200);
-  await p.fill('[data-f=campaign]', 'Diễn tập PCTT 2026'); await p.fill('[data-f=docNo]', '88/UBND-PCTT'); await p.click('#hdrBtn'); await p.click('[data-act=hdrPick][data-v="[BAN CHỈ ĐẠO QUỐC GIA PCTT]"]'); await p.waitForTimeout(150);
+  await p.fill('[data-f=campaign]', 'Diễn tập PCTT 2026'); await p.fill('[data-f=docNo]', '88/UBND-PCTT'); await p.check('input[name=hdrOpt][value="[BAN CHỈ ĐẠO QUỐC GIA PCTT]"]'); await p.waitForTimeout(150);
   await p.fill('[data-f=body]', 'Bản tin diễn tập phòng chống thiên tai. Người dân không cần thực hiện hành động nào. Chi tiết: https://pctt.gov.vn/dt');
   await p.click('#vpBtn'); await p.locator('[data-xa]').nth(1).check(); await p.mouse.click(1300, 120); await p.waitForTimeout(300);
   await full('0-03-man-da-dien-du-soan-tu-do', 'Tạo bản tin – đã điền đủ dữ liệu (soạn tự do, phát ngay)');
@@ -65,9 +65,8 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(250); await p.fill('[data-f=header]', '[CẢNH BÁO THIÊN TAI - UBND TỈNH QUẢNG NINH]');
   await p.fill('[data-f=body]', 'Bão số 3 đổ bộ. '.repeat(50)); await p.waitForTimeout(250); await shot('2-08-vuot-so-ky-tu', 'Soạn tự do – nội dung vượt số ký tự tối đa', G2, 'k2');
   const free = async () => { await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(250); };
-  await free(); await p.click('#hdrBtn'); await p.waitForTimeout(150); await shot('2-09-tieu-de-dropdown-mo', 'Soạn tự do – dropdown Tiêu đề mở (Tự nhập + 5 tiêu đề cố định)', G2, 'k2');
-  await free(); await p.fill('[data-f=header]', '[CẢNH BÁO NẮNG NÓNG - UBND TỈNH NGHỆ AN]'); await p.waitForTimeout(150); await shot('2-10-tieu-de-tu-nhap', 'Soạn tự do – Tiêu đề chọn Tự nhập, đã nhập (tối đa 60 ký tự)', G2, 'k2');
-  await free(); await p.click('#hdrBtn'); await p.click('[data-act=hdrPick][data-v="[TÌM KIẾM CỨU NẠN KHẨN CẤP]"]'); await p.waitForTimeout(150); await shot('2-11-tieu-de-co-dinh', 'Soạn tự do – Tiêu đề chọn 1 tiêu đề cố định (ẩn ô nhập)', G2, 'k2');
+  await free(); await p.fill('[data-f=header]', '[CẢNH BÁO NẮNG NÓNG - UBND TỈNH NGHỆ AN]'); await p.waitForTimeout(150); await shot('2-09-tieu-de-tu-nhap', 'Soạn tự do – Tiêu đề chọn Tự nhập (mặc định), đã nhập (tối đa 60 ký tự)', G2, 'k2');
+  await free(); await p.check('input[name=hdrOpt][value="[TÌM KIẾM CỨU NẠN KHẨN CẤP]"]'); await p.waitForTimeout(150); await shot('2-10-tieu-de-co-dinh', 'Soạn tự do – Tiêu đề chọn 1 tiêu đề cố định (ẩn ô nhập)', G2, 'k2');
   // Khung 3
   await open(); await shot('3-01-chua-chon', 'Vùng phát – chưa chọn xã/phường', G3, 'k3');
   await open(); await p.click('#vpBtn'); await p.waitForTimeout(150); await shot('3-02-dropdown-mo', 'Vùng phát – dropdown cây mở', G3, 'k3',
