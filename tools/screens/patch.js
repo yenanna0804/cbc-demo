@@ -78,7 +78,7 @@ const SKIP = new Set(['closeModal','smsClose','toggleNav','logout','resetDemo','
   await load('U1', '#/messages/' + rj.id + '/edit'); await p.waitForTimeout(200);
   out[21] = { kind: 'page', ...(await snap('page')) };
   // 59: tham số hệ thống (có Giới hạn IP đăng nhập, Dải IP được phép đăng nhập)
-  await load('U5', '#/settings'); await p.waitForTimeout(200);
+  await load('U5', '#/settings'); await p.waitForTimeout(200); await p.check('input[name=ipLimit][value="1"]'); await p.fill('textarea[name=ipRange]', '10.10.0.0/16\n192.168.1.10'); await p.mouse.click(1300, 80);
   out[59] = { kind: 'page', ...(await snap('page')) };
   fs.writeFileSync('patch-frames.json', JSON.stringify(out)); console.log(Object.keys(out), rj.id);
   await b.close();
