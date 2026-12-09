@@ -62,11 +62,11 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await open(); await pickTpl(); const vi = await p.$$('#secContent [data-var]'); const vv = ['Yagi', 'Quảng Ninh', '14h00 07/09', '13h00'];
   for (let i = 0; i < vi.length; i++) await vi[i].fill(vv[i] || 'x'); await p.waitForTimeout(200); await shot('2-06-da-nhap-bien', 'Theo mẫu – đã nhập giá trị biến', G2, 'k2');
   await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(250); await shot('2-07-soan-tu-do', 'Soạn tự do – chưa nhập', G2, 'k2');
-  await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(250); await p.fill('[data-f=header]', '[CẢNH BÁO THIÊN TAI - UBND TỈNH QUẢNG NINH]');
+  await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(250); await p.fill('[data-hdrself]', '[CẢNH BÁO THIÊN TAI - UBND TỈNH QUẢNG NINH]');
   await p.fill('[data-f=body]', 'Bão số 3 đổ bộ. '.repeat(50)); await p.waitForTimeout(250); await shot('2-08-vuot-so-ky-tu', 'Soạn tự do – nội dung vượt số ký tự tối đa', G2, 'k2');
   const free = async () => { await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(250); };
-  await free(); await p.fill('[data-f=header]', '[CẢNH BÁO NẮNG NÓNG - UBND TỈNH NGHỆ AN]'); await p.waitForTimeout(150); await shot('2-09-tieu-de-tu-nhap', 'Soạn tự do – Tiêu đề chọn Tự nhập (mặc định), đã nhập (tối đa 60 ký tự)', G2, 'k2');
-  await free(); await p.check('input[name=hdrOpt][value="[TÌM KIẾM CỨU NẠN KHẨN CẤP]"]'); await p.waitForTimeout(150); await shot('2-10-tieu-de-co-dinh', 'Soạn tự do – Tiêu đề chọn 1 tiêu đề cố định (ẩn ô nhập)', G2, 'k2');
+  await free(); await p.fill('[data-hdrself]', '[CẢNH BÁO NẮNG NÓNG - UBND TỈNH NGHỆ AN]'); await p.waitForTimeout(150); await shot('2-09-tieu-de-tu-nhap', 'Soạn tự do – Tiêu đề chọn Tự nhập (mặc định), đã nhập (tối đa 60 ký tự)', G2, 'k2');
+  await free(); await p.check('input[name=hdrOpt][value="[TÌM KIẾM CỨU NẠN KHẨN CẤP]"]'); await p.waitForTimeout(150); await shot('2-10-tieu-de-co-dinh', 'Soạn tự do – Tiêu đề chọn 1 tiêu đề cố định', G2, 'k2');
   // Khung 3
   await open(); await shot('3-01-chua-chon', 'Vùng phát – chưa chọn xã/phường', G3, 'k3');
   await open(); await p.click('#vpBtn'); await p.waitForTimeout(150); await shot('3-02-dropdown-mo', 'Vùng phát – dropdown cây mở', G3, 'k3',
