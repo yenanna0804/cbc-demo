@@ -254,6 +254,7 @@ input:focus,select:focus,textarea:focus,input.st-focus,select.st-focus,textarea.
 
 /* cỡ chữ lớn (anna 12/11): chuẩn 14px */
 label.f,.tile .l,.kpi .l,.ph .sub,.alertbox .ttl,.alertbox .msg,.alertbox .okb{font-size:16px}
+.alertbox .ttl{white-space:nowrap;font-size:14.5px;letter-spacing:-.1px}
 .badge,.brand span,.cmd .no,.secno,.dt .v small{font-size:14px}
 h3.sec{font-size:16px}
 .nav a{font-size:16px}
@@ -286,7 +287,7 @@ html,body{min-width:1440px}.cbx{position:relative}.cbx-btn{width:100%;text-align
 .cbx-pan{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.14);z-index:25;padding:8px}
 .cbx-pan[hidden]{display:none}.cbx-pan input{width:100%;margin-bottom:6px}
 .cbx-list{max-height:260px;overflow:auto}.cbx-it{padding:8px 10px;border-radius:4px;cursor:pointer}.cbx-it:hover{background:#eef2f8}.cbx-it.sel{background:#e3ebf8;font-weight:600}.cbx-empty{padding:10px;color:var(--muted)}
-</style></head><body class="" style="min-height:1870px">
+</style></head><body class="" style="min-height:2019px">
 <div id="root"><div id="app">
     <aside class="side"><div class="brand"><b>CMS Cell Broadcast</b><span>VNPT · Cảnh báo khẩn cấp</span></div>
       <nav class="nav"><div class="grp">Phát tin cảnh báo</div><a href="#/messages" class="on" style="padding-left:18px"><span>✉</span>Bản tin cảnh báo</a><div class="grp">Theo dõi và báo cáo</div><a href="#/reports" class="" style="padding-left:18px"><span>▤</span>Báo cáo chiến dịch</a><div class="grp">Quản lý danh mục</div><a href="#/templates" class="" style="padding-left:18px"><span>☰</span>Thư viện mẫu tin</a></nav><div class="foot">Bản demo GĐ1 · dữ liệu lưu trên trình duyệt</div></aside>
@@ -312,9 +313,9 @@ html,body{min-width:1440px}.cbx{position:relative}.cbx-btn{width:100%;text-align
     </div></div>
     <div class="card mb"><div class="hd"><span class="secno">2</span><h2>Nội dung bản tin</h2></div><div class="ctabs">
         <label><input type="radio" name="mode" value="template" data-f="mode"><span>Theo mẫu trong thư viện</span></label>
-        <label><input type="radio" name="mode" value="free" data-f="mode" checked=""><span>Soạn tự do</span></label></div><div class="bd" id="secContent"><div class="mb "><label class="f">Tiêu đề <span class="req">*</span></label>
-    <input type="text" autocomplete="off" list="hdrs" data-f="header" value="" maxlength="60" placeholder="Chọn hoặc nhập theo cấp và cơ quan ra lệnh"><datalist id="hdrs"><option value="[CẢNH BÁO KHẨN CẤP QUỐC GIA]"></option><option value="[BAN CHỈ ĐẠO QUỐC GIA PCTT]"></option><option value="[CẢNH BÁO THIÊN TAI - UBND TỈNH/THÀNH PHỐ]"></option><option value="[TÌM KIẾM CỨU NẠN KHẨN CẤP]"></option><option value="[CỤC CẢNH SÁT PCCC]"></option></datalist>
-    <div class="hint">VD: [CẢNH BÁO KHẨN CẤP QUỐC GIA], [CẢNH BÁO THIÊN TAI - UBND TỈNH/THÀNH PHỐ], [TÌM KIẾM CỨU NẠN KHẨN CẤP].</div></div><div class=""><label class="f">Nội dung <span class="req">*</span></label><textarea data-f="body" rows="6" placeholder="Nhập nội dung cảnh báo, có thể kèm số hotline hoặc đường link https://…"></textarea>
+        <label><input type="radio" name="mode" value="free" data-f="mode" checked=""><span>Soạn tự do</span></label></div><div class="bd" id="secContent"><div class="mb " role="radiogroup" aria-label="Tiêu đề"><label class="f">Tiêu đề <span class="req">*</span></label>
+    <label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="hdrOpt" value="[CẢNH BÁO KHẨN CẤP QUỐC GIA]" data-hdr=""> [CẢNH BÁO KHẨN CẤP QUỐC GIA]</label><label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="hdrOpt" value="[BAN CHỈ ĐẠO QUỐC GIA PCTT]" data-hdr=""> [BAN CHỈ ĐẠO QUỐC GIA PCTT]</label><label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="hdrOpt" value="[CẢNH BÁO THIÊN TAI - UBND TỈNH/THÀNH PHỐ]" data-hdr=""> [CẢNH BÁO THIÊN TAI - UBND TỈNH/THÀNH PHỐ]</label><label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="hdrOpt" value="[TÌM KIẾM CỨU NẠN KHẨN CẤP]" data-hdr=""> [TÌM KIẾM CỨU NẠN KHẨN CẤP]</label><label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="hdrOpt" value="[CỤC CẢNH SÁT PCCC]" data-hdr=""> [CỤC CẢNH SÁT PCCC]</label><label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="hdrOpt" value="self" data-hdr="" checked=""> Tự nhập</label>
+    <div style="margin:2px 0 0 26px;padding-left:12px;border-left:4px solid var(--line)"><input type="text" autocomplete="off" data-f="header" value="" maxlength="60" aria-label="Nhập tiêu đề"></div></div><div class=""><label class="f">Nội dung <span class="req">*</span></label><textarea data-f="body" rows="6" placeholder="Nhập nội dung cảnh báo, có thể kèm số hotline hoặc đường link https://…"></textarea>
     
     <div class="row" style="margin-top:6px;gap:6px"><button class="btn sm" type="button" data-act="toNoAccent">Chuyển sang không dấu</button><div class="sp"></div><span id="cnt"><span class="small" style="color:var(--muted)"><b>0</b>/650 ký tự · <b>1</b> trang CB · Không dấu (GSM 7-bit)</span></span></div></div>
     </div></div>
