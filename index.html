@@ -1116,9 +1116,11 @@ function tplCombo(tl, t){
 }
 function composeContent(){
   const e = F.errors, er = k => e[k] ? `<div class="ferr">${esc(e[k])}</div>` : '';
-  const header = `<div class="mb ${e.header?'has-err':''}"><label class="f">Tiêu đề <span class="req">*</span></label>
-    <input type="text" autocomplete="off" list="hdrs" data-f="header" value="${esc(F.header)}" maxlength="60" placeholder="Chọn hoặc nhập theo cấp và cơ quan ra lệnh"><datalist id="hdrs">${HEADERS.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>${er('header')}
-    <div class="hint">VD: [CẢNH BÁO KHẨN CẤP QUỐC GIA], [CẢNH BÁO THIÊN TAI - UBND TỈNH/THÀNH PHỐ], [TÌM KIẾM CỨU NẠN KHẨN CẤP].</div></div>`;
+  // SRS 4.2.2: mục a – Tiêu đề = Text input, giá trị nạp từ Mẫu tin[tiêu đề], sửa được; mục b – Dropdown (Tự nhập + 5 tiêu đề cố định), mặc định Tự nhập.
+  const header = F.mode==='template'
+    ? `<div class="mb ${e.header?'has-err':''}"><label class="f">Tiêu đề <span class="req">*</span></label>
+    <input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" maxlength="60">${er('header')}</div>`
+    : hdrField(er);
   if (F.mode === 'template'){
     const tl = cbxTplList();
     const t = S.templates.find(x => x.id===F.templateId);
@@ -1127,6 +1129,15 @@ function composeContent(){
     : `<div class="muted">Chọn một mẫu để nạp tiêu đề, mức ưu tiên và nội dung. Sau khi nạp vẫn sửa được tiêu đề và nội dung.</div>`}`;
   }
   return `${header}${bodyEditor()}`;
+}
+function hdrOptOf(){ if (F.hdrOpt === undefined) F.hdrOpt = HEADERS.includes(F.header) ? F.header : 'self'; return F.hdrOpt; }
+function hdrField(er){
+  const o = hdrOptOf(), e = F.errors;
+  const items = [['self','Tự nhập'], ...HEADERS.map(h => [h, h])].map(([v,l]) => `<div class="cbx-it${o===v?' sel':''}" role="option" data-act="hdrPick" data-v="${esc(v)}">${esc(l)}</div>`).join('');
+  return `<div class="mb ${e.header?'has-err':''}"><label class="f">Tiêu đề <span class="req">*</span></label>
+    <div class="cbx" id="hdrCbx"><button type="button" class="cbx-btn" id="hdrBtn" data-act="hdrToggle" aria-haspopup="listbox" aria-expanded="false">${esc(o==='self'?'Tự nhập':o)}</button>
+    <div class="cbx-pan" id="hdrPan" hidden><div class="cbx-list" role="listbox">${items}</div></div></div>
+    ${o==='self'?`<input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" maxlength="60" style="margin-top:6px" aria-label="Nhập tiêu đề">`:''}${er('header')}</div>`;
 }
 function bodyEditor(){
   const e = F.errors, tpl = F.mode==='template';
@@ -1198,42 +1209,44 @@ function composeRefresh(){
   const c = $('#cnt'); if (c) c.innerHTML = cntHtml();
   const ph = $('#priHint'); if (ph) ph.textContent = `Âm thanh, rung: ${soundOf(F.priority)}`;
 }
-function errBoxHtml(){ const v = Object.values(F.errors); return v.length ? `<div class="alert err"><b>Chưa gửi được, còn ${v.length} lỗi:</b><ul>${v.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : ''; }
+function errBoxHtml(){ const v = Object.values(F.errors); return v.length ? `<div class="alert err"><b>${F.act==='draft'?'Chưa lưu nháp được':'Chưa gửi được'}, còn ${v.length} lỗi:</b><ul>${v.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : ''; }
 function clearErr(key, el){
   if (!F.errors[key]) return; delete F.errors[key];
   const w = el && el.closest('.has-err'); if (w){ w.classList.remove('has-err'); const fe = w.querySelector('.ferr'); if (fe) fe.remove(); }
   const b = $('#errBox'); if (b && b.innerHTML) b.innerHTML = errBoxHtml();
 }
 function validate(forSubmit){
+  // SRS 4.2.2/4.2.3: Lưu nháp kiểm tra tên chiến dịch, mẫu tin, tiêu đề, nội dung, biến, độ dài, chu kỳ, giờ hẹn; Số văn bản + Vùng phát chỉ kiểm tra khi Gửi duyệt.
   const e = {};
   if (!F.campaign.trim()) e.campaign = 'Nhập tên chiến dịch.';
+  if (forSubmit && !F.docNo.trim()) e.docNo = 'Nhập số văn bản yêu cầu.';
+  if (F.mode==='template'){
+    const t = S.templates.find(x => x.id===F.templateId);
+    if (!t) e.templateId = 'Chọn mẫu tin.';
+    if (!F.header.trim()) e.header = 'Nhập tiêu đề.';
+    if (t && !F.body.trim()) e.body = 'Nhập nội dung.';
+    if (t) vars(F.body).forEach(v => { if (!(F.vars[v]||'').trim()) e['var_'+v] = 'Nhập giá trị biến.'; });
+  } else {
+    if (!F.header.trim()) e.header = 'Nhập tiêu đề.';
+    if (!F.body.trim()) e.body = 'Nhập nội dung.';
+    else if (vars(F.body).length) e.body = 'Nội dung còn biến {…} chưa thay giá trị.';
+  }
+  if (!e.body && measure(composeText()).len > MAX_CHARS) e.body = `Nội dung vượt ${MAX_CHARS} ký tự (tối đa 2 trang CB).`;
   if (forSubmit){
-    if (!F.docNo.trim()) e.docNo = 'Nhập số văn bản yêu cầu.';
-    if (F.mode==='template'){
-      const t = S.templates.find(x => x.id===F.templateId);
-      if (!t) e.templateId = 'Chọn mẫu tin.';
-      else if (!F.body.trim()) e.body = 'Nhập nội dung.';
-      else vars(F.body).forEach(v => { if (!(F.vars[v]||'').trim()) e['var_'+v] = 'Nhập giá trị biến.'; });
-      if (!F.header.trim()) e.header = 'Nhập tiêu đề.';
-      vars(F.body).map(k => [k, F.vars[k]||'']).forEach(([k,v]) => { if (/link/i.test(k) && v.trim() && !/^https:\/\/\S+\.\S+/.test(v.trim())) e['var_'+k] = 'Link phải dạng https://…'; });
-    } else {
-      if (!F.header.trim()) e.header = 'Nhập tiêu đề.';
-      if (!F.body.trim()) e.body = 'Nhập nội dung.';
-      else if ((F.body.match(/\bhttps?:\/\/\S*/g)||[]).some(u => !/^https:\/\/\S+\.\S+/.test(u))) e.body = 'Link trong nội dung phải dạng https://…';
-      else if (vars(F.body).length) e.body = 'Nội dung còn biến {…} chưa thay giá trị.';
-    }
-    if (measure(composeText()).len > MAX_CHARS) e.body = `Nội dung vượt ${MAX_CHARS} ký tự (tối đa 2 trang CB).`;
     if (!F.areas.length) e.areas = 'Chọn ít nhất một xã/phường.';
     else if (!areaStats(F.areas).cells) e.areas = 'Vùng đã chọn không có cell nào.';
     if (!PRI(F.priority).active) e.priority = 'Chọn mức ưu tiên.';
-    if (F.sendMode==='schedule'){ const ts = parseDT(F.schedAt); if (!ts) e.schedAt = 'Nhập thời điểm phát dạng DD/MM/YYYY HH:mm.'; else if (ts <= now()) e.schedAt = 'Thời điểm phát phải sau thời điểm hiện tại.'; }
   }
+  if (F.sendMode==='schedule'){ const ts = parseDT(F.schedAt); if (!ts) e.schedAt = 'Nhập giờ hẹn dạng DD/MM/YYYY HH:mm.'; else if (ts <= now()) e.schedAt = 'Giờ hẹn phải sau thời điểm hiện tại.'; }
   const rp = Number(F.repetition), du = Number(F.duration);
   if (!(rp >= 5 && rp <= 300)) e.repetition = 'Chu kỳ lặp phải từ 5 đến 300 giây.';
   if (!(du >= 15 && du <= 2880)) e.duration = 'Thời hạn phát phải từ 15 phút đến 48 giờ.';
   return e;
 }
 function saveCompose(submit){
+  F.act = submit ? 'submit' : 'draft';
+  if (F.id){ const cur = S.messages.find(x => x.id===F.id);
+    if (!cur || !['draft','rejected'].includes(cur.status) || cur.createdBy!==me.id){ toast('Bản tin đã đổi trạng thái, không lưu được.', 'err'); const id = F.id; F = null; go(`#/messages/${id}`); return; } }
   F.errors = validate(submit);
   if (Object.keys(F.errors).length){
     render();
@@ -1958,7 +1971,9 @@ const A = {
   setDur(el){ F.duration = Number(el.dataset.v); const i = document.querySelector('[data-f=duration]'); if (i) i.value = F.duration; composeRefresh(); },
   cbxToggle(){ const pan = $('#tplPan'), b = $('#tplBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ const q = $('#tplQ'); q.focus(); const sel = pan.querySelector('.sel'); if (sel) sel.scrollIntoView({block:'nearest'}); } },
   cbxPick(el){ F.templateId = el.dataset.id; F.tq = ''; const tm = S.templates.find(x => x.id===F.templateId); if (tm){ F.header = tm.header; F.body = tm.body; F.priority = tm.mi; const ps = document.querySelector('[data-f=priority]'); if (ps) ps.value = tm.mi; } clearErr('templateId'); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
-  toNoAccent(){ F.header = noAccent(F.header); F.body = noAccent(F.body); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
+  hdrToggle(){ const pan = $('#hdrPan'), b = $('#hdrBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); },
+  hdrPick(el){ const v = el.dataset.v; if (v === 'self'){ if (F.hdrOpt !== 'self') F.header = ''; } else F.header = v; F.hdrOpt = v; clearErr('header'); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
+  toNoAccent(){ if (F.mode!=='template' && hdrOptOf()!=='self') F.hdrOpt = 'self'; F.header = noAccent(F.header); F.body = noAccent(F.body); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
   vpToggle(){ const pan = $('#vpPan'), b = $('#vpBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ vpRender(); $('#vpQ').focus(); } },
   rmXa(el){ F.areas = F.areas.filter(a => a !== el.dataset.id); areaSoftRefresh(); },
   saveDraft(){ saveCompose(false); },
@@ -2128,6 +2143,7 @@ const A = {
 document.addEventListener('click', ev => {
   if (ev.target.matches('[data-ov]')) { A.closeModal(); return; }
   const m = $('#umenu'); if (m && m.classList.contains('open') && !ev.target.closest('.who')) m.classList.remove('open');
+  const hp2 = $('#hdrPan'); if (hp2 && !hp2.hidden && !ev.target.closest('#hdrCbx')){ hp2.hidden = true; $('#hdrBtn').setAttribute('aria-expanded','false'); }
   const tp = $('#tplPan'); if (tp && !tp.hidden && !ev.target.closest('#tplCbx')){ tp.hidden = true; $('#tplBtn').setAttribute('aria-expanded','false'); }
   const vp = $('#vpPan'); if (vp && !vp.hidden && !ev.target.closest('#vpCbx') && !ev.target.closest('[data-act=rmXa]')){ vp.hidden = true; $('#vpBtn').setAttribute('aria-expanded','false'); }
   if (ev.target.closest('[data-stop]')) { ev.stopPropagation(); return; }
@@ -2194,7 +2210,7 @@ document.addEventListener('change', ev => {
   }
   if (!F || route().name !== 'compose') return;
   if (t.dataset.f === 'sendMode'){ F.sendMode = t.value; clearErr('schedAt'); const i = document.querySelector('[data-f=schedAt]'); if (i){ i.style.display = t.value==='schedule' ? '' : 'none'; if (t.value==='schedule') i.focus(); } }
-  if (t.dataset.f === 'mode'){ F.mode = t.value; F.errors = {}; $('#errBox').innerHTML = ''; $('#secContent').innerHTML = composeContent(); composeRefresh(); }
+  if (t.dataset.f === 'mode'){ F.mode = t.value; F.hdrOpt = undefined; F.errors = {}; $('#errBox').innerHTML = ''; $('#secContent').innerHTML = composeContent(); composeRefresh(); }
   if (t.dataset.f === 'priority'){ F.priority = Number(t.value); clearErr('priority', t); composeRefresh(); }
   if (t.dataset.vprov){ const xs = S.xas.filter(x => x.provinceId===t.dataset.vprov).map(x => x.id); F.areas = t.checked ? [...new Set([...F.areas, ...xs])] : F.areas.filter(a => !xs.includes(a)); clearErr('areas'); areaSoftRefresh(); }
   if (t.dataset.xa){ F.areas = t.checked ? [...new Set([...F.areas, t.dataset.xa])] : F.areas.filter(a => a !== t.dataset.xa); clearErr('areas'); areaSoftRefresh(); }
