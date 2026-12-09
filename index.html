@@ -1676,9 +1676,11 @@ function viewSettings(){
     ${fld('pwMaxFail','Số lần nhập sai mật khẩu tối đa','min=1')}
     ${fld('pwFailWindow','Khoảng thời gian tính số lần nhập sai (phút)','min=1')}
     ${fld('pwLockMin','Thời gian tạm khoá (phút)','min=1')}
-    ${fld('sessionTimeout','Thời gian hết phiên (phút)','min=1')}
-    <div class="${E.ipLimit?'has-err':''}">${lab('ipLimit','Giới hạn IP đăng nhập')}<div class="row" style="gap:16px;min-height:40px;align-items:center">${[['1','Có'],['0','Không']].map(([v,t]) => `<label class="row" style="gap:6px;cursor:pointer"><input type="radio" name="ipLimit" value="${v}" ${String(val('ipLimit')||'0')===v?'checked':''}> ${t}</label>`).join('')}</div>${er('ipLimit')}<div class="hint">${SET_RULES.ipLimit[1]}</div></div>
-    <div class="${E.ipRange?'has-err':''}" style="grid-column:span 2"><label class="f">Dải IP được phép đăng nhập ${tip('ipRange')}</label><textarea name="ipRange" rows="3" placeholder="VD: 10.10.0.0/16">${esc(String(val('ipRange')||''))}</textarea>${er('ipRange')}<div class="hint">${SET_RULES.ipRange[1]}</div></div></div></div>
+    ${fld('sessionTimeout','Thời gian hết phiên (phút)','min=1')}</div></div>
+  <div class="card mb"><div class="hd"><h2>Giới hạn IP đăng nhập</h2></div><div class="bd">
+    <div class="${E.ipLimit?'has-err':''}">${lab('ipLimit','Giới hạn IP đăng nhập')}<div class="row" style="gap:24px;min-height:40px;align-items:center">${[['0','Không'],['1','Có']].map(([v,t]) => `<label class="row" style="gap:6px;cursor:pointer"><input type="radio" name="ipLimit" value="${v}" ${String(val('ipLimit')||'0')===v?'checked':''}> ${t}</label>`).join('')}</div>${er('ipLimit')}</div>
+    <div id="ipBox" ${String(val('ipLimit')||'0')==='1' ? '' : 'hidden'} class="${E.ipRange?'has-err':''}" style="margin-top:8px;padding-left:16px;border-left:4px solid var(--line);max-width:560px"><label class="f">Dải IP được phép đăng nhập <span class="req">*</span>${tip('ipRange')}</label><textarea name="ipRange" rows="4" placeholder="VD: 10.10.0.0/16">${esc(String(val('ipRange')||''))}</textarea>${er('ipRange')}<div class="hint">Mỗi dòng 1 địa chỉ IP hoặc 1 dải IP.</div></div>
+  </div></div>
   <div class="card mb" style="border-style:dashed"><div class="hd"><h2>Mô phỏng mạng</h2><span class="small muted">chỉ có trong bản demo</span></div><div class="bd grid g3">${fld('simFail','Tỷ lệ cell lỗi giả lập khi phát (%)','min=0 max=20 step=0.5')}</div></div>
   <div class="row"><button class="btn pri">Lưu</button><button type="button" class="btn" data-act="settingsReset">Huỷ</button></div></form>`;
 }
@@ -2185,6 +2187,7 @@ document.addEventListener('input', ev => {
 function repCellRefresh(){ const m = S.messages.find(x => x.id===window.__repId); if (!m) return; const r = repCellRows(m); $('#cellTb').innerHTML = r.rows; $('#cellCnt').textContent = `${nf(r.n)}/${nf(m.cells.length)} cell`; }
 document.addEventListener('change', ev => {
   const t = ev.target;
+  if (t.name === 'ipLimit'){ const bx = $('#ipBox'); if (bx){ bx.hidden = t.value !== '1'; if (!bx.hidden) bx.querySelector('textarea').focus(); } return; }
   if (t.id === 'repSel'){ window.__cellQ = ''; window.__cellSt = ''; return go('#/reports?id=' + t.value); }
   if (t.id === 'cellSt'){ window.__cellSt = t.value; return repCellRefresh(); }
   if (t.id === 'areaFile' && t.files[0]){
