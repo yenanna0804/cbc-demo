@@ -215,6 +215,21 @@ Settled by anna on 13/11/2026, based on [USWDS Form](https://designsystem.digita
     - Use the function names exactly as in the URD.
 12. **Mobile:** every screen must fit a 390px width with no horizontal page scroll. Wide tables and tab bars scroll inside their own frame.
 
+13. **Choosing one option** (settled by anna on 09/12/2026, based on [USWDS Select](https://designsystem.digital.gov/components/select/) and [GOV.UK Radios](https://design-system.service.gov.uk/components/radios/)):
+    - **Fewer than 7 fixed options: use `Radio button`, not `Dropdown`** ("Use radio buttons instead" – USWDS). Every option is visible and one click picks it.
+    - Stack the options vertically, one per line. Short pairs such as Có / Không and Bật / Tắt may sit on one row.
+    - From 7 options up, use `Dropdown`. For long lists, or lists that need searching, use `Dropdown + Ô tìm kiếm`.
+14. **Conditional reveal** (anna 09/12/2026, GOV.UK "conditionally reveal a related question"):
+    - When one option needs extra input (Tự nhập, Có, Hẹn giờ…), show that input **only while the option is chosen**.
+    - Place it **directly below the option**, indented, with a grey bar on the left (`border-left:4px solid var(--line)`, `padding-left:12–16px`).
+    - Switching to another option hides the input but **keeps what was typed**.
+    - The revealed input is required (red `*`) only while its option is chosen. Its check runs only in that case.
+    - Only reveal inputs. Do not show or hide anything that is not a question.
+    - Applied to:
+      - Tạo bản tin: Tiêu đề → Tự nhập.
+      - Tạo bản tin: Thời điểm phát → Hẹn giờ.
+      - Tham số hệ thống: Giới hạn IP đăng nhập → Có → Dải IP được phép đăng nhập.
+
 ## 6. Accessibility
 
 - Every input has a `Label` linked to it by `htmlFor`/`id`. `FormField` does this for you.
