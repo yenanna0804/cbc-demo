@@ -1198,42 +1198,44 @@ function composeRefresh(){
   const c = $('#cnt'); if (c) c.innerHTML = cntHtml();
   const ph = $('#priHint'); if (ph) ph.textContent = `Âm thanh, rung: ${soundOf(F.priority)}`;
 }
-function errBoxHtml(){ const v = Object.values(F.errors); return v.length ? `<div class="alert err"><b>Chưa gửi được, còn ${v.length} lỗi:</b><ul>${v.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : ''; }
+function errBoxHtml(){ const v = Object.values(F.errors); return v.length ? `<div class="alert err"><b>${F.act==='draft'?'Chưa lưu nháp được':'Chưa gửi được'}, còn ${v.length} lỗi:</b><ul>${v.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : ''; }
 function clearErr(key, el){
   if (!F.errors[key]) return; delete F.errors[key];
   const w = el && el.closest('.has-err'); if (w){ w.classList.remove('has-err'); const fe = w.querySelector('.ferr'); if (fe) fe.remove(); }
   const b = $('#errBox'); if (b && b.innerHTML) b.innerHTML = errBoxHtml();
 }
 function validate(forSubmit){
+  // SRS 4.2.2/4.2.3: Lưu nháp kiểm tra tên chiến dịch, mẫu tin, tiêu đề, nội dung, biến, độ dài, chu kỳ, giờ hẹn; Số văn bản + Vùng phát chỉ kiểm tra khi Gửi duyệt.
   const e = {};
   if (!F.campaign.trim()) e.campaign = 'Nhập tên chiến dịch.';
+  if (forSubmit && !F.docNo.trim()) e.docNo = 'Nhập số văn bản yêu cầu.';
+  if (F.mode==='template'){
+    const t = S.templates.find(x => x.id===F.templateId);
+    if (!t) e.templateId = 'Chọn mẫu tin.';
+    if (!F.header.trim()) e.header = 'Nhập tiêu đề.';
+    if (t && !F.body.trim()) e.body = 'Nhập nội dung.';
+    if (t) vars(F.body).forEach(v => { if (!(F.vars[v]||'').trim()) e['var_'+v] = 'Nhập giá trị biến.'; });
+  } else {
+    if (!F.header.trim()) e.header = 'Nhập tiêu đề.';
+    if (!F.body.trim()) e.body = 'Nhập nội dung.';
+    else if (vars(F.body).length) e.body = 'Nội dung còn biến {…} chưa thay giá trị.';
+  }
+  if (!e.body && measure(composeText()).len > MAX_CHARS) e.body = `Nội dung vượt ${MAX_CHARS} ký tự (tối đa 2 trang CB).`;
   if (forSubmit){
-    if (!F.docNo.trim()) e.docNo = 'Nhập số văn bản yêu cầu.';
-    if (F.mode==='template'){
-      const t = S.templates.find(x => x.id===F.templateId);
-      if (!t) e.templateId = 'Chọn mẫu tin.';
-      else if (!F.body.trim()) e.body = 'Nhập nội dung.';
-      else vars(F.body).forEach(v => { if (!(F.vars[v]||'').trim()) e['var_'+v] = 'Nhập giá trị biến.'; });
-      if (!F.header.trim()) e.header = 'Nhập tiêu đề.';
-      vars(F.body).map(k => [k, F.vars[k]||'']).forEach(([k,v]) => { if (/link/i.test(k) && v.trim() && !/^https:\/\/\S+\.\S+/.test(v.trim())) e['var_'+k] = 'Link phải dạng https://…'; });
-    } else {
-      if (!F.header.trim()) e.header = 'Nhập tiêu đề.';
-      if (!F.body.trim()) e.body = 'Nhập nội dung.';
-      else if ((F.body.match(/\bhttps?:\/\/\S*/g)||[]).some(u => !/^https:\/\/\S+\.\S+/.test(u))) e.body = 'Link trong nội dung phải dạng https://…';
-      else if (vars(F.body).length) e.body = 'Nội dung còn biến {…} chưa thay giá trị.';
-    }
-    if (measure(composeText()).len > MAX_CHARS) e.body = `Nội dung vượt ${MAX_CHARS} ký tự (tối đa 2 trang CB).`;
     if (!F.areas.length) e.areas = 'Chọn ít nhất một xã/phường.';
     else if (!areaStats(F.areas).cells) e.areas = 'Vùng đã chọn không có cell nào.';
     if (!PRI(F.priority).active) e.priority = 'Chọn mức ưu tiên.';
-    if (F.sendMode==='schedule'){ const ts = parseDT(F.schedAt); if (!ts) e.schedAt = 'Nhập thời điểm phát dạng DD/MM/YYYY HH:mm.'; else if (ts <= now()) e.schedAt = 'Thời điểm phát phải sau thời điểm hiện tại.'; }
   }
+  if (F.sendMode==='schedule'){ const ts = parseDT(F.schedAt); if (!ts) e.schedAt = 'Nhập giờ hẹn dạng DD/MM/YYYY HH:mm.'; else if (ts <= now()) e.schedAt = 'Giờ hẹn phải sau thời điểm hiện tại.'; }
   const rp = Number(F.repetition), du = Number(F.duration);
   if (!(rp >= 5 && rp <= 300)) e.repetition = 'Chu kỳ lặp phải từ 5 đến 300 giây.';
   if (!(du >= 15 && du <= 2880)) e.duration = 'Thời hạn phát phải từ 15 phút đến 48 giờ.';
   return e;
 }
 function saveCompose(submit){
+  F.act = submit ? 'submit' : 'draft';
+  if (F.id){ const cur = S.messages.find(x => x.id===F.id);
+    if (!cur || !['draft','rejected'].includes(cur.status) || cur.createdBy!==me.id){ toast('Bản tin đã đổi trạng thái, không lưu được.', 'err'); const id = F.id; F = null; go(`#/messages/${id}`); return; } }
   F.errors = validate(submit);
   if (Object.keys(F.errors).length){
     render();
