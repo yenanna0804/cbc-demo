@@ -25,7 +25,14 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
     fs.writeFileSync(path.join(OUT, file + '.svg'), svg); list.push({ file, title }); console.log(file);
     await p.setViewportSize({ width: 1440, height: 1300 });
   }
+  async function full(file, title) {
+    await p.mouse.move(1430, 1290); await p.evaluate(() => window.scrollTo(0, 0));
+    await p.addScriptTag({ content: conv }); await p.evaluate(() => document.fonts.ready);
+    fs.writeFileSync(path.join(OUT, file + '.svg'), await p.evaluate(() => dom2svg())); list.push({ file, title }); console.log(file); }
   const yes = async () => { await p.check('input[name=ipLimit][value="1"]'); await p.waitForTimeout(150); };
+  await open(); await full('0-1-man-khong', 'Nguyên màn – Giới hạn IP đăng nhập = Không (mặc định)');
+  await open(); await yes(); await p.evaluate(() => document.querySelector('textarea[name=ipRange]').setAttribute('style', 'border:2px solid #4767a4')); await full('0-2-man-co-dang-focus', 'Nguyên màn – đang chọn Có, con trỏ ở ô Dải IP');
+  await open(); await yes(); await p.fill('textarea[name=ipRange]', '10.10.0.0/16\n192.168.1.10'); await full('0-3-man-co-da-nhap', 'Nguyên màn – chọn Có, đã nhập Dải IP');
   await open(); await shot('1-khong', 'Giới hạn IP đăng nhập = Không (mặc định): ẩn Dải IP');
   await open(); await yes(); await p.evaluate(() => document.querySelector('textarea[name=ipRange]').setAttribute('style', 'border:2px solid #4767a4')); await shot('2-co-dang-focus', 'Chọn Có: hiện Dải IP ngay dưới, con trỏ đang ở ô Dải IP');
   await open(); await yes(); await p.click('form[data-form=settings] .btn.pri'); await p.waitForTimeout(300); await shot('3-co-loi-de-trong', 'Chọn Có, để trống Dải IP rồi bấm Lưu: báo lỗi');
