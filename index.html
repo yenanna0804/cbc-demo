@@ -1116,9 +1116,11 @@ function tplCombo(tl, t){
 }
 function composeContent(){
   const e = F.errors, er = k => e[k] ? `<div class="ferr">${esc(e[k])}</div>` : '';
-  const header = `<div class="mb ${e.header?'has-err':''}"><label class="f">Tiêu đề <span class="req">*</span></label>
-    <input type="text" autocomplete="off" list="hdrs" data-f="header" value="${esc(F.header)}" maxlength="60" placeholder="Chọn hoặc nhập theo cấp và cơ quan ra lệnh"><datalist id="hdrs">${HEADERS.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>${er('header')}
-    <div class="hint">VD: [CẢNH BÁO KHẨN CẤP QUỐC GIA], [CẢNH BÁO THIÊN TAI - UBND TỈNH/THÀNH PHỐ], [TÌM KIẾM CỨU NẠN KHẨN CẤP].</div></div>`;
+  // SRS 4.2.2: mục a – Tiêu đề = Text input, giá trị nạp từ Mẫu tin[tiêu đề], sửa được; mục b – Dropdown (Tự nhập + 5 tiêu đề cố định), mặc định Tự nhập.
+  const header = F.mode==='template'
+    ? `<div class="mb ${e.header?'has-err':''}"><label class="f">Tiêu đề <span class="req">*</span></label>
+    <input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" maxlength="60">${er('header')}</div>`
+    : hdrField(er);
   if (F.mode === 'template'){
     const tl = cbxTplList();
     const t = S.templates.find(x => x.id===F.templateId);
@@ -1127,6 +1129,15 @@ function composeContent(){
     : `<div class="muted">Chọn một mẫu để nạp tiêu đề, mức ưu tiên và nội dung. Sau khi nạp vẫn sửa được tiêu đề và nội dung.</div>`}`;
   }
   return `${header}${bodyEditor()}`;
+}
+function hdrOptOf(){ if (F.hdrOpt === undefined) F.hdrOpt = HEADERS.includes(F.header) ? F.header : 'self'; return F.hdrOpt; }
+function hdrField(er){
+  const o = hdrOptOf(), e = F.errors;
+  const items = [['self','Tự nhập'], ...HEADERS.map(h => [h, h])].map(([v,l]) => `<div class="cbx-it${o===v?' sel':''}" role="option" data-act="hdrPick" data-v="${esc(v)}">${esc(l)}</div>`).join('');
+  return `<div class="mb ${e.header?'has-err':''}"><label class="f">Tiêu đề <span class="req">*</span></label>
+    <div class="cbx" id="hdrCbx"><button type="button" class="cbx-btn" id="hdrBtn" data-act="hdrToggle" aria-haspopup="listbox" aria-expanded="false">${esc(o==='self'?'Tự nhập':o)}</button>
+    <div class="cbx-pan" id="hdrPan" hidden><div class="cbx-list" role="listbox">${items}</div></div></div>
+    ${o==='self'?`<input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" maxlength="60" style="margin-top:6px" aria-label="Nhập tiêu đề">`:''}${er('header')}</div>`;
 }
 function bodyEditor(){
   const e = F.errors, tpl = F.mode==='template';
@@ -1960,7 +1971,9 @@ const A = {
   setDur(el){ F.duration = Number(el.dataset.v); const i = document.querySelector('[data-f=duration]'); if (i) i.value = F.duration; composeRefresh(); },
   cbxToggle(){ const pan = $('#tplPan'), b = $('#tplBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ const q = $('#tplQ'); q.focus(); const sel = pan.querySelector('.sel'); if (sel) sel.scrollIntoView({block:'nearest'}); } },
   cbxPick(el){ F.templateId = el.dataset.id; F.tq = ''; const tm = S.templates.find(x => x.id===F.templateId); if (tm){ F.header = tm.header; F.body = tm.body; F.priority = tm.mi; const ps = document.querySelector('[data-f=priority]'); if (ps) ps.value = tm.mi; } clearErr('templateId'); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
-  toNoAccent(){ F.header = noAccent(F.header); F.body = noAccent(F.body); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
+  hdrToggle(){ const pan = $('#hdrPan'), b = $('#hdrBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); },
+  hdrPick(el){ const v = el.dataset.v; if (v === 'self'){ if (F.hdrOpt !== 'self') F.header = ''; } else F.header = v; F.hdrOpt = v; clearErr('header'); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
+  toNoAccent(){ if (F.mode!=='template' && hdrOptOf()!=='self') F.hdrOpt = 'self'; F.header = noAccent(F.header); F.body = noAccent(F.body); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
   vpToggle(){ const pan = $('#vpPan'), b = $('#vpBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ vpRender(); $('#vpQ').focus(); } },
   rmXa(el){ F.areas = F.areas.filter(a => a !== el.dataset.id); areaSoftRefresh(); },
   saveDraft(){ saveCompose(false); },
@@ -2130,6 +2143,7 @@ const A = {
 document.addEventListener('click', ev => {
   if (ev.target.matches('[data-ov]')) { A.closeModal(); return; }
   const m = $('#umenu'); if (m && m.classList.contains('open') && !ev.target.closest('.who')) m.classList.remove('open');
+  const hp2 = $('#hdrPan'); if (hp2 && !hp2.hidden && !ev.target.closest('#hdrCbx')){ hp2.hidden = true; $('#hdrBtn').setAttribute('aria-expanded','false'); }
   const tp = $('#tplPan'); if (tp && !tp.hidden && !ev.target.closest('#tplCbx')){ tp.hidden = true; $('#tplBtn').setAttribute('aria-expanded','false'); }
   const vp = $('#vpPan'); if (vp && !vp.hidden && !ev.target.closest('#vpCbx') && !ev.target.closest('[data-act=rmXa]')){ vp.hidden = true; $('#vpBtn').setAttribute('aria-expanded','false'); }
   if (ev.target.closest('[data-stop]')) { ev.stopPropagation(); return; }
@@ -2196,7 +2210,7 @@ document.addEventListener('change', ev => {
   }
   if (!F || route().name !== 'compose') return;
   if (t.dataset.f === 'sendMode'){ F.sendMode = t.value; clearErr('schedAt'); const i = document.querySelector('[data-f=schedAt]'); if (i){ i.style.display = t.value==='schedule' ? '' : 'none'; if (t.value==='schedule') i.focus(); } }
-  if (t.dataset.f === 'mode'){ F.mode = t.value; F.errors = {}; $('#errBox').innerHTML = ''; $('#secContent').innerHTML = composeContent(); composeRefresh(); }
+  if (t.dataset.f === 'mode'){ F.mode = t.value; F.hdrOpt = undefined; F.errors = {}; $('#errBox').innerHTML = ''; $('#secContent').innerHTML = composeContent(); composeRefresh(); }
   if (t.dataset.f === 'priority'){ F.priority = Number(t.value); clearErr('priority', t); composeRefresh(); }
   if (t.dataset.vprov){ const xs = S.xas.filter(x => x.provinceId===t.dataset.vprov).map(x => x.id); F.areas = t.checked ? [...new Set([...F.areas, ...xs])] : F.areas.filter(a => !xs.includes(a)); clearErr('areas'); areaSoftRefresh(); }
   if (t.dataset.xa){ F.areas = t.checked ? [...new Set([...F.areas, t.dataset.xa])] : F.areas.filter(a => a !== t.dataset.xa); clearErr('areas'); areaSoftRefresh(); }
