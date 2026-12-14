@@ -636,11 +636,11 @@ function can(act, m){
   switch(act){
     case 'create': return hp('msg.compose');
     case 'edit': return hp('msg.compose') && ['draft','rejected'].includes(m.status);
-    case 'cancel': return hp('msg.compose') && own && ['draft','rejected','scheduled'].includes(m.status);
-    case 'recall': return hp('msg.submit') && own && m.status==='pending';
-    case 'pause': return hp('msg.compose') && own && m.status==='scheduled';
+    case 'cancel': return hp('msg.compose') && ['draft','pending','rejected','scheduled'].includes(m.status);
+    case 'recall': return hp('msg.submit') && m.status==='pending';
+    case 'pause': return hp('msg.submit') && m.status==='scheduled';
     case 'submit': return hp('msg.submit') && m.status==='draft';
-    case 'approve': return hp('msg.approve') && m.status==='pending' && m.createdBy !== me.id;
+    case 'approve': return hp('msg.approve') && m.status==='pending' && (m.verCreator || m.createdBy) !== me.id;
     case 'update': return hp('msg.change') && ['broadcasting','stopped'].includes(m.status) && !m.pendingAction;
     case 'stop': return hp('msg.change') && m.status==='broadcasting';
     case 'approveAction': return hp('msg.approve') && m.pendingAction && m.pendingAction.type==='update' && m.pendingAction.by !== me.id && ['broadcasting','stopped'].includes(m.status);
@@ -1503,11 +1503,16 @@ function viewApprovals(){
   </tbody></table>` : `<div class="empty">Không có yêu cầu nào.</div>`}</div>
   ${own.length?`<p class="small muted">${own.length} bản tin chờ duyệt do bạn soạn được ẩn khỏi danh sách duyệt của bạn.</p>`:''}`;
 }
-function otpModal(title, intro, onOk){
-  if (!otpStart(me, title.toLowerCase())) return;
-  const body = () => `${intro}<div class="alert info" style="margin-top:12px">Mã OTP đã gửi qua SMS tới ${esc(maskPhone(me.phone))}. Hiệu lực ${Math.round(S.settings.otpTtl/60)} phút.</div>
-    <div id="otpErr"></div><label class="f">Mã OTP <span class="req">*</span></label><input class="otp" id="otpIn" maxlength="6" inputmode="numeric" autocomplete="one-time-code">`;
-  modal(title, body(), `<button class="btn link" data-act="otpResend">Gửi lại mã</button><div class="sp"></div><button class="btn" data-act="closeModal">Huỷ</button><button class="btn ok" data-act="otpConfirm">Xác nhận</button>`);
+function otpModal(title, intro, onOk, needOtp = S.settings.otpBroadcast !== false){
+  if (needOtp){
+    if (!me || !me.phone){ toast('Tài khoản chưa có số điện thoại nhận OTP.', 'err'); return; }
+    if (!otpStart(me, title.toLowerCase())) return;
+    const body = `${intro}<div class="alert info" style="margin-top:12px">Mã OTP đã gửi qua SMS tới ${esc(maskPhone(me.phone))}. Hiệu lực ${Math.floor(S.settings.otpTtl/60)} phút.</div>
+      <div id="otpErr"></div><label class="f">Mã OTP <span class="req">*</span></label><input class="otp" id="otpIn" maxlength="6" inputmode="numeric" autocomplete="one-time-code">`;
+    modal(title, body, `<button class="btn link" data-act="otpResend">Gửi lại mã</button><div class="sp"></div><button class="btn" data-act="closeModal">Huỷ</button><button class="btn ok" data-act="otpConfirm">Xác nhận</button>`);
+  } else {
+    modal(title, intro, `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn ok" data-act="otpConfirmNoOtp">Xác nhận</button>`);
+  }
   window.__otpOk = onOk; window.__otpTitle = title;
 }
 
@@ -2076,10 +2081,12 @@ function retryAsk(m, one){
     <div class="alert info" style="margin:12px 0 0">Chỉ gửi lại cho các cell lỗi. Máy đã nhận bản tin cùng Message ID + Serial sẽ tự bỏ qua nên người dân không bị nhận trùng.</div>`,
     `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="retryOk" data-id="${m.id}" ${one?`data-c="${one}"`:''}>Phát lại</button>`);
 }
-function reasonModal(title, label, btn, cls, onOk, extra=''){
-  modal(title, `${extra}<label class="f">${label} <span class="req">*</span></label><textarea id="reasonIn" rows="3"></textarea><div id="reasonErr"></div>`,
-    `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn ${cls}" data-act="reasonOk">${btn}</button>`, !!extra);
+function reasonModal(title, label, btn, cls, onOk, extra='', cancelLbl='Huỷ'){
+  modal(title, `${extra}<label class="f">${label} <span class="req">*</span></label><textarea id="reasonIn" rows="3" maxlength="500"></textarea><div class="hint">Tối đa 500 ký tự.</div><div id="reasonErr"></div>`,
+    `<button class="btn" data-act="closeModal">${esc(cancelLbl)}</button><button class="btn ${cls}" data-act="reasonOk">${btn}</button>`, !!extra);
   window.__reasonOk = onOk;
+  window.__reasonLbl = label.toLowerCase();
+  window.__reasonCap = label;
 }
 const A = {
   closeModal(){ closeModal(); if (otpCtx && otpCtx.purpose !== 'dang nhap'){ otpCtx = null; smsHide(); } },
@@ -2124,22 +2131,73 @@ const A = {
     }
     saveCompose(true);
   },
-  cancelMsg(el){ const m = S.messages.find(x => x.id===el.dataset.id);
-    reasonModal(`Huỷ bản tin ${m.code}`, 'Lý do huỷ', 'Huỷ bản tin', 'dangerfill', r => { m.status='cancelled'; m.updatedAt=now(); m.history.push({at:now(), by:me.id, act:'Huỷ bản tin', note:r}); log('Bản tin','Huỷ bản tin', m.code); save(); toast('Đã huỷ bản tin.'); render(); }); },
-  recallMsg(el){ const m = S.messages.find(x => x.id===el.dataset.id); if (!can('recall', m)) return;
-    reasonModal(`Thu hồi bản tin ${m.code}`, 'Lý do thu hồi', 'Thu hồi', 'pri', r => { m.status='draft'; m.submittedAt=null; m.updatedAt=now(); m.history.push({at:now(), by:me.id, act:'Thu hồi bản tin về Nháp', note:r}); log('Bản tin','Thu hồi bản tin', m.code); save(); toast('Đã thu hồi, bản tin về Nháp. Sửa xong gửi duyệt lại.', 'ok'); render(); }, `<div class="alert info">Bản tin đang chờ duyệt không sửa được. Thu hồi để đưa về Nháp, sửa rồi gửi duyệt lại.</div>`); },
-  pauseMsg(el){ const m = S.messages.find(x => x.id===el.dataset.id); if (!can('pause', m)) return;
-    reasonModal(`Thu hồi bản tin ${m.code}`, 'Lý do thu hồi', 'Thu hồi để sửa', 'pri', r => { m.status='draft'; m.approvedBy=null; m.approverUnit=null; m.approvedAt=null; m.submittedAt=null; m.updatedAt=now(); m.history.push({at:now(), by:me.id, act:'Thu hồi bản tin Chờ phát về Nháp (bỏ phê duyệt)', note:r}); log('Bản tin','Thu hồi bản tin chờ phát', m.code, 'Quan trọng'); save(); toast('Đã thu hồi, bản tin về Nháp. Sửa xong phải gửi duyệt lại.', 'warn'); go(`#/messages/${m.id}/edit`); }, `<div class="alert warn">Bản tin sẽ không tự phát nữa. Sau khi sửa phải gửi duyệt và nhập OTP lại.</div>`); },
+  cancelMsg(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || !['draft','pending','rejected','scheduled'].includes(m.status)){ toast('Bản tin đã đổi trạng thái, không huỷ được.', 'err'); render(); return; }
+    const tip = m.status==='scheduled'
+      ? 'Bản tin đã duyệt lịch hẹn sẽ bị huỷ vĩnh viễn và không tự động phát. Sau khi huỷ không thể khôi phục.'
+      : 'Bản tin sẽ chuyển sang trạng thái Đã huỷ và không thể khôi phục.';
+    reasonModal(`Huỷ bản tin ${m.code}`, 'Lý do huỷ', 'Huỷ bản tin', 'dangerfill', r => {
+      if (!['draft','pending','rejected','scheduled'].includes(m.status)){ toast('Bản tin đã đổi trạng thái, không huỷ được.', 'err'); render(); return; }
+      const prev = ST[m.status]; const isSched = m.status==='scheduled';
+      m.status = 'cancelled'; m.cells = []; m.updatedAt = now();
+      m.history.push({at:now(), by:me.id, act:'Huỷ bản tin', note:`Huỷ từ ${prev}: ${r}`});
+      log('Quản lý bản tin', 'Huỷ bản tin', m.code, isSched ? 'Quan trọng' : 'Thông tin');
+      save(); toast(`Đã huỷ bản tin ${m.code}.`, 'ok'); render();
+    }, `<div class="alert warn">${tip}</div>`, 'Đóng');
+  },
+  recallMsg(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || m.status !== 'pending'){ toast('Bản tin đã đổi trạng thái, không thu hồi được.', 'err'); render(); return; }
+    reasonModal(`Thu hồi bản tin ${m.code}`, 'Lý do thu hồi', 'Thu hồi', 'pri', r => {
+      if (m.status !== 'pending'){ toast('Bản tin đã đổi trạng thái, không thu hồi được.', 'err'); render(); return; }
+      m.status = 'draft'; m.submittedAt = null; m.cells = []; m.updatedAt = now();
+      m.history.push({at:now(), by:me.id, act:'Thu hồi bản tin', note:`Thu hồi từ Chờ duyệt: ${r}`});
+      log('Quản lý bản tin', 'Thu hồi bản tin', m.code, 'Thông tin');
+      save(); toast(`Đã thu hồi bản tin ${m.code} về Nháp.`, 'ok'); render();
+    }, `<div class="alert info">Bản tin đang chờ duyệt sẽ chuyển về Nháp để sửa và gửi duyệt lại.</div>`);
+  },
+  pauseMsg(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || m.status !== 'scheduled'){ toast('Bản tin đã đổi trạng thái, không thu hồi được.', 'err'); render(); return; }
+    reasonModal(`Thu hồi bản tin ${m.code}`, 'Lý do thu hồi', 'Thu hồi', 'pri', r => {
+      if (m.status !== 'scheduled'){ toast('Bản tin đã đổi trạng thái, không thu hồi được.', 'err'); render(); return; }
+      m.status = 'draft'; m.cells = []; m.updatedAt = now();
+      m.history.push({at:now(), by:me.id, act:'Thu hồi bản tin', note:`Thu hồi từ Chờ phát: ${r}`});
+      log('Quản lý bản tin', 'Thu hồi bản tin', m.code, 'Quan trọng');
+      save(); toast(`Đã thu hồi bản tin ${m.code} về Nháp.`, 'ok'); render();
+    }, `<div class="alert warn">Bản tin đang chờ phát sẽ chuyển về Nháp và không tự động phát theo lịch hẹn. Sau khi sửa phải gửi duyệt và phê duyệt lại.</div>`);
+  },
   rebroadcastMsg(el){ const m = S.messages.find(x => x.id===el.dataset.id); if (!can('rebroadcast', m)) return;
     otpModal('Phát lại bản tin', `<div class="kv small"><div>Bản tin</div><div class="mono">${m.code}</div><div>Chiến dịch</div><div>${esc(m.campaign)}</div><div>Vùng phát</div><div>${esc(areaText(m.areas,5))} · ${nf(m.cells.length)} cell</div><div>Thời hạn</div><div>${dur(m.duration)}, tính lại từ lúc phát</div></div>
       <div class="alert warn" style="margin:12px 0 0">Bản tin được phát lại với Serial mới để máy đã nhận trước đó vẫn hiển thị lại.</div>`,
       () => { rebroadcast(m, me.id, ''); save(); toast(`Đã gửi lệnh phát lại ${m.code} tới ${nf(m.cells.length)} cell.`, 'ok'); render(); }); },
-  approve(el){ const m = S.messages.find(x => x.id===el.dataset.id); const s = areaStats(m.areas);
-    otpModal('Duyệt và phát bản tin', `<div class="kv small"><div>Bản tin</div><div class="mono">${m.code}</div><div>Chiến dịch</div><div>${esc(m.campaign)}</div><div>Mức ưu tiên</div><div>${m.priority} – ${esc(PRI(m.priority).vi)}</div><div>Vùng phát</div><div>${esc(areaText(m.areas,5))} · ${nf(s.cells)} cell</div><div>Thời hạn</div><div>${dur(m.duration)}</div></div>
-      ${m.schedAt?`<div class="kv small" style="margin-top:6px"><div>Thời điểm phát</div><div><b>Hẹn giờ ${fmtHM(m.schedAt)}</b></div></div>`:''}
-      <div class="alert warn" style="margin:12px 0 0">${m.schedAt && m.schedAt > now() ? `Sau khi xác nhận, bản tin chuyển sang Chờ phát và tự gửi lệnh phát lúc ${fmtHM(m.schedAt)}.` : m.schedAt ? 'Giờ hẹn đã qua, sau khi xác nhận lệnh phát được gửi ngay xuống mạng.' : 'Sau khi xác nhận, lệnh phát được gửi ngay xuống mạng.'}</div>`,
-      () => { if (m.schedAt && m.schedAt > now()){ m.status = 'scheduled'; m.approvedBy = me.id; m.approverUnit = me.unit; m.approvedAt = now(); m.updatedAt = now(); m.history.push({at:now(), by:me.id, act:'Duyệt (OTP hợp lệ)', note:`Chờ phát lúc ${fmtHM(m.schedAt)}`}); log('Phê duyệt','Duyệt bản tin hẹn giờ (OTP hợp lệ)', `${m.code} – ${fmtHM(m.schedAt)}`, 'Quan trọng'); save(); toast(`Đã duyệt. ${m.code} sẽ phát lúc ${fmtHM(m.schedAt)}.`, 'ok'); return render(); }
-        broadcast(m, me); m.updatedAt = now(); log('Phê duyệt','Duyệt bản tin (OTP hợp lệ)', m.code, 'Quan trọng'); save(); toast(`Đã duyệt. ${m.code} đang phát tới ${nf(m.cells.length)} cell.`, 'ok'); render(); }); },
+  approve(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || m.status !== 'pending'){ toast('Bản tin đã đổi trạng thái, không duyệt được.', 'err'); render(); return; }
+    if ((m.verCreator || m.createdBy) === me.id){ toast('Bạn không được duyệt bản tin do chính mình soạn.', 'err'); return; }
+    const expireAt = m.endAt || ((m.schedAt || m.createdAt) + (m.duration||120)*60e3);
+    if (expireAt <= now()){ toast('Bản tin đã quá thời điểm hết hạn, không thể duyệt phát.', 'err'); return; }
+    const cellCnt = (m.cells && m.cells.length) ? m.cells.length : areaStats(m.areas).cells;
+    otpModal(`Duyệt và phát bản tin ${m.code}`, `<div class="kv small"><div>Chiến dịch</div><div><b>${esc(m.campaign)}</b></div><div>Mức ưu tiên</div><div>${m.priority} – ${esc(PRI(m.priority).vi)}</div><div>Vùng phát</div><div>${esc(areaText(m.areas,5))} · ${nf(cellCnt)} cell</div><div>Thời điểm phát</div><div>${m.schedAt ? `<b>Hẹn giờ ${fmtHM(m.schedAt)}</b>` : 'Phát ngay sau khi duyệt'}</div><div>Thời điểm hết hạn</div><div>${fmtHM(expireAt)}</div></div>
+      <div class="alert warn" style="margin:12px 0 0">${m.schedAt && m.schedAt > now() ? `Sau khi xác nhận, bản tin chuyển sang Chờ phát và tự động gửi lệnh phát lúc ${fmtHM(m.schedAt)}.` : m.schedAt ? 'Giờ hẹn đã qua, sau khi xác nhận lệnh phát sẽ được gửi ngay xuống mạng.' : 'Sau khi xác nhận, lệnh phát sẽ được gửi ngay xuống mạng.'}</div>`,
+      () => {
+        if (m.status !== 'pending'){ toast('Bản tin đã đổi trạng thái, không duyệt được.', 'err'); render(); return; }
+        const exp = m.endAt || ((m.schedAt || m.createdAt) + (m.duration||120)*60e3);
+        if (exp <= now()){ toast('Bản tin đã quá thời điểm hết hạn, không thể duyệt phát.', 'err'); render(); return; }
+        if (m.schedAt && m.schedAt > now()){
+          m.status = 'scheduled'; m.approvedBy = me.id; m.approverUnit = me.unit; m.approvedAt = now(); m.updatedAt = now();
+          m.history.push({at:now(), by:me.id, act:'Duyệt bản tin hẹn giờ', note:`Chờ phát lúc ${fmtHM(m.schedAt)}`});
+          log('Quản lý bản tin', 'Duyệt bản tin hẹn giờ', `${m.code} – ${fmtHM(m.schedAt)}`, 'Quan trọng');
+          save(); toast(`Đã duyệt bản tin ${m.code}. Bản tin sẽ tự động phát lúc ${fmtHM(m.schedAt)}.`, 'ok'); return render();
+        }
+        const rep = Math.floor((exp - now()) / ((m.repetition||20)*1000));
+        if (rep < 1){ log('Quản lý bản tin', 'Duyệt và phát bản tin', `${m.code} · Thời gian phát còn lại nhỏ hơn 1 chu kỳ lặp`, 'Cảnh báo'); save(); toast('Thời gian phát còn lại không đủ để phát ít nhất 1 lần.', 'err'); return render(); }
+        broadcast(m, me); m.updatedAt = now();
+        log('Quản lý bản tin', 'Duyệt và phát bản tin', `${m.code} – ${nf(m.cells.length)} cell`, 'Quan trọng');
+        save(); toast(`Đã duyệt và gửi lệnh phát bản tin ${m.code} tới ${nf(m.cells.length)} cell.`, 'ok'); render();
+      });
+  },
   reject(el){ const m = S.messages.find(x => x.id===el.dataset.id);
     reasonModal(`Từ chối bản tin ${m.code}`, 'Lý do từ chối (gửi cho Người soạn thảo)', 'Từ chối', 'dangerfill', r => { m.status='rejected'; m.rejectReason=r; m.rejectedBy=me.id; m.rejectedAt=now(); m.updatedAt=now(); m.history.push({at:now(), by:me.id, act:'Từ chối', note:r}); log('Phê duyệt','Từ chối bản tin', m.code, 'Quan trọng'); save(); toast('Đã từ chối và trả về Người soạn thảo.'); render(); }); },
   updateMsg(el){ const m = S.messages.find(x => x.id===el.dataset.id);
@@ -2190,11 +2248,17 @@ const A = {
   repShowFail(){ window.__cellSt = 'fail'; window.__cellQ = ''; render(); const c = $('#cellCard'); if (c) c.scrollIntoView({behavior:'smooth'}); },
   repPick(el){ window.__cellQ = ''; window.__cellSt = ''; go('#/reports?id=' + el.dataset.id); window.scrollTo(0, 0); },
   exportOne(el){ exportOne(S.messages.find(x => x.id===el.dataset.id)); },
-  reasonOk(){ const v = $('#reasonIn').value.trim(); if (!v){ $('#reasonErr').innerHTML = '<div class="ferr">Nhập lý do.</div>'; return; } const f = window.__reasonOk; closeModal(); f(v); },
-  otpResend(){ otpStart(me, (window.__otpTitle||'').toLowerCase()); $('#otpErr').innerHTML = '<div class="alert info">Đã gửi lại mã OTP mới.</div>'; },
+  reasonOk(){
+    const v = $('#reasonIn').value.trim();
+    if (!v){ $('#reasonErr').innerHTML = `<div class="ferr">Vui lòng nhập ${esc(window.__reasonLbl || 'lý do')}.</div>`; return; }
+    if (v.length > 500){ $('#reasonErr').innerHTML = `<div class="ferr">${esc(window.__reasonCap || 'Lý do')} không quá 500 ký tự.</div>`; return; }
+    const f = window.__reasonOk; closeModal(); f(v);
+  },
+  otpResend(){ if (!otpStart(me, (window.__otpTitle||'').toLowerCase())) return; $('#otpErr').innerHTML = '<div class="alert info">Đã gửi lại mã OTP.</div>'; },
+  otpConfirmNoOtp(){ const f = window.__otpOk; closeModal(); f(); },
   otpConfirm(){ const r = otpCheck($('#otpIn').value);
     if (r.ok){ const f = window.__otpOk; closeModal(); f(); return; }
-    if (r.locked){ log('Phê duyệt','Nhập sai OTP quá số lần cho phép', window.__otpTitle||'', 'Cảnh báo'); save(); closeModal(); toast(r.msg, 'err'); return; }
+    if (r.locked){ log('Quản lý bản tin','Nhập sai OTP quá số lần', window.__otpTitle||'', 'Cảnh báo'); save(); closeModal(); toast('Nhập sai OTP quá số lần cho phép. Thao tác duyệt bị huỷ.', 'err'); return; }
     $('#otpErr').innerHTML = `<div class="alert err">${esc(r.msg)}</div>`; $('#otpIn').select(); },
   tplEdit(el){ tplForm(el.dataset.id ? S.templates.find(t => t.id===el.dataset.id) : null); },
   tplSave(el){ tplSave(el.dataset.id); },
@@ -2405,7 +2469,7 @@ setInterval(() => { if (me && now() - lastAct > S.settings.sessionTimeout*60e3){
 /* ===== Bố cục theo chuẩn (13/11): sắp xếp cụm nút, ⓘ chú thích dấu *, khoá nút khi đang gửi ===== */
 (function(){
   const PRIMARY = b => b.matches('.pri,.ok,.dangerfill') || (b.matches('.danger') && !b.matches('.sm'));
-  const CANCEL = b => b.dataset.act==='closeModal' || /^(Huỷ|Quay lại)$/.test(b.textContent.trim());
+  const CANCEL = b => b.dataset.act==='closeModal' || /^(Huỷ|Đóng|Quay lại)$/.test(b.textContent.trim());
   function arrange(box){
     if (box.dataset.arr) return; box.dataset.arr = 1;
     box.querySelectorAll(':scope > .sp').forEach(x => x.remove());
