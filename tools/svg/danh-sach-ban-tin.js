@@ -94,9 +94,10 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
 
   const groups = [...new Set(list.map(x => x.group))];
   const html = `<!doctype html><html lang="vi"><meta charset="utf-8"><title>SVG – Danh sách bản tin (SRS 4.2.1)</title><link rel="stylesheet" href="../../../fonts/public-sans.css">
-<style>body{font-family:'Public Sans',system-ui,sans-serif;margin:24px;color:#1b1f24}h1{font-size:22px}h2{font-size:17px;margin-top:28px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}.c{border:1px solid #d6dae1;border-radius:6px;padding:10px;background:#fff}.c img{width:100%;border:1px solid #eef0f3}.c p{margin:6px 0 0;font-size:14px}a{color:#4767a4}</style>
-<h1>Danh sách bản tin – màn hình và biến thể (SRS 4.2.1)</h1><p><a href="../index.html">← Mục lục SVG</a></p>
-${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g).map(x => `<div class="c"><a href="${x.file}.svg" target="_blank"><img src="${x.file}.svg" loading="lazy"></a><p><b>${x.file}</b> – ${x.title}</p></div>`).join('')}</div>`).join('')}</html>`;
+<style>body{font-family:'Public Sans',system-ui,sans-serif;margin:24px;color:#1b1f24}h1{font-size:22px;margin:0 0 10px}h2{font-size:17px;margin-top:28px}.top-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}.c{border:1px solid #d5d9df;border-radius:3px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:8px}.c img{width:100%;border:1px solid #e8eaee}.c p{margin:0;font-size:14px;flex:1}.c .acts{display:flex;gap:8px;align-items:center}.dl{display:inline-block;background:#4767a4;color:#fff;padding:6px 12px;border-radius:2px;text-decoration:none;font-weight:600;font-size:14px}.dl:hover{background:#3a5791}.dl.sec{background:#fff;color:#333;border:1px solid #d5d9df}.dl.sec:hover{background:#f5f6f8}a{color:#4767a4}</style>
+<h1>Danh sách bản tin – màn hình và biến thể (SRS 4.2.1)</h1>
+<div class="top-bar"><a href="../index.html">← Mục lục SVG</a><a class="dl" href="svg-danh-sach-ban-tin.zip" download>⬇ Tải tất cả (.zip)</a></div>
+${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g).map(x => `<div class="c"><a href="${x.file}.svg" target="_blank"><img src="${x.file}.svg" loading="lazy"></a><p><b>${x.file}</b> – ${x.title}</p><div class="acts"><a class="dl" href="${x.file}.svg" download>⬇ Tải xuống (.svg)</a><a class="dl sec" href="${x.file}.svg" target="_blank">Xem ảnh</a></div></div>`).join('')}</div>`).join('')}</html>`;
   fs.writeFileSync(path.join(OUT, 'index.html'), html);
   console.log('Exported', list.length, 'SVGs cleanly with 0 page errors.');
 })();
