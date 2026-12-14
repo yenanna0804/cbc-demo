@@ -2198,8 +2198,18 @@ const A = {
         save(); toast(`Đã duyệt và gửi lệnh phát bản tin ${m.code} tới ${nf(m.cells.length)} cell.`, 'ok'); render();
       });
   },
-  reject(el){ const m = S.messages.find(x => x.id===el.dataset.id);
-    reasonModal(`Từ chối bản tin ${m.code}`, 'Lý do từ chối (gửi cho Người soạn thảo)', 'Từ chối', 'dangerfill', r => { m.status='rejected'; m.rejectReason=r; m.rejectedBy=me.id; m.rejectedAt=now(); m.updatedAt=now(); m.history.push({at:now(), by:me.id, act:'Từ chối', note:r}); log('Phê duyệt','Từ chối bản tin', m.code, 'Quan trọng'); save(); toast('Đã từ chối và trả về Người soạn thảo.'); render(); }); },
+  reject(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || m.status !== 'pending'){ toast('Bản tin đã đổi trạng thái, không từ chối được.', 'err'); render(); return; }
+    if ((m.verCreator || m.createdBy) === me.id){ toast('Bạn không được duyệt hoặc từ chối bản tin do chính mình soạn.', 'err'); return; }
+    reasonModal(`Từ chối bản tin ${m.code}`, 'Lý do từ chối', 'Từ chối', 'dangerfill', r => {
+      if (m.status !== 'pending'){ toast('Bản tin đã đổi trạng thái, không từ chối được.', 'err'); render(); return; }
+      m.status = 'rejected'; m.rejectReason = r; m.rejectedBy = me.id; m.rejectedAt = now(); m.cells = []; m.updatedAt = now();
+      m.history.push({at:now(), by:me.id, act:'Từ chối bản tin', note:r});
+      log('Quản lý bản tin', 'Từ chối bản tin', m.code, 'Quan trọng');
+      save(); toast(`Đã từ chối bản tin ${m.code}.`, 'ok'); render();
+    });
+  },
   updateMsg(el){ const m = S.messages.find(x => x.id===el.dataset.id);
     modal(`Cập nhật bản tin ${m.code}`, `<div class="alert info">Bản tin mới thay thế bản tin đang phát trên các cell, Serial Number tăng để máy hiển thị lại. ${S.settings.approveUpdateStop?'Yêu cầu cần Người phê duyệt duyệt + OTP.':''}</div>
       <div class="diff"><div><label class="f">Nội dung hiện tại</label><pre>${esc(m.body)}</pre></div><div><label class="f">Nội dung mới <span class="req">*</span></label><textarea id="updBody" rows="7">${esc(m.body)}</textarea><div id="updCnt" class="hint"></div></div></div>
