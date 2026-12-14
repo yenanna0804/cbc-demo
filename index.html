@@ -230,6 +230,9 @@ label.f,.kv>div:nth-child(odd),.kv2 .k,.tile .l,.t th,.legend{font-weight:700;co
 .kpi .l{font-weight:700;color:var(--text);font-size:16px}
 input[type=text],input[type=password],input[type=number],input[type=date],input[type=email],input[type=tel],select,textarea{
   border:1px solid var(--input);border-radius:2px;padding:8px 10px;font-size:16px;background:#fff}
+.cbx-btn{border:1px solid var(--input);border-radius:2px;height:40px;padding:7px 32px 7px 10px;font-size:16px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbx-btn:focus{outline:0;border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
+.cbx-pan{border-radius:2px;min-width:240px}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
 .btn{border-radius:2px;padding:8px 16px;font-size:16px;border-color:var(--line)}
 .btn.sm{padding:4px 10px;font-size:14px}
@@ -1044,8 +1047,8 @@ function mfByLabel(){ const u = msgFilter.by ? U(msgFilter.by) : null; return u 
 function mfByItems(){
   const k = msgFilter.byq ? noAccent(msgFilter.byq.toLowerCase().trim()) : '';
   const list = mfCreators().filter(u => !k || noAccent(u.name.toLowerCase()).includes(k));
-  const clr = msgFilter.by ? `<div class="cbx-opt faint" data-act="mfByPick" data-id="">Bỏ chọn người soạn</div>` : '';
-  return clr + (list.length ? list.map(u => `<div class="cbx-opt ${msgFilter.by===u.id?'sel':''}" data-act="mfByPick" data-id="${u.id}">${esc(u.name)}</div>`).join('') : '<div class="cbx-empty">Không có người soạn phù hợp.</div>');
+  const clr = msgFilter.by ? `<div class="cbx-it faint" data-act="mfByPick" data-id="">Bỏ chọn người soạn</div>` : '';
+  return clr + (list.length ? list.map(u => `<div class="cbx-it ${msgFilter.by===u.id?'sel':''}" data-act="mfByPick" data-id="${u.id}">${esc(u.name)}</div>`).join('') : '<div class="cbx-empty">Không có người soạn phù hợp.</div>');
 }
 function mfByRender(){ const l = $('#mfByList'); if (l) l.innerHTML = mfByItems(); const b = $('#mfByBtn'); if (b) b.innerHTML = mfByLabel(); }
 function viewMessages(){
@@ -1069,24 +1072,24 @@ function viewMessages(){
   if (f.page < 1) f.page = 1;
   const pageList = list.slice((f.page-1)*MSG_PG_SIZE, f.page*MSG_PG_SIZE);
   const tNow = now();
-  return `<div class="ph"><h1>Bản tin cảnh báo</h1><span class="sub">${total} bản tin</span><div class="sp"></div>${can('create')?'<a class="btn pri" href="#/messages/new">+ Tạo bản tin</a>':''}</div>
+  return `<div class="ph"><h1>Bản tin cảnh báo</h1><span class="sub">${total} bản tin</span></div>
   ${f.errs.length ? `<div class="alert err" id="mfErr">${f.errs.map(e => `<div>${esc(e)}</div>`).join('')}</div>` : ''}
-  <div class="card"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="msgFilter">
-    <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Mã, tên chiến dịch, số văn bản, tiêu đề, nội dung, vùng phát"></div>
-    <div style="min-width:210px"><label class="f">Trạng thái</label><div class="cbx" id="mfStCbx"><button type="button" class="cbx-btn" id="mfStBtn" data-act="mfStToggle" aria-haspopup="listbox" aria-expanded="false">${mfStLabel()}</button><div class="cbx-pan" id="mfStPan" hidden><div class="cbx-list" id="mfStList" role="listbox" aria-multiselectable="true">${mfStItems()}</div></div></div></div>
-    <div style="min-width:200px"><label class="f">Vùng phát</label><div class="cbx" id="mfVpCbx"><button type="button" class="cbx-btn" id="mfVpBtn" data-act="mfVpToggle" aria-haspopup="listbox" aria-expanded="false">${mfVpLabel()}</button><div class="cbx-pan" id="mfVpPan" hidden><input type="text" id="mfVpQ" autocomplete="off" placeholder="Tìm tỉnh/thành phố, xã/phường…" value="${esc(f.avq||'')}"><div class="cbx-list" id="mfVpList" role="listbox" aria-multiselectable="true">${mfVpItems()}</div></div></div></div>
-    <div style="min-width:180px"><label class="f">Mức ưu tiên</label><select name="mi"><option value="">— Chọn mức ưu tiên —</option>${S.priorities.map(p=>`<option value="${p.mi}" ${f.mi==p.mi?'selected':''}>${p.mi} – ${esc(p.vi)}</option>`).join('')}</select></div>
-    <div style="min-width:170px"><label class="f">Người soạn</label><div class="cbx" id="mfByCbx"><button type="button" class="cbx-btn" id="mfByBtn" data-act="mfByToggle" aria-haspopup="listbox" aria-expanded="false">${mfByLabel()}</button><div class="cbx-pan" id="mfByPan" hidden><input type="text" id="mfByQ" autocomplete="off" placeholder="Tìm người soạn…" value="${esc(f.byq||'')}"><div class="cbx-list" id="mfByList" role="listbox">${mfByItems()}</div></div></div></div>
-    <div style="min-width:120px;flex:0 0 120px"><label class="f">Từ ngày</label>${dateIn('from', f.from)}</div><div style="min-width:120px;flex:0 0 120px"><label class="f">Đến ngày</label>${dateIn('to', f.to)}</div>
-    <div style="min-width:auto;flex:0 0 auto"><button class="btn pri">Lọc</button> <button class="btn" type="button" data-act="clearFilter">Xoá lọc</button></div>
+  <div class="card"><div class="bd" style="border-bottom:1px solid var(--line2)"><form novalidate class="filters" style="margin-bottom:0" data-form="msgFilter">
+    <div style="flex:1 1 260px;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Mã, chiến dịch, số VB, nội dung…" style="width:100%"></div>
+    <div style="flex:1 1 200px;min-width:190px"><label class="f">Trạng thái</label><div class="cbx" id="mfStCbx"><button type="button" class="cbx-btn" id="mfStBtn" data-act="mfStToggle" aria-haspopup="listbox" aria-expanded="false">${mfStLabel()}</button><div class="cbx-pan" id="mfStPan" hidden><div class="cbx-list" id="mfStList" role="listbox" aria-multiselectable="true">${mfStItems()}</div></div></div></div>
+    <div style="flex:1 1 200px;min-width:190px"><label class="f">Vùng phát</label><div class="cbx" id="mfVpCbx"><button type="button" class="cbx-btn" id="mfVpBtn" data-act="mfVpToggle" aria-haspopup="listbox" aria-expanded="false">${mfVpLabel()}</button><div class="cbx-pan" id="mfVpPan" hidden><input type="text" id="mfVpQ" autocomplete="off" placeholder="Tìm tỉnh/xã…" value="${esc(f.avq||'')}"><div class="cbx-list" id="mfVpList" role="listbox" aria-multiselectable="true">${mfVpItems()}</div></div></div></div>
+    <div style="flex:1 1 200px;min-width:190px"><label class="f">Mức ưu tiên</label><select name="mi" style="width:100%"><option value="">— Chọn mức ưu tiên —</option>${S.priorities.map(p=>`<option value="${p.mi}" ${f.mi==p.mi?'selected':''}>${p.mi} – ${esc(p.vi)}</option>`).join('')}</select></div>
+    <div style="flex:1 1 190px;min-width:180px"><label class="f">Người soạn</label><div class="cbx" id="mfByCbx"><button type="button" class="cbx-btn" id="mfByBtn" data-act="mfByToggle" aria-haspopup="listbox" aria-expanded="false">${mfByLabel()}</button><div class="cbx-pan" id="mfByPan" hidden><input type="text" id="mfByQ" autocomplete="off" placeholder="Tìm người soạn…" value="${esc(f.byq||'')}"><div class="cbx-list" id="mfByList" role="listbox">${mfByItems()}</div></div></div></div>
+    <div style="flex:0 0 135px;min-width:135px"><label class="f">Từ ngày</label>${dateIn('from', f.from)}</div><div style="flex:0 0 135px;min-width:135px"><label class="f">Đến ngày</label>${dateIn('to', f.to)}</div>
+    <div style="flex:0 0 auto;min-width:auto;display:flex;gap:8px"><button class="btn pri">Lọc</button><button class="btn" type="button" data-act="clearFilter">Xoá lọc</button></div>
   </form></div>
-  ${pageList.length ? `<div style="overflow:auto"><table class="t"><thead><tr><th>Mã bản tin</th><th>Tên chiến dịch</th><th>Tiêu đề</th><th>Mức ưu tiên</th><th>Vùng phát</th><th>Trạng thái</th><th>Người soạn</th><th>Thời điểm tạo</th><th>Thao tác</th></tr></thead><tbody>
+  ${pageList.length ? `<div style="overflow:auto"><table class="t"><thead><tr><th style="white-space:nowrap">Mã bản tin</th><th>Tên chiến dịch</th><th>Tiêu đề</th><th>Mức ưu tiên</th><th>Vùng phát</th><th style="white-space:nowrap">Trạng thái</th><th style="white-space:nowrap">Người soạn</th><th style="white-space:nowrap">Thời điểm tạo</th><th style="white-space:nowrap;text-align:right">Thao tác</th></tr></thead><tbody>
   ${pageList.map(m => `<tr class="click" data-act="open" data-id="${m.id}"><td class="mono small">${m.code}</td><td><b>${esc(m.campaign)}</b><div class="small muted">${esc(m.docNo||'')}</div></td><td class="small">${esc(m.header||'')}</td>
-    <td class="small">${m.priority}<div class="muted">${esc(PRI(m.priority).vi)}</div></td><td class="small">${m.areas.length ? esc(areaText(m.areas,2)) : '–'}</td><td>${badge(m.status)}${m.status==='scheduled'&&m.schedAt&&m.schedAt>tNow?`<div class="small" style="color:var(--info,#2a5ca8)">Hẹn phát: ${fmtHM(m.schedAt)}</div>`:''}${['broadcasting','stopped'].includes(m.status)&&m.pendingAction&&m.pendingAction.type==='update'?`<div class="small" style="color:var(--warn)">Cập nhật chờ duyệt</div>`:''}</td>
-    <td class="small">${esc(U(m.createdBy).name)}</td><td class="small muted">${fmtHM(m.createdAt)}</td>
-    <td class="row" style="flex-wrap:nowrap">${can('edit',m)?`<a class="btn sm" href="#/messages/${m.id}/edit" data-stop>Sửa</a>`:''}${can('approve',m)?`<a class="btn sm pri" href="#/messages/${m.id}" data-stop>Duyệt</a>`:''}</td></tr>`).join('')}
+    <td class="small">${m.priority}<div class="muted">${esc(PRI(m.priority).vi)}</div></td><td class="small">${m.areas.length ? esc(areaText(m.areas,2)) : '–'}</td><td style="white-space:nowrap">${badge(m.status)}${m.status==='scheduled'&&m.schedAt&&m.schedAt>tNow?`<div class="small" style="color:var(--info,#2a5ca8)">Hẹn phát: ${fmtHM(m.schedAt)}</div>`:''}${['broadcasting','stopped'].includes(m.status)&&m.pendingAction&&m.pendingAction.type==='update'?`<div class="small" style="color:var(--warn)">Cập nhật chờ duyệt</div>`:''}</td>
+    <td class="small">${esc(U(m.createdBy).name)}</td><td class="small muted" style="white-space:nowrap">${fmtHM(m.createdAt)}</td>
+    <td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end">${can('edit',m)?`<a class="btn sm" href="#/messages/${m.id}/edit" data-stop>Sửa</a>`:''}${can('approve',m)?`<a class="btn sm pri" href="#/messages/${m.id}" data-stop>Duyệt</a>`:''}</div></td></tr>`).join('')}
   </tbody></table></div>
-  <div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line-s,#e8eaee);padding:10px 14px">
+  <div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px">
     <span class="small muted">Trang ${f.page}/${pages} · Hiển thị ${pageList.length}/${total} bản tin (${MSG_PG_SIZE} bản tin/trang)</span>
     <div class="row" style="gap:6px">
       <button type="button" class="btn sm" data-act="mfPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button>
