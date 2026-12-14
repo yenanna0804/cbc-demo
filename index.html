@@ -695,23 +695,30 @@ function broadcast(m, approver){
   m.history.push({at:m.sentAt, by:'SYS', act:'Gửi lệnh phát (Write-Replace Warning Request) tới MME', note:`${m.cells.length} cell · Serial ${m.serial} · ${sched ? `theo giờ hẹn ${fmtHM(m.schedAt)}` : `sau ${((m.sentAt-m.approvedAt)/1000).toFixed(1)} giây kể từ khi duyệt`}`});
   log('Phát tin','Gửi lệnh phát tới MME', `${m.code} – ${m.cells.length} cell`, 'Quan trọng', 'SYS');
 }
-function applyUpdate(m, a, approver){
-  m.versions.push({at:now(), updateNo:m.updateNo, body:m.body, header:m.header});
-  m.updateNo++; m.body = a.body; m.serial = serial(m); m.updatedAt = now();
-  const r = sendRound(m, 'update', m.cells, approver ? approver.id : a.by, a.reason);
-  m.history.push({at:now(), by:approver ? approver.id : a.by, act: approver ? 'Duyệt cập nhật (OTP hợp lệ)' : 'Cập nhật bản tin'});
-  m.history.push({at:r.at, by:'SYS', act:'Gửi bản tin cập nhật tới MME', note:`Serial ${m.serial} (lần cập nhật ${m.updateNo}) · lý do: ${a.reason}`});
-  log('Phát tin','Gửi bản tin cập nhật', `${m.code} – Serial ${m.serial}`, 'Quan trọng', 'SYS');
+function serialUpdateCount(m){
+  const fromRounds = (m.rounds||[]).filter(r => r.type==='update' || r.type==='rebroadcast').length;
+  return Math.max(fromRounds, m.updateNo || 0);
 }
-/* Phát lại sau khi dừng: tăng số cập nhật (Serial mới) để máy đã nhận vẫn hiển thị lại; thời hạn tính lại từ lúc gửi lệnh */
+function applyUpdate(m, a, approver){
+  const wasStopped = m.status === 'stopped';
+  const oldSerial = m.serial;
+  m.versions = m.versions || [];
+  m.versions.push({at:m.approvedAt || m.updatedAt || now(), updateNo:m.updateNo, body:m.body, header:m.header});
+  m.updateNo++; if (a.header) m.header = a.header; m.body = a.body; m.serial = serial(m); m.updatedAt = now();
+  if (wasStopped){ m.status = 'broadcasting'; m.endedAt = null; m.stopReason = null; }
+  const r = sendRound(m, 'update', m.cells, approver ? approver.id : a.by, '');
+  m.history.push({at:now(), by:approver ? approver.id : a.by, act:'Duyệt cập nhật nội dung', note:`Phiên bản ${a.verNo || (m.versions.length+1)} – Serial ${m.serial}`});
+  m.history.push({at:r.at, by:'SYS', act:'Gửi lệnh cập nhật nội dung tới MME', note:`Serial ${m.serial}${wasStopped ? ' (chuyển Đang phát)' : ` · kèm lệnh dừng Serial cũ ${oldSerial}`}`});
+  log('Quản lý bản tin','Duyệt cập nhật nội dung', `${m.code} – Serial ${m.serial}`, 'Quan trọng');
+}
+/* Phát lại sau khi dừng (SRS 4.2.15): tăng Serial mới, giữ nguyên thời điểm hết hạn và không tạo phiên bản nội dung mới */
 function rebroadcast(m, by, reason){
-  m.versions.push({at:now(), updateNo:m.updateNo, body:m.body, header:m.header});
-  m.updateNo++; m.serial = serial(m); m.status = 'broadcasting'; m.endedAt = null; m.stopReason = null; m.pendingAction = null;
-  const r = sendRound(m, 'rebroadcast', m.cells, by, reason);
-  m.startAt = r.at; m.endAt = r.at + m.duration*60e3; m.updatedAt = now();
-  m.history.push({at:now(), by, act:'Phát lại bản tin (OTP hợp lệ)', note:reason});
-  m.history.push({at:r.at, by:'SYS', act:'Gửi lệnh phát lại (Write-Replace Warning Request) tới MME', note:`${m.cells.length} cell · Serial ${m.serial}`});
-  log('Phát tin','Phát lại bản tin sau khi dừng', `${m.code} – Serial ${m.serial}`, 'Quan trọng');
+  m.updateNo++; m.serial = serial(m); m.status = 'broadcasting'; m.endedAt = null; m.stopReason = null;
+  const r = sendRound(m, 'rebroadcast', m.cells, by, reason || '');
+  m.updatedAt = now();
+  m.history.push({at:now(), by, act:'Phát lại bản tin sau khi dừng', note:`Serial ${m.serial}`});
+  m.history.push({at:r.at, by:'SYS', act:'Gửi lệnh phát lại tới MME', note:`${m.cells.length} cell · Serial ${m.serial}`});
+  log('Quản lý bản tin','Phát lại bản tin sau khi dừng', `${m.code} – Serial ${m.serial}`, 'Quan trọng');
 }
 function closePending(m){
   m.cells.forEach(c => { if (m.results[c]==='pending') m.results[c]='fail'; });
@@ -724,9 +731,9 @@ function endBroadcast(m, type, by, note){
 function applyStop(m, a, approver){
   m.status = 'stopped'; m.endedAt = now(); m.stopReason = a.reason;
   endBroadcast(m, 'kill', approver ? approver.id : a.by, a.reason);
-  m.history.push({at:now(), by:approver ? approver.id : a.by, act: approver ? 'Duyệt dừng phát (OTP hợp lệ)' : 'Dừng phát'});
-  m.history.push({at:now(), by:'SYS', act:'Gửi lệnh dừng (Kill Request) tới MME', note:`Lý do: ${a.reason}`});
-  log('Phát tin','Gửi lệnh dừng phát', m.code, 'Quan trọng', 'SYS');
+  m.history.push({at:now(), by:approver ? approver.id : a.by, act:'Dừng phát bản tin', note:`Lý do: ${a.reason}`});
+  m.history.push({at:now(), by:'SYS', act:'Gửi lệnh dừng phát tới MME', note:`Lý do: ${a.reason}`});
+  log('Quản lý bản tin','Dừng phát bản tin', m.code, 'Quan trọng');
 }
 function tick(){
   if (!S) return;
@@ -846,7 +853,7 @@ function navList(){ const v = NAV.filter(i => i.g || navOk(i)); return v.filter(
 const navOn = (i, r) => r.name===i.n ? (!i.tab || i.tab===r.tab) : (i.also||[]).includes(r.name);
 function crumb(r){ let g = ''; for (const i of NAV){ if (i.g) g = i.g; else if (navOn(i, r)) return g ? `<div class="small muted" style="margin-bottom:6px">${esc(g)} › ${esc(i.t)}</div>` : ''; } return ''; }
 
-const pendingCount = () => S.messages.filter(m => (m.status==='pending' && m.createdBy!==me.id) || (m.pendingAction && m.status==='broadcasting' && m.pendingAction.by!==me.id)).length;
+const pendingCount = () => S.messages.filter(m => (m.status==='pending' && m.createdBy!==me.id) || (m.pendingAction && ['broadcasting','stopped'].includes(m.status) && m.pendingAction.by!==me.id)).length;
 function renderNavCounts(){ const el = document.querySelector('[data-cnt]'); if (el){ const c = pendingCount(); el.textContent = c; el.style.display = c ? '' : 'none'; } }
 
 function shell(inner){
@@ -1381,10 +1388,14 @@ function viewMsg(r){
   // Lịch sử phiên bản (Khung 5: chỉ hiện khi > 1 phiên bản)
   const verRows = [];
   if (m.versions && m.versions.length){
-    m.versions.forEach((v, i) => verRows.push({no: i+1, header: m.header, body: v.body, st: 'Đã duyệt', by: m.createdBy, at: v.at, appBy: m.approvedBy, appAt: v.at, reason: ''}));
+    m.versions.forEach((v, i) => verRows.push({no: i+1, header: v.header || m.header, body: v.body, st: 'Đã duyệt', by: m.createdBy, at: v.at, appBy: m.approvedBy, appAt: v.at, reason: ''}));
     verRows.push({no: m.versions.length+1, header: m.header, body: m.body, st: m.status==='rejected'?'Bị từ chối':(m.approvedBy?'Đã duyệt':ST[m.status]), by: m.createdBy, at: m.updatedAt||m.createdAt, appBy: m.approvedBy||m.rejectedBy, appAt: m.approvedAt||m.rejectedAt, reason: m.rejectReason||''});
+  } else if (pa || m.draftUpdate || (m.rejectedVersions && m.rejectedVersions.length)){
+    verRows.push({no: 1, header: m.header, body: m.body, st: m.approvedBy?'Đã duyệt':ST[m.status], by: m.createdBy, at: m.createdAt, appBy: m.approvedBy, appAt: m.approvedAt, reason: ''});
   }
-  if (pa) verRows.push({no: verRows.length ? verRows.length+1 : 2, header: m.header, body: pa.body, st: 'Chờ duyệt', by: pa.by, at: pa.at, appBy: null, appAt: null, reason: ''});
+  (m.rejectedVersions||[]).forEach(rv => verRows.push({no: rv.verNo || (verRows.length+1), header: rv.header || m.header, body: rv.body, st: 'Bị từ chối', by: rv.by, at: rv.at, appBy: rv.rejBy, appAt: rv.rejAt, reason: rv.reason||''}));
+  if (m.draftUpdate) verRows.push({no: m.draftUpdate.verNo || (verRows.length+1), header: m.draftUpdate.header || m.header, body: m.draftUpdate.body, st: 'Nháp', by: m.draftUpdate.by, at: m.draftUpdate.at, appBy: null, appAt: null, reason: ''});
+  if (pa) verRows.push({no: pa.verNo || (verRows.length+1), header: pa.header || m.header, body: pa.body, st: 'Chờ duyệt', by: pa.by, at: pa.at, appBy: null, appAt: null, reason: ''});
   // Nhật ký xử lý (Khung 6, phân trang 20/trang)
   const histAll = (m.history||[]).slice().reverse();
   const logPages = Math.max(1, Math.ceil(histAll.length / MSG_PG_SIZE));
@@ -1395,10 +1406,10 @@ function viewMsg(r){
   ${m.status==='pending' && hp('msg.approve') && m.createdBy===me.id ? `<div class="alert warn">Bạn không được duyệt bản tin do chính mình soạn.</div>`:''}
   ${m.status==='scheduled' && m.schedAt && m.schedAt > t ? `<div class="alert info">Bản tin đã duyệt, dự kiến phát lúc <b>${fmtHM(m.schedAt)}</b>.</div>`:''}
   ${m.status==='rejected' ? `<div class="alert err">Bản tin bị từ chối bởi <b>${esc(U(m.rejectedBy).name)}</b> lúc ${fmtHM(m.rejectedAt)}. Lý do: ${esc(m.rejectReason)}</div>`:''}
-  ${pa ? `<div class="card mb" style="border-color:#f0d9a8"><div class="hd" style="background:var(--warn-l)"><h2>Yêu cầu cập nhật nội dung đang chờ duyệt</h2><span class="small muted">Phiên bản ${verRows.length} · ${esc(U(pa.by).name)} · ${fmtHM(pa.at)}</span><div class="sp"></div>
+  ${pa ? `<div class="card mb" style="border-color:#f0d9a8"><div class="hd" style="background:var(--warn-l)"><h2>Yêu cầu cập nhật nội dung đang chờ duyệt</h2><span class="small muted">Phiên bản ${pa.verNo || verRows.length} · ${esc(U(pa.by).name)} · ${fmtHM(pa.at)}</span><div class="sp"></div>
       ${can('cancelAction',m)?`<button class="btn sm" data-act="cancelAction" data-id="${m.id}">Thu hồi cập nhật</button>`:''}
       ${can('approveAction',m)?`<button class="btn sm danger" data-act="rejectAction" data-id="${m.id}">Từ chối cập nhật</button><button class="btn sm ok" data-act="approveAction" data-id="${m.id}">Duyệt cập nhật</button>`:''}</div>
-      <div class="bd"><div class="kv"><div>Tiêu đề mới</div><div><b>${esc(m.header)}</b></div><div>Nội dung mới</div><div style="white-space:pre-wrap">${esc(pa.body)}</div></div></div></div>`:''}
+      <div class="bd"><div class="kv"><div>Tiêu đề mới</div><div><b>${esc(pa.header || m.header)}</b></div><div>Nội dung mới</div><div style="white-space:pre-wrap">${esc(pa.body)}</div></div></div></div>`:''}
   <div class="compose"><div>
     <div class="card mb"><div class="hd"><h2>Thông tin chiến dịch và tham số phát</h2></div><div class="bd kv">
       <div>Tên chiến dịch</div><div><b>${esc(m.campaign)}</b></div>
@@ -1491,15 +1502,15 @@ const hm = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.ge
 function viewApprovals(){
   const news = S.messages.filter(m => m.status==='pending').sort((a,b) => b.submittedAt-a.submittedAt);
   const own = news.filter(m => m.createdBy===me.id), mine = news.filter(m => m.createdBy!==me.id);
-  const acts = S.messages.filter(m => m.status==='broadcasting' && m.pendingAction);
-  return `<div class="ph"><h1>Chờ phê duyệt</h1><span class="sub">Duyệt cần xác thực OTP. Không duyệt được bản tin do chính mình soạn.</span></div>
+  const acts = S.messages.filter(m => ['broadcasting','stopped'].includes(m.status) && m.pendingAction && m.pendingAction.type==='update');
+  return `<div class="ph"><h1>Chờ phê duyệt</h1><span class="sub">Duyệt cần xác thực OTP (khi bật). Không duyệt được bản tin hoặc cập nhật do chính mình tạo.</span></div>
   <div class="card mb"><div class="hd"><h2>Bản tin mới chờ duyệt</h2><span class="badge b-pending">${mine.length}</span></div>
   ${mine.length ? `<table class="t"><thead><tr><th>Mã</th><th>Chiến dịch</th><th>Tiêu đề</th><th>Mức ưu tiên</th><th>Vùng phát</th><th>Người soạn</th><th>Gửi lúc</th><th></th></tr></thead><tbody>
     ${mine.map(m => `<tr class="click" data-act="open" data-id="${m.id}"><td class="mono small">${m.code}</td><td><b>${esc(m.campaign)}</b><div class="small muted">${esc(m.docNo)}</div></td><td class="small">${esc(m.header)}</td><td class="small">${m.priority}<div class="muted">${esc(PRI(m.priority).vi)}</div></td><td class="small">${esc(areaText(m.areas,2))}</td><td class="small">${esc(U(m.createdBy).name)}</td><td class="small muted">${fmt(m.submittedAt)}</td><td><a class="btn sm pri" href="#/messages/${m.id}" data-stop>Xem xét</a></td></tr>`).join('')}
   </tbody></table>` : `<div class="empty">Không có bản tin mới chờ duyệt.</div>`}</div>
-  <div class="card"><div class="hd"><h2>Yêu cầu cập nhật / dừng bản tin đang phát</h2><span class="badge b-pending">${acts.filter(m=>m.pendingAction.by!==me.id).length}</span></div>
-  ${acts.length ? `<table class="t"><thead><tr><th>Mã</th><th>Chiến dịch</th><th>Yêu cầu</th><th>Lý do</th><th>Người yêu cầu</th><th>Lúc</th><th></th></tr></thead><tbody>
-    ${acts.map(m => `<tr class="click" data-act="open" data-id="${m.id}"><td class="mono small">${m.code}</td><td>${esc(m.campaign)}</td><td>${m.pendingAction.type==='update'?'Cập nhật nội dung':'<b style="color:var(--err)">Dừng phát</b>'}</td><td class="small">${esc(m.pendingAction.reason)}</td><td class="small">${esc(U(m.pendingAction.by).name)}</td><td class="small muted">${fmt(m.pendingAction.at)}</td><td><a class="btn sm pri" href="#/messages/${m.id}" data-stop>Xem xét</a></td></tr>`).join('')}
+  <div class="card"><div class="hd"><h2>Yêu cầu cập nhật nội dung chờ duyệt</h2><span class="badge b-pending">${acts.filter(m=>m.pendingAction.by!==me.id).length}</span></div>
+  ${acts.length ? `<table class="t"><thead><tr><th>Mã</th><th>Chiến dịch</th><th>Trạng thái</th><th>Tiêu đề mới</th><th>Người yêu cầu</th><th>Lúc</th><th></th></tr></thead><tbody>
+    ${acts.map(m => `<tr class="click" data-act="open" data-id="${m.id}"><td class="mono small">${m.code}</td><td>${esc(m.campaign)}</td><td>${badge(m.status)}</td><td class="small">${esc(m.pendingAction.header||m.header)}</td><td class="small">${esc(U(m.pendingAction.by).name)}</td><td class="small muted">${fmt(m.pendingAction.at)}</td><td><a class="btn sm pri" href="#/messages/${m.id}" data-stop>Xem xét</a></td></tr>`).join('')}
   </tbody></table>` : `<div class="empty">Không có yêu cầu nào.</div>`}</div>
   ${own.length?`<p class="small muted">${own.length} bản tin chờ duyệt do bạn soạn được ẩn khỏi danh sách duyệt của bạn.</p>`:''}`;
 }
@@ -2168,10 +2179,27 @@ const A = {
       save(); toast(`Đã thu hồi bản tin ${m.code} về Nháp.`, 'ok'); render();
     }, `<div class="alert warn">Bản tin đang chờ phát sẽ chuyển về Nháp và không tự động phát theo lịch hẹn. Sau khi sửa phải gửi duyệt và phê duyệt lại.</div>`);
   },
-  rebroadcastMsg(el){ const m = S.messages.find(x => x.id===el.dataset.id); if (!can('rebroadcast', m)) return;
-    otpModal('Phát lại bản tin', `<div class="kv small"><div>Bản tin</div><div class="mono">${m.code}</div><div>Chiến dịch</div><div>${esc(m.campaign)}</div><div>Vùng phát</div><div>${esc(areaText(m.areas,5))} · ${nf(m.cells.length)} cell</div><div>Thời hạn</div><div>${dur(m.duration)}, tính lại từ lúc phát</div></div>
-      <div class="alert warn" style="margin:12px 0 0">Bản tin được phát lại với Serial mới để máy đã nhận trước đó vẫn hiển thị lại.</div>`,
-      () => { rebroadcast(m, me.id, ''); save(); toast(`Đã gửi lệnh phát lại ${m.code} tới ${nf(m.cells.length)} cell.`, 'ok'); render(); }); },
+  rebroadcastMsg(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || m.status !== 'stopped'){ toast('Bản tin đã đổi trạng thái, không thể phát lại.', 'err'); render(); return; }
+    const expireAt = m.endAt || ((m.schedAt || m.createdAt) + (m.duration||120)*60e3);
+    if (expireAt <= now()){ toast('Bản tin đã hết hạn, không thể phát lại.', 'err'); render(); return; }
+    if (roundPending(m)){ toast('Bản tin đang có lượt gửi lệnh chờ phản hồi, vui lòng thử lại sau.', 'err'); render(); return; }
+    if (serialUpdateCount(m) >= 15){ toast('Bản tin đã đạt giới hạn tối đa 15 lần cập nhật/phát lại. Vui lòng tạo bản tin mới.', 'err'); return; }
+    const cellCnt = (m.cells && m.cells.length) ? m.cells.length : areaStats(m.areas).cells;
+    otpModal(`Phát lại bản tin ${m.code}`, `<div class="kv small"><div>Tên chiến dịch</div><div><b>${esc(m.campaign)}</b></div><div>Mức ưu tiên</div><div>${m.priority} – ${esc(PRI(m.priority).vi)}</div><div>Phạm vi phát</div><div>${esc(areaText(m.areas,5))} · ${nf(cellCnt)} cell</div><div>Thời điểm hết hạn</div><div>${fmtHM(expireAt)} (không đổi)</div><div>Tiêu đề phát</div><div><b>${esc(m.header)}</b></div></div>
+      <div class="alert warn" style="margin:12px 0 0">Bản tin sẽ được phát lại với Serial Number mới trên toàn bộ cell của bản tin cho đến thời điểm hết hạn (không đổi). Không cần phê duyệt lại.</div>`,
+      () => {
+        if (m.status !== 'stopped'){ toast('Bản tin đã đổi trạng thái, không thể phát lại.', 'err'); render(); return; }
+        const exp = m.endAt || ((m.schedAt || m.createdAt) + (m.duration||120)*60e3);
+        if (exp <= now()){ toast('Bản tin đã hết hạn, không thể phát lại.', 'err'); render(); return; }
+        if (roundPending(m)){ toast('Bản tin đang có lượt gửi lệnh chờ phản hồi, vui lòng thử lại sau.', 'err'); render(); return; }
+        if (serialUpdateCount(m) >= 15){ toast('Bản tin đã đạt giới hạn tối đa 15 lần cập nhật/phát lại. Vui lòng tạo bản tin mới.', 'err'); return; }
+        const rep = Math.floor((exp - now()) / ((m.repetition||20)*1000));
+        if (rep < 1){ log('Quản lý bản tin', 'Phát lại bản tin sau khi dừng', `${m.code} · Thời gian phát còn lại nhỏ hơn 1 chu kỳ lặp`, 'Cảnh báo'); save(); toast('Thời gian phát còn lại không đủ để phát ít nhất 1 lần.', 'err'); return render(); }
+        rebroadcast(m, me.id, ''); save(); toast(`Đã gửi lệnh phát lại bản tin ${m.code}.`, 'ok'); render();
+      });
+  },
   approve(el){
     const m = S.messages.find(x => x.id===el.dataset.id);
     if (!m || m.status !== 'pending'){ toast('Bản tin đã đổi trạng thái, không duyệt được.', 'err'); render(); return; }
@@ -2210,35 +2238,139 @@ const A = {
       save(); toast(`Đã từ chối bản tin ${m.code}.`, 'ok'); render();
     });
   },
-  updateMsg(el){ const m = S.messages.find(x => x.id===el.dataset.id);
-    modal(`Cập nhật bản tin ${m.code}`, `<div class="alert info">Bản tin mới thay thế bản tin đang phát trên các cell, Serial Number tăng để máy hiển thị lại. ${S.settings.approveUpdateStop?'Yêu cầu cần Người phê duyệt duyệt + OTP.':''}</div>
-      <div class="diff"><div><label class="f">Nội dung hiện tại</label><pre>${esc(m.body)}</pre></div><div><label class="f">Nội dung mới <span class="req">*</span></label><textarea id="updBody" rows="7">${esc(m.body)}</textarea><div id="updCnt" class="hint"></div></div></div>
-      <label class="f" style="margin-top:10px">Lý do cập nhật <span class="req">*</span></label><input type="text" id="updReason" placeholder="VD: Đính chính giờ sơ tán"><div id="updErr"></div>`,
-      `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="updateOk" data-id="${m.id}">${S.settings.approveUpdateStop?'Gửi duyệt':'Phát bản cập nhật'}</button>`, true);
-    const cnt = () => { const ms = measure([m.header, $('#updBody').value].join(' ')); $('#updCnt').textContent = `${ms.len} ký tự · ${ms.pages} trang · ${ms.cs}`; };
-    $('#updBody').addEventListener('input', cnt); cnt(); },
-  updateOk(el){ const m = S.messages.find(x => x.id===el.dataset.id); const body = $('#updBody').value.trim(), reason = $('#updReason').value.trim(); const e = [];
-    if (!body) e.push('Nhập nội dung mới.'); else if (body === m.body) e.push('Nội dung mới chưa thay đổi.'); if (vars(body).length) e.push('Nội dung còn biến {…} chưa thay.');
-    if (measure([m.header, body].join(' ')).len > MAX_CHARS) e.push(`Nội dung vượt ${MAX_CHARS} ký tự.`); if (!reason) e.push('Nhập lý do cập nhật.');
+  updateMsg(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || !['broadcasting','stopped'].includes(m.status)){ toast('Bản tin đã đổi trạng thái, không thể cập nhật nội dung.', 'err'); render(); return; }
+    if (m.pendingAction && m.pendingAction.type==='update'){ toast('Bản tin đang có yêu cầu cập nhật nội dung chờ duyệt.', 'err'); render(); return; }
+    const expireAt = m.endAt || ((m.schedAt || m.createdAt) + (m.duration||120)*60e3);
+    if (expireAt <= now()){ toast('Bản tin đã hết hạn, không thể cập nhật nội dung.', 'err'); render(); return; }
+    if (serialUpdateCount(m) >= 15){ toast('Bản tin đã đạt giới hạn tối đa 15 lần cập nhật/phát lại. Vui lòng tạo bản tin mới.', 'err'); return; }
+    const initH = m.draftUpdate ? m.draftUpdate.header : m.header;
+    const initB = m.draftUpdate ? m.draftUpdate.body : m.body;
+    const maxPg = S.settings.maxPages || 15;
+    modal(`Cập nhật nội dung bản tin ${m.code}`, `<div class="alert info">Yêu cầu cập nhật nội dung sẽ gửi Người phê duyệt xem xét trước khi phát xuống mạng (Serial Number mới). Bản tin hiện tại vẫn giữ nguyên trạng thái cho đến khi được duyệt.</div>
+      <div class="diff">
+        <div>
+          <label class="f">Tiêu đề hiện tại</label><input type="text" value="${esc(m.header)}" disabled>
+          <label class="f" style="margin-top:8px">Nội dung hiện tại</label><pre>${esc(m.body)}</pre>
+        </div>
+        <div>
+          <label class="f">Tiêu đề mới <span class="req">*</span></label><input type="text" id="updHeader" maxlength="60" value="${esc(initH)}" placeholder="Tối đa 60 ký tự"><div id="updHCnt" class="hint"></div>
+          <label class="f" style="margin-top:8px">Nội dung mới <span class="req">*</span></label><textarea id="updBody" rows="7">${esc(initB)}</textarea><div id="updCnt" class="hint"></div>
+        </div>
+      </div>
+      <div id="updErr"></div>`,
+      `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="updateOk" data-id="${m.id}">Gửi duyệt</button>`, true);
+    const cnt = () => {
+      const h = $('#updHeader').value, b = $('#updBody').value;
+      $('#updHCnt').textContent = `${h.trim().length}/60 ký tự`;
+      const ms = measure([h.trim(), b.trim()].join(' '));
+      const over = ms.pages > maxPg;
+      $('#updCnt').innerHTML = `<span style="color:${over?'var(--err)':'var(--muted)'}">${nf(ms.len)} ký tự · <b>${ms.pages}/${maxPg}</b> trang CB · ${ms.cs}${over?` (vượt ${maxPg} trang)`:''}</span>`;
+    };
+    $('#updHeader').addEventListener('input', cnt); $('#updBody').addEventListener('input', cnt); cnt();
+  },
+  updateOk(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || !['broadcasting','stopped'].includes(m.status)){ closeModal(); toast('Bản tin đã đổi trạng thái, không thể cập nhật nội dung.', 'err'); render(); return; }
+    if (m.pendingAction && m.pendingAction.type==='update'){ closeModal(); toast('Bản tin đang có yêu cầu cập nhật nội dung chờ duyệt.', 'err'); render(); return; }
+    const expireAt = m.endAt || ((m.schedAt || m.createdAt) + (m.duration||120)*60e3);
+    if (expireAt <= now()){ closeModal(); toast('Bản tin đã hết hạn, không thể cập nhật nội dung.', 'err'); render(); return; }
+    if (serialUpdateCount(m) >= 15){ closeModal(); toast('Bản tin đã đạt giới hạn tối đa 15 lần cập nhật/phát lại. Vui lòng tạo bản tin mới.', 'err'); render(); return; }
+    const header = $('#updHeader').value.trim(), body = $('#updBody').value.trim();
+    const maxPg = S.settings.maxPages || 15;
+    const e = [];
+    if (!header) e.push('Vui lòng nhập tiêu đề mới.');
+    else if (header.length > 60) e.push('Tiêu đề mới không quá 60 ký tự.');
+    if (!body) e.push('Vui lòng nhập nội dung mới.');
+    else if (vars(body).length) e.push('Nội dung còn biến {…} chưa thay.');
+    if (header && body && header === m.header && body === m.body) e.push('Tiêu đề và nội dung mới chưa thay đổi so với phiên bản hiện tại.');
+    if (header && body && measure([header, body].join(' ')).pages > maxPg) e.push(`Nội dung vượt quá giới hạn ${maxPg} trang CB.`);
     if (e.length){ $('#updErr').innerHTML = `<div class="alert err" style="margin-top:10px"><ul>${e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`; return; }
-    const a = {type:'update', body, reason, by:me.id, at:now()};
-    if (S.settings.approveUpdateStop){ m.pendingAction = a; m.history.push({at:now(), by:me.id, act:'Gửi duyệt yêu cầu cập nhật', note:reason}); log('Bản tin','Gửi duyệt cập nhật', m.code); toast('Đã gửi yêu cầu cập nhật cho Người phê duyệt.', 'ok'); }
-    else { applyUpdate(m, a, null); log('Bản tin','Cập nhật bản tin', m.code, 'Quan trọng'); toast('Đã phát bản cập nhật.', 'ok'); }
-    m.updatedAt = now(); save(); closeModal(); render(); },
-  stopMsg(el){ const m = S.messages.find(x => x.id===el.dataset.id);
-    reasonModal(`Dừng phát ${m.code}`, 'Lý do dừng', S.settings.approveUpdateStop?'Gửi duyệt dừng phát':'Dừng phát ngay', 'dangerfill', r => {
-      const a = {type:'stop', reason:r, by:me.id, at:now()};
-      if (S.settings.approveUpdateStop){ m.pendingAction = a; m.history.push({at:now(), by:me.id, act:'Gửi duyệt yêu cầu dừng phát', note:r}); log('Bản tin','Gửi duyệt dừng phát', m.code); toast('Đã gửi yêu cầu dừng cho Người phê duyệt.', 'ok'); }
-      else { applyStop(m, a, null); log('Bản tin','Dừng phát', m.code, 'Quan trọng'); toast('Đã gửi lệnh dừng phát.', 'ok'); }
-      m.updatedAt = now(); save(); render(); }, `<div class="alert warn">Lệnh dừng gửi tới mạng; máy đầu cuối đã nhận bản tin vẫn giữ bản tin đã hiển thị.</div>`); },
-  cancelAction(el){ const m = S.messages.find(x => x.id===el.dataset.id); m.history.push({at:now(), by:me.id, act:'Rút yêu cầu '+(m.pendingAction.type==='update'?'cập nhật':'dừng')}); m.pendingAction = null; m.updatedAt = now(); log('Bản tin','Rút yêu cầu', m.code); save(); render(); },
-  approveAction(el){ const m = S.messages.find(x => x.id===el.dataset.id); const a = m.pendingAction;
-    otpModal(a.type==='update'?'Duyệt cập nhật bản tin':'Duyệt dừng phát', `<div class="kv small"><div>Bản tin</div><div class="mono">${m.code}</div><div>Yêu cầu</div><div>${a.type==='update'?'Cập nhật nội dung':'Dừng phát'}</div><div>Lý do</div><div>${esc(a.reason)}</div><div>Người yêu cầu</div><div>${esc(U(a.by).name)}</div></div>`,
-      () => { if (m.status !== 'broadcasting'){ toast('Bản tin đã kết thúc, yêu cầu không còn hiệu lực.', 'warn'); m.pendingAction=null; save(); return render(); }
-        a.type==='update' ? applyUpdate(m, a, me) : applyStop(m, a, me); m.pendingAction = null; m.updatedAt = now();
-        log('Phê duyệt', a.type==='update'?'Duyệt cập nhật (OTP hợp lệ)':'Duyệt dừng phát (OTP hợp lệ)', m.code, 'Quan trọng'); save(); toast('Đã duyệt và gửi lệnh tới mạng.', 'ok'); render(); }); },
-  rejectAction(el){ const m = S.messages.find(x => x.id===el.dataset.id);
-    reasonModal('Từ chối yêu cầu', 'Lý do từ chối', 'Từ chối', 'dangerfill', r => { m.history.push({at:now(), by:me.id, act:'Từ chối yêu cầu '+(m.pendingAction.type==='update'?'cập nhật':'dừng'), note:r}); m.pendingAction = null; m.updatedAt = now(); log('Phê duyệt','Từ chối yêu cầu', m.code); save(); render(); }); },
+    const baseVer = (m.versions ? m.versions.length : 0) + 1 + (m.rejectedVersions ? m.rejectedVersions.length : 0);
+    const verNo = (m.draftUpdate && m.draftUpdate.verNo) ? m.draftUpdate.verNo : (baseVer + 1);
+    m.draftUpdate = null;
+    m.pendingAction = {type:'update', header, body, by:me.id, at:now(), verNo};
+    m.history.push({at:now(), by:me.id, act:'Gửi duyệt cập nhật nội dung', note:`Phiên bản ${verNo}`});
+    log('Quản lý bản tin','Gửi duyệt cập nhật nội dung', `${m.code} – Phiên bản ${verNo}`, 'Thông tin');
+    m.updatedAt = now(); save(); closeModal(); toast(`Đã gửi duyệt yêu cầu cập nhật nội dung bản tin ${m.code}.`, 'ok'); render();
+  },
+  stopMsg(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || m.status !== 'broadcasting'){ toast('Bản tin đã đổi trạng thái, không thể dừng phát.', 'err'); render(); return; }
+    const hasPendingUpd = m.pendingAction && m.pendingAction.type==='update';
+    const warnTxt = `Lệnh dừng phát sẽ được gửi ngay tới mạng (không cần duyệt). Thiết bị đã nhận bản tin trước đó vẫn giữ nội dung đã hiển thị.${hasPendingUpd ? ' Yêu cầu cập nhật nội dung đang chờ duyệt sẽ tự động bị huỷ.' : ''}`;
+    reasonModal(`Dừng phát bản tin ${m.code}`, 'Lý do dừng phát', 'Dừng phát', 'dangerfill', r => {
+      if (m.status !== 'broadcasting'){ toast('Bản tin đã đổi trạng thái, không thể dừng phát.', 'err'); render(); return; }
+      if (m.pendingAction && m.pendingAction.type==='update'){
+        m.history.push({at:now(), by:'SYS', act:'Huỷ yêu cầu cập nhật nội dung', note:`Tự động huỷ do dừng phát (Phiên bản ${m.pendingAction.verNo || ''})`});
+        m.pendingAction = null;
+      }
+      applyStop(m, {type:'stop', reason:r, by:me.id, at:now()}, null);
+      m.updatedAt = now(); save(); toast(`Đã gửi lệnh dừng phát bản tin ${m.code}.`, 'ok'); render();
+    }, `<div class="alert warn">${warnTxt}</div>`);
+  },
+  cancelAction(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || !['broadcasting','stopped'].includes(m.status) || !m.pendingAction || m.pendingAction.type!=='update'){
+      toast('Yêu cầu cập nhật nội dung không còn hiệu lực.', 'err'); render(); return;
+    }
+    const a = m.pendingAction;
+    modal(`Thu hồi cập nhật nội dung bản tin ${m.code}`, `<div class="alert info">Yêu cầu cập nhật nội dung đang chờ duyệt sẽ chuyển về Nháp để chỉnh sửa và gửi duyệt lại. Nội dung đang phát trên mạng không thay đổi.</div>
+      <div class="kv small"><div>Phiên bản</div><div>Phiên bản ${a.verNo || 2}</div><div>Người tạo</div><div>${esc(U(a.by).name)}</div><div>Tiêu đề mới</div><div><b>${esc(a.header || m.header)}</b></div></div>`,
+      `<button class="btn" data-act="closeModal">Đóng</button><button class="btn pri" data-act="cancelActionOk" data-id="${m.id}">Thu hồi cập nhật</button>`);
+  },
+  cancelActionOk(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || !['broadcasting','stopped'].includes(m.status) || !m.pendingAction || m.pendingAction.type!=='update'){
+      closeModal(); toast('Yêu cầu cập nhật nội dung không còn hiệu lực.', 'err'); render(); return;
+    }
+    const a = m.pendingAction;
+    m.draftUpdate = {header:a.header || m.header, body:a.body, by:a.by, at:a.at, verNo:a.verNo || 2};
+    m.pendingAction = null; m.updatedAt = now();
+    m.history.push({at:now(), by:me.id, act:'Thu hồi cập nhật nội dung', note:`Phiên bản ${m.draftUpdate.verNo}`});
+    log('Quản lý bản tin','Thu hồi cập nhật nội dung', `${m.code} – Phiên bản ${m.draftUpdate.verNo}`, 'Thông tin');
+    save(); closeModal(); toast(`Đã thu hồi yêu cầu cập nhật nội dung bản tin ${m.code}.`, 'ok'); render();
+  },
+  approveAction(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    const a = m && m.pendingAction;
+    if (!m || !['broadcasting','stopped'].includes(m.status) || !a || a.type!=='update'){ toast('Yêu cầu cập nhật nội dung không còn hiệu lực.', 'err'); render(); return; }
+    if (a.by === me.id){ toast('Bạn không được duyệt yêu cầu cập nhật do chính mình tạo.', 'err'); return; }
+    const expireAt = m.endAt || ((m.schedAt || m.createdAt) + (m.duration||120)*60e3);
+    if (expireAt <= now()){ toast('Bản tin đã hết hạn, không thể duyệt cập nhật.', 'err'); render(); return; }
+    if (serialUpdateCount(m) >= 15){ toast('Bản tin đã đạt giới hạn tối đa 15 lần cập nhật/phát lại. Vui lòng tạo bản tin mới.', 'err'); return; }
+    const warnTxt = m.status==='broadcasting'
+      ? 'Sau khi xác nhận, hệ thống gửi lệnh phát nội dung mới với Serial Number mới và gửi lệnh dừng Serial Number cũ tới mọi cell của bản tin.'
+      : 'Sau khi xác nhận, hệ thống gửi lệnh phát nội dung mới với Serial Number mới tới mọi cell của bản tin và chuyển bản tin sang Đang phát.';
+    otpModal(`Duyệt cập nhật nội dung bản tin ${m.code}`, `<div class="kv small"><div>Phiên bản mới</div><div>Phiên bản ${a.verNo || 2}</div><div>Người tạo</div><div>${esc(U(a.by).name)}</div><div>Thời điểm hết hạn</div><div>${fmtHM(expireAt)} (không đổi)</div><div>Tiêu đề mới</div><div><b>${esc(a.header || m.header)}</b></div><div>Nội dung mới</div><div style="white-space:pre-wrap">${esc(a.body)}</div></div>
+      <div class="alert warn" style="margin:12px 0 0">${warnTxt}</div>`,
+      () => {
+        if (!['broadcasting','stopped'].includes(m.status) || !m.pendingAction || m.pendingAction.type!=='update'){ toast('Yêu cầu cập nhật nội dung không còn hiệu lực.', 'err'); render(); return; }
+        const exp = m.endAt || ((m.schedAt || m.createdAt) + (m.duration||120)*60e3);
+        if (exp <= now()){ toast('Bản tin đã hết hạn, không thể duyệt cập nhật.', 'err'); render(); return; }
+        if (serialUpdateCount(m) >= 15){ toast('Bản tin đã đạt giới hạn tối đa 15 lần cập nhật/phát lại. Vui lòng tạo bản tin mới.', 'err'); render(); return; }
+        const rep = Math.floor((exp - now()) / ((m.repetition||20)*1000));
+        if (rep < 1){ log('Quản lý bản tin', 'Duyệt cập nhật nội dung', `${m.code} · Thời gian phát còn lại nhỏ hơn 1 chu kỳ lặp`, 'Cảnh báo'); save(); toast('Thời gian phát còn lại không đủ để phát ít nhất 1 lần.', 'err'); return render(); }
+        applyUpdate(m, a, me); m.pendingAction = null; m.updatedAt = now();
+        save(); toast(`Đã duyệt và gửi lệnh cập nhật nội dung bản tin ${m.code}.`, 'ok'); render();
+      });
+  },
+  rejectAction(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    const a = m && m.pendingAction;
+    if (!m || !['broadcasting','stopped'].includes(m.status) || !a || a.type!=='update'){ toast('Yêu cầu cập nhật nội dung không còn hiệu lực.', 'err'); render(); return; }
+    if (a.by === me.id){ toast('Bạn không được từ chối yêu cầu cập nhật do chính mình tạo.', 'err'); return; }
+    reasonModal(`Từ chối cập nhật nội dung bản tin ${m.code}`, 'Lý do từ chối', 'Từ chối', 'dangerfill', r => {
+      if (!['broadcasting','stopped'].includes(m.status) || !m.pendingAction || m.pendingAction.type!=='update'){ toast('Yêu cầu cập nhật nội dung không còn hiệu lực.', 'err'); render(); return; }
+      m.rejectedVersions = m.rejectedVersions || [];
+      m.rejectedVersions.push({verNo:a.verNo || 2, header:a.header || m.header, body:a.body, by:a.by, at:a.at, rejBy:me.id, rejAt:now(), reason:r});
+      m.history.push({at:now(), by:me.id, act:'Từ chối cập nhật nội dung', note:`Phiên bản ${a.verNo || 2}: ${r}`});
+      m.pendingAction = null; m.updatedAt = now();
+      log('Quản lý bản tin','Từ chối cập nhật nội dung', `${m.code} – Phiên bản ${a.verNo || 2}`, 'Quan trọng');
+      save(); toast(`Đã từ chối yêu cầu cập nhật nội dung bản tin ${m.code}.`, 'ok'); render();
+    });
+  },
   retryFail(el){ retryAsk(S.messages.find(x => x.id===el.dataset.id), null); },
   retryKill(el){ const m = S.messages.find(x => x.id===el.dataset.id); const cells = killRetryable(m);
     if (!can('retryKill', m) || !cells.length){ toast('Không còn cell nào để gửi lại lệnh huỷ.', 'warn'); return render(); }
