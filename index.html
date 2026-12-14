@@ -641,9 +641,10 @@ function can(act, m){
     case 'pause': return hp('msg.compose') && own && m.status==='scheduled';
     case 'submit': return hp('msg.submit') && m.status==='draft';
     case 'approve': return hp('msg.approve') && m.status==='pending' && m.createdBy !== me.id;
-    case 'update': case 'stop': return hp('msg.change') && m.status==='broadcasting' && !m.pendingAction;
-    case 'approveAction': return hp('msg.approve') && m.pendingAction && m.pendingAction.by !== me.id && m.status==='broadcasting';
-    case 'cancelAction': return m.pendingAction && m.pendingAction.by === me.id;
+    case 'update': return hp('msg.change') && ['broadcasting','stopped'].includes(m.status) && !m.pendingAction;
+    case 'stop': return hp('msg.change') && m.status==='broadcasting';
+    case 'approveAction': return hp('msg.approve') && m.pendingAction && m.pendingAction.type==='update' && m.pendingAction.by !== me.id && ['broadcasting','stopped'].includes(m.status);
+    case 'cancelAction': return m.pendingAction && m.pendingAction.type==='update' && ['broadcasting','stopped'].includes(m.status);
     case 'retry': return hp('msg.retry') && m.status==='broadcasting' && !roundPending(m) && retryable(m).length > 0;
     case 'rebroadcast': return hp('msg.retry') && m.status==='stopped' && !roundPending(m);
     case 'retryKill': return hp('msg.retry') && m.status==='stopped' && !roundPending(m) && killRetryable(m).length > 0;
@@ -1340,96 +1341,142 @@ function saveCompose(submit){
 /* =========================================================================
    CHI TIẾT BẢN TIN (YC007, YC010, YC014–YC021)
    ========================================================================= */
+let detState = {id:null, roundNo:null, resSts:[], cellPage:1, logPage:1};
+const CELL_RES_ORDER = ['ok','fail','pending','unknown'];
+const CELL_RES_LABEL = {ok:'Thành công', fail:'Lỗi', pending:'Chờ phản hồi', unknown:'Không xác định'};
+const CELL_RES_COLOR = {ok:'var(--ok)', fail:'var(--err)', pending:'var(--muted)', unknown:'var(--warn)'};
+function detResLabel(){
+  const n = detState.resSts.length;
+  if (!n) return '<span class="faint">— Tất cả kết quả —</span>';
+  const names = CELL_RES_ORDER.filter(s => detState.resSts.includes(s)).map(s => CELL_RES_LABEL[s]);
+  return n <= 2 ? esc(names.join(', ')) : esc(names.slice(0,2).join(', ')) + ` <span class="faint">+${n-2}</span>`;
+}
+function detResItems(){
+  return CELL_RES_ORDER.map(s => `<label class="vp-prov" style="font-weight:400"><input type="checkbox" data-detres="${s}" ${detState.resSts.includes(s)?'checked':''}> ${esc(CELL_RES_LABEL[s])}</label>`).join('');
+}
 function viewMsg(r){
   const m = S.messages.find(x => x.id===r.id);
   if (!m) return `<div class="card"><div class="empty">Không tìm thấy bản tin.</div></div>`;
-  const s = resStats(m), t = now(), live = m.status==='broadcasting';
+  if (detState.id !== m.id) detState = {id:m.id, roundNo:null, resSts:[], cellPage:1, logPage:1};
+  const t = now(), live = m.status==='broadcasting';
   const acts = [];
   if (can('edit',m)) acts.push(`<a class="btn" href="#/messages/${m.id}/edit">Sửa</a>`);
-  if (can('cancel',m)) acts.push(`<button class="btn danger" data-act="cancelMsg" data-id="${m.id}">Huỷ bản tin</button>`);
+  if (can('submit',m)) acts.push(`<button class="btn pri" data-act="submitExisting" data-id="${m.id}">Gửi duyệt</button>`);
   if (can('recall',m)) acts.push(`<button class="btn" data-act="recallMsg" data-id="${m.id}">Thu hồi</button>`);
   if (can('pause',m)) acts.push(`<button class="btn" data-act="pauseMsg" data-id="${m.id}">Thu hồi</button>`);
-  if (can('submit',m)) acts.push(`<button class="btn pri" data-act="submitExisting" data-id="${m.id}">Gửi duyệt</button>`);
+  if (can('cancel',m)) acts.push(`<button class="btn danger" data-act="cancelMsg" data-id="${m.id}">Huỷ bản tin</button>`);
   if (can('approve',m)) acts.push(`<button class="btn danger" data-act="reject" data-id="${m.id}">Từ chối</button><button class="btn ok" data-act="approve" data-id="${m.id}">Duyệt và phát</button>`);
   if (can('update',m)) acts.push(`<button class="btn" data-act="updateMsg" data-id="${m.id}">Cập nhật nội dung</button>`);
   if (can('stop',m)) acts.push(`<button class="btn dangerfill" data-act="stopMsg" data-id="${m.id}">Dừng phát</button>`);
-  if (can('rebroadcast',m)) acts.push(`<button class="btn pri" data-act="rebroadcastMsg" data-id="${m.id}">Phát lại</button>`);
+  if (can('rebroadcast',m) && (!m.endAt || t < m.endAt)) acts.push(`<button class="btn pri" data-act="rebroadcastMsg" data-id="${m.id}">Phát lại</button>`);
   if (['broadcasting','stopped','expired'].includes(m.status)) acts.push(`<a class="btn" href="#/reports?id=${m.id}">Xem báo cáo</a>`);
-  const pa = m.pendingAction;
+  const pa = m.pendingAction && m.pendingAction.type==='update' && ['broadcasting','stopped'].includes(m.status) ? m.pendingAction : null;
   const subErr = detailSubmitErrs && detailSubmitErrs.id === m.id ? detailSubmitErrs.list : null;
+  const expireAt = m.endAt || ((m.schedAt || m.createdAt) + (m.duration||120)*60e3);
+  const locked = m.cells && m.cells.length && !['draft','rejected'].includes(m.status);
+  const as = areaStats(m.areas);
+  const cellCount = locked ? m.cells.length : as.cells;
+  const enbCount = locked ? new Set(m.cells.map(id => (S.cells.find(c=>c.id===id)||{}).enb).filter(Boolean)).size : as.enbs;
+  const tplObj = m.mode==='template' && m.templateId ? S.templates.find(x => x.id===m.templateId) : null;
+  // Lịch sử phiên bản (Khung 5: chỉ hiện khi > 1 phiên bản)
+  const verRows = [];
+  if (m.versions && m.versions.length){
+    m.versions.forEach((v, i) => verRows.push({no: i+1, header: m.header, body: v.body, st: 'Đã duyệt', by: m.createdBy, at: v.at, appBy: m.approvedBy, appAt: v.at, reason: ''}));
+    verRows.push({no: m.versions.length+1, header: m.header, body: m.body, st: m.status==='rejected'?'Bị từ chối':(m.approvedBy?'Đã duyệt':ST[m.status]), by: m.createdBy, at: m.updatedAt||m.createdAt, appBy: m.approvedBy||m.rejectedBy, appAt: m.approvedAt||m.rejectedAt, reason: m.rejectReason||''});
+  }
+  if (pa) verRows.push({no: verRows.length ? verRows.length+1 : 2, header: m.header, body: pa.body, st: 'Chờ duyệt', by: pa.by, at: pa.at, appBy: null, appAt: null, reason: ''});
+  // Nhật ký xử lý (Khung 6, phân trang 20/trang)
+  const histAll = (m.history||[]).slice().reverse();
+  const logPages = Math.max(1, Math.ceil(histAll.length / MSG_PG_SIZE));
+  if (detState.logPage > logPages) detState.logPage = logPages;
+  const histPage = histAll.slice((detState.logPage-1)*MSG_PG_SIZE, detState.logPage*MSG_PG_SIZE);
   return `<div class="ph"><a href="#/messages" class="btn sm">← Danh sách</a><h1 class="mono">${m.code}</h1>${badge(m.status)}<div class="sp"></div>${acts.join('')}</div>
   ${subErr ? `<div class="alert err"><b>Chưa gửi duyệt được, còn ${subErr.length} lỗi:</b><ul style="margin:6px 0 0 18px">${subErr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
   ${m.status==='pending' && hp('msg.approve') && m.createdBy===me.id ? `<div class="alert warn">Bạn không được duyệt bản tin do chính mình soạn.</div>`:''}
-  ${m.status==='pending' && hp('msg.compose') ? `<div class="alert info">Bản tin đang chờ Người phê duyệt xem xét.</div>`:''}
-  ${m.status==='scheduled' && m.schedAt ? `<div class="alert info">Bản tin đã duyệt, sẽ tự phát lúc <b>${fmtHM(m.schedAt)}</b>. Còn lại: <b class="mono" data-cd="${m.schedAt}" style="font-size:18px">${cdText(m.schedAt)}</b></div>`:''}
-  ${m.status==='rejected' ? `<div class="alert err"><b>Bị từ chối</b> bởi ${esc(U(m.rejectedBy).name)} lúc ${fmt(m.rejectedAt)}. Lý do: ${esc(m.rejectReason)}</div>`:''}
-  ${pa && live ? `<div class="card mb" style="border-color:#f0d9a8"><div class="hd" style="background:var(--warn-l)"><h2>Yêu cầu ${pa.type==='update'?'cập nhật nội dung':'dừng phát'} đang chờ duyệt</h2><span class="small muted">${esc(U(pa.by).name)} · ${fmt(pa.at)}</span><div class="sp"></div>
-      ${can('cancelAction',m)?`<button class="btn sm" data-act="cancelAction" data-id="${m.id}">Rút yêu cầu</button>`:''}
-      ${can('approveAction',m)?`<button class="btn sm danger" data-act="rejectAction" data-id="${m.id}">Từ chối</button><button class="btn sm ok" data-act="approveAction" data-id="${m.id}">Duyệt</button>`:''}</div>
-      <div class="bd"><div class="small muted">Lý do: ${esc(pa.reason)}</div>${pa.type==='update'?`<div class="diff" style="margin-top:8px"><div><b class="small">Nội dung hiện tại</b><pre>${esc(m.body)}</pre></div><div><b class="small">Nội dung mới</b><pre>${esc(pa.body)}</pre></div></div>`:''}</div></div>`:''}
+  ${m.status==='scheduled' && m.schedAt && m.schedAt > t ? `<div class="alert info">Bản tin đã duyệt, dự kiến phát lúc <b>${fmtHM(m.schedAt)}</b>.</div>`:''}
+  ${m.status==='rejected' ? `<div class="alert err">Bản tin bị từ chối bởi <b>${esc(U(m.rejectedBy).name)}</b> lúc ${fmtHM(m.rejectedAt)}. Lý do: ${esc(m.rejectReason)}</div>`:''}
+  ${pa ? `<div class="card mb" style="border-color:#f0d9a8"><div class="hd" style="background:var(--warn-l)"><h2>Yêu cầu cập nhật nội dung đang chờ duyệt</h2><span class="small muted">Phiên bản ${verRows.length} · ${esc(U(pa.by).name)} · ${fmtHM(pa.at)}</span><div class="sp"></div>
+      ${can('cancelAction',m)?`<button class="btn sm" data-act="cancelAction" data-id="${m.id}">Thu hồi cập nhật</button>`:''}
+      ${can('approveAction',m)?`<button class="btn sm danger" data-act="rejectAction" data-id="${m.id}">Từ chối cập nhật</button><button class="btn sm ok" data-act="approveAction" data-id="${m.id}">Duyệt cập nhật</button>`:''}</div>
+      <div class="bd"><div class="kv"><div>Tiêu đề mới</div><div><b>${esc(m.header)}</b></div><div>Nội dung mới</div><div style="white-space:pre-wrap">${esc(pa.body)}</div></div></div></div>`:''}
   <div class="compose"><div>
-    <div class="card mb"><div class="hd"><h2>Thông tin chung</h2></div><div class="bd kv">
-      <div>Tên chiến dịch</div><div><b>${esc(m.campaign)}</b></div><div>Số văn bản yêu cầu</div><div>${esc(m.docNo||'–')}</div>
-      <div>Cách soạn</div><div>${m.mode==='template'?`Theo mẫu ${esc(m.templateId)}`:'Soạn tự do'}</div>
+    <div class="card mb"><div class="hd"><h2>Thông tin chiến dịch và tham số phát</h2></div><div class="bd kv">
+      <div>Tên chiến dịch</div><div><b>${esc(m.campaign)}</b></div>
+      <div>Số văn bản yêu cầu</div><div>${esc(m.docNo||'–')}</div>
+      <div>Mẫu tin</div><div>${tplObj?`${esc(tplObj.id)} – ${esc(tplObj.header)}`:(m.mode==='template'&&m.templateId?esc(m.templateId):'Soạn tự do')}</div>
       <div>Mức ưu tiên</div><div>${m.priority} – ${esc(PRI(m.priority).vi)}</div>
-      <div>Chu kỳ lặp / thời hạn</div><div>${m.repetition} giây · ${dur(m.duration)}</div>
-      <div>Thời điểm phát</div><div>${m.schedAt ? `Hẹn giờ ${fmtHM(m.schedAt)}${m.status==='scheduled' ? ` <span class="muted">(còn <b class="mono" data-cd="${m.schedAt}">${cdText(m.schedAt)}</b>)</span>` : ''}` : 'Phát ngay sau khi duyệt'}</div>
-      <div>Người soạn</div><div>${esc(U(m.createdBy).name)} · ${fmt(m.createdAt)}</div>
-      <div>Người duyệt</div><div>${m.approvedBy?`${esc(U(m.approvedBy).name)} (${esc(m.approverUnit)}) · ${fmt(m.approvedAt)}`:'–'}</div>
-      ${m.startAt?`<div>Thời gian phát</div><div>${fmt(m.startAt)} → ${fmt(m.endAt)}${live?` <span class="muted">(còn ${left(m.endAt-t)})</span>`:''}</div>`:''}
-      ${m.endedAt?`<div>Kết thúc</div><div>${fmt(m.endedAt)}${m.stopReason?` · dừng thủ công: ${esc(m.stopReason)}`:''}</div>`:''}
-      ${m.serial?`<div>Serial Number</div><div class="mono">${m.serial} <span class="muted">(lần cập nhật ${m.updateNo})</span></div>`:''}
+      <div>Chu kỳ lặp</div><div>${m.repetition} giây</div>
+      <div>Thời điểm phát</div><div>${m.schedAt ? fmtHM(m.schedAt) : 'Phát ngay sau khi duyệt'}</div>
+      <div>Thời điểm hết hạn</div><div>${fmtHM(expireAt)}</div>
+      <div>Người soạn</div><div>${esc(U(m.createdBy).name)}</div>
+      <div>Thời điểm tạo</div><div>${fmtHM(m.createdAt)}</div>
+      ${m.approvedBy?`<div>Người duyệt và thời điểm duyệt</div><div>${esc(U(m.approvedBy).name)} · ${fmtHM(m.approvedAt)}</div>`:''}
     </div></div>
     <div class="card mb"><div class="hd"><h2>Vùng phát</h2><span class="small muted">${m.areas.length} xã/phường</span></div><div class="bd">
-      ${m.areas.map(a => `<span class="chip" style="padding-right:10px">${esc(XA(a).name)}, ${esc(PROV(XA(a).provinceId).name)}</span>`).join('')}
-      ${(()=>{ const as = areaStats(m.areas); const n = m.cells.length || as.cells; return `<div class="small muted" style="margin-top:8px">${nf(as.enbs)} trạm · ${nf(n)} cell trong vùng</div>`; })()}
+      ${m.areas.length ? m.areas.map(a => `<span class="chip" style="padding-right:10px">${esc(XA(a).name)}, ${esc(PROV(XA(a).provinceId).name)}</span>`).join('') : '<span class="muted small">Chưa chọn vùng phát.</span>'}
+      <div class="small muted" style="margin-top:8px">${nf(enbCount)} trạm · ${nf(cellCount)} cell (${locked?'đã chốt':'dự kiến'})</div>
     </div></div>
-    ${m.sentAt ? resultCard(m, s) : ''}
-    ${m.versions.length ? `<div class="card mb"><div class="hd"><h2>Các phiên bản nội dung</h2></div><div class="bd">${m.versions.slice().reverse().map(v => `<div class="small muted">Lần cập nhật ${v.updateNo} · thay thế lúc ${fmt(v.at)}</div><pre style="white-space:pre-wrap;margin:4px 0 12px;font:inherit;background:#f7f8fa;padding:8px;border-radius:6px">${esc(v.body)}</pre>`).join('')}</div></div>`:''}
-    <div class="card"><div class="hd"><h2>Lịch sử xử lý</h2></div><div class="bd"><ul class="timeline">${m.history.slice().reverse().map(h => `<li><b>${esc(h.act)}</b> <span class="small muted">· ${esc(U(h.by).name)} · ${fmt(h.at)}</span>${h.note?`<div class="small muted">${esc(h.note)}</div>`:''}</li>`).join('')}</ul></div></div>
-  </div><div class="sticky"><div class="card"><div class="hd"><h2>Nội dung bản tin</h2></div><div class="bd">${previewHtml(fullText(m), m.priority)}</div></div></div></div>`;
-}
-function resultCard(m, s){
-  const live = m.status==='broadcasting', max = S.settings.retryMax, busy = roundPending(m);
-  const fails = m.cells.filter(c => m.results[c]==='fail'), rt = retryable(m), kfail = m.cells.filter(c => (m.kres||{})[c]==='fail'), krt = killRetryable(m);
-  const t = now(), okCells = m.cells.filter(c => m.results[c]==='ok');
-  const per = Math.max(1, Math.floor(m.duration*60 / m.repetition));
-  const done1 = okCells.length ? Math.max(...okCells.map(c => airCount(m, c) || 0)) : 0;
-  const rounds = m.rounds || [];
-  const stateTxt = live ? `<b>${nf(okCells.length)}/${nf(s.total)} cell đang phát</b>${s.pending?` · ${nf(s.pending)} cell chờ phản hồi`:''}${s.fail?` · <span style="color:var(--err)">${nf(s.fail)} cell lỗi</span>`:''}`
-    : m.status==='expired' ? `<b>Đã kết thúc</b> · hết thời hạn phát, mạng VNPT Net tự dừng phát (CBC không gửi lệnh huỷ)`
-    : `<b>Đã kết thúc</b> · ${nf(m.cells.filter(c => (m.kres||{})[c]==='ok').length)} cell dừng thành công${kfail.length?` · <span style="color:var(--err)">${nf(kfail.length)} cell huỷ lỗi (có thể vẫn đang phát)</span>`:''}`;
-  const cmd = r => {
-    const v = Object.values(r.res), ok = v.filter(x => x==='ok').length, fl = v.filter(x => x==='fail').length, pd = v.filter(x => x==='pending').length, k = isKill(r.type);
-    const prev = (r.type==='update' || r.type==='rebroadcast') ? rounds.filter(x => x.no < r.no && !isKill(x.type)).slice(-1)[0] : null;
-    const serialTxt = (r.type==='update' || r.type==='rebroadcast') && prev ? `Serial ${esc(prev.serial)} → <b>${esc(r.serial)}</b> (tăng số cập nhật, máy sẽ hiển thị bản tin mới)` : r.type==='retry' ? `Serial ${esc(r.serial)} giữ nguyên (máy đã nhận sẽ bỏ qua, không bị trùng)` : `Serial ${esc(r.serial)}`;
-    const okTxt = k ? 'cell dừng phát thành công' : r.type==='rebroadcast' ? 'cell phát lại' : r.type==='update' ? 'cell đã chuyển sang nội dung mới' : 'cell bắt đầu phát';
-    return `<div class="cmd ${k?'kill':''}"><div class="row"><span class="no">${r.no}</span><b>${RTYPE[r.type]}</b><span class="small muted mono">${k?'Kill Request':'Write-Replace Warning Request'}</span><div class="sp"></div><span class="small muted">${fmt(r.at)} · ${esc(U(r.by).name)}</span></div>
-      <div class="small" style="margin:4px 0 6px">${r.note?`Lý do: ${esc(r.note)} · `:''}${k ? (r.type==='killretry' ? `Gửi lại tới ${nf(r.cells.length)} cell chưa huỷ được` : `Gửi tới ${nf(r.cells.length)} cell đang phát`) : `Gửi tới ${nf(r.cells.length)} cell · ${serialTxt}`}</div>
-      ${progBar({total:r.cells.length, ok, fail:fl, pending:pd})}
-      <div class="small" style="margin-top:6px"><b style="color:var(--ok)">${nf(ok)}</b> ${okTxt}${fl?` · <b style="color:var(--err)">${nf(fl)}</b> cell lỗi`:''}${pd?` · ${nf(pd)} cell chờ phản hồi`:''}
-        ${r.doneAt?` · hoàn thành sau ${((r.doneAt-r.at)/1000).toFixed(1)} giây`:''}</div></div>`;
-  };
-  return `<div class="card mb"><div class="hd"><h2>Lệnh gửi tới mạng và kết quả theo cell</h2><div class="sp"></div><span class="small muted">Cập nhật lúc ${fmt(now())}</span><button class="btn sm" data-act="refresh">Làm mới</button></div><div class="bd">
-    <div class="howto small">CBC gửi <b>một lệnh</b> xuống mạng; sau đó trạm <b>tự phát lặp lại mỗi ${m.repetition} giây</b> trong suốt thời hạn ${dur(m.duration)} (khoảng ${nf(per)} lần mỗi cell), không cần CBC gửi thêm. Mạng chỉ trả kết quả thành công/lỗi cho <b>từng lệnh</b>, không trả kết quả cho từng lần lặp. Mỗi lần phát lại, cập nhật hay huỷ là một lệnh mới, được liệt kê bên dưới theo thứ tự.</div>
-    <div class="row" style="margin:12px 0"><div>${stateTxt}</div><div class="sp"></div>
-      ${okCells.length ? `<span class="small muted">${live?'Đến giờ':'Tổng cộng'} mỗi cell đã phát trên sóng khoảng <b>${nf(done1)}</b>/${nf(per)} lần${live?` · còn ${left(m.endAt-t)}`:''}</span>` : ''}</div>
-    ${live && fails.length ? `<div class="alert warn" style="margin:0 0 12px"><div class="row"><b>${fails.length} cell phát lỗi</b><div class="sp"></div>${can('retry',m)?`<button class="btn sm" data-act="retryFail" data-id="${m.id}">Thử lại ${rt.length} cell lỗi</button>`:''}</div>${busy?'<div class="small">Đang chờ kết quả lệnh trước.</div>':(!rt.length?`<div class="small">Các cell lỗi đã được phát lại tối đa ${max} lần.</div>`:'')}</div>` : ''}
-    ${!live && kfail.length ? `<div class="alert err" style="margin:0 0 12px"><div class="row"><b>${kfail.length} cell chưa nhận lệnh huỷ</b><div class="sp"></div>${can('retryKill',m)?`<button class="btn sm" data-act="retryKill" data-id="${m.id}">Gửi lại lệnh huỷ</button>`:''}</div><div class="small">Các cell này có thể vẫn đang phát bản tin. ${busy?'Đang chờ kết quả lệnh trước.':''}</div></div>` : ''}
-    <div class="cmds">${rounds.map(cmd).join('')}</div>
-    <details id="cellDet" style="margin-top:14px" ${(window.__detOpen ?? (live && fails.length > 0))?'open':''}><summary style="cursor:pointer"><b>Trạng thái từng cell</b> <span class="small muted">(${nf(s.total)} cell)</span></summary>
-      <div class="row small" style="margin:8px 0"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-act="onlyFail" ${window.__onlyFail?'checked':''}> Chỉ hiện cell có lỗi</label></div>
-      <div style="max-height:320px;overflow:auto"><table class="t"><thead><tr><th>Cell name</th><th>eNodeB ID · Cell ID</th><th>Trạm</th><th>Xã/Phường</th><th>Trạng thái</th><th class="num">Số lệnh đã nhận</th><th class="num">Số lần đã phát trên sóng</th><th></th></tr></thead><tbody>
-      ${m.cells.filter(c => !window.__onlyFail || m.results[c]==='fail' || (m.kres||{})[c]==='fail').sort((x,y) => (m.results[y]==='fail') - (m.results[x]==='fail')).map(c => { const cc = S.cells.find(x=>x.id===c) || {}; const v = m.results[c], kv = (m.kres||{})[c]; const ci = (m.cinfo||{})[c] || {}; const n = airCount(m, c);
-        const st = kv==='ok' ? ['Đã dừng','var(--muted)'] : kv==='fail' ? ['Huỷ lỗi','var(--err)'] : kv==='pending' ? ['Chờ kết quả huỷ','var(--muted)'] : v==='ok' ? [live?'Đang phát':'Đã phát','var(--ok)'] : v==='fail' ? ['Phát lỗi','var(--err)'] : ['Chờ phản hồi','var(--muted)'];
-        const canOne = can('retry', m) && v==='fail' && (ci.retries||0) < max;
-        return `<tr><td class="mono small">${esc(cc.cellName||c)}</td><td class="mono small">${cc.enb||'–'} · ${cc.cid||'–'}</td><td class="mono small">${esc(cc.enbName||'–')}</td><td class="small">${esc((XA(cc.xaId)||{}).name||'–')}</td>
-          <td class="small" style="color:${st[1]}">${st[0]}</td><td class="num small">${(ci.sends||0)+(ci.kills||0)}${ci.retries?` <span class="muted">(phát lại ${ci.retries})</span>`:''}</td>
-          <td class="num small">${n==null?'–':(ci.count!=null?nf(n):'~'+nf(n))}</td>
-          <td style="text-align:right">${canOne?`<button class="btn sm" data-act="retryCell" data-id="${m.id}" data-c="${c}">Thử lại</button>`:''}</td></tr>`; }).join('')}
+    ${m.rounds && m.rounds.length ? resultCard(m) : ''}
+    ${verRows.length > 1 ? `<div class="card mb"><div class="hd"><h2>Lịch sử phiên bản nội dung</h2><span class="small muted">${verRows.length} phiên bản</span></div>
+      <div style="overflow:auto"><table class="t"><thead><tr><th style="white-space:nowrap">Phiên bản</th><th style="min-width:130px">Tiêu đề</th><th style="min-width:240px">Nội dung</th><th style="white-space:nowrap">Trạng thái</th><th style="white-space:nowrap">Người tạo</th><th style="white-space:nowrap">Thời điểm tạo</th><th style="white-space:nowrap">Người duyệt/từ chối</th><th>Lý do từ chối</th></tr></thead><tbody>
+      ${verRows.slice().reverse().map(v => `<tr><td class="mono small">Phiên bản ${v.no}</td><td class="small">${esc(v.header)}</td><td class="small">${esc(v.body)}</td><td style="white-space:nowrap"><span class="badge">${esc(v.st)}</span></td><td class="small">${esc(U(v.by).name)}</td><td class="small muted" style="white-space:nowrap">${fmtHM(v.at)}</td><td class="small">${v.appBy?esc(U(v.appBy).name):'–'}</td><td class="small">${esc(v.reason||'–')}</td></tr>`).join('')}
+      </tbody></table></div></div>` : ''}
+    <div class="card"><div class="hd"><h2>Nhật ký xử lý bản tin</h2><span class="small muted">${histAll.length} bản ghi</span></div>
+      <div style="overflow:auto"><table class="t"><thead><tr><th style="white-space:nowrap">Thời điểm</th><th>Thao tác</th><th style="white-space:nowrap">Người thực hiện</th><th>Ghi chú</th><th style="white-space:nowrap">Kết quả</th></tr></thead><tbody>
+      ${histPage.map(h => `<tr><td class="small muted" style="white-space:nowrap">${fmt(h.at)}</td><td class="small"><b>${esc(h.act)}</b></td><td class="small">${h.by==='SYS'?'Hệ thống':esc(U(h.by).name)}</td><td class="small">${esc(h.note||'–')}</td><td class="small" style="white-space:nowrap">Thành công</td></tr>`).join('')}
       </tbody></table></div>
-      <div class="small muted" style="margin-top:6px">"Số lần đã phát trên sóng": khi đang phát là số ước tính theo chu kỳ ${m.repetition} giây (dấu ~); khi dừng thủ công là số mạng trả về trong kết quả lệnh huỷ; khi hết thời hạn là số tính theo thời hạn phát.</div></details>
-  </div></div>`;
+      ${histAll.length > MSG_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${detState.logPage}/${logPages} · ${histAll.length} bản ghi</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="detLogPage" data-p="${detState.logPage-1}" ${detState.logPage<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="detLogPage" data-p="${detState.logPage+1}" ${detState.logPage>=logPages?'disabled':''}>Sau</button></div></div>` : ''}
+    </div>
+  </div><div class="sticky"><div class="card"><div class="hd"><h2>Xem trước hiển thị</h2></div><div class="bd">${previewHtml(fullText(m), m.priority)}</div></div></div></div>`;
+}
+function resultCard(m){
+  const rounds = (m.rounds||[]).slice().sort((a,b) => b.at - a.at);
+  const curRound = rounds.find(x => String(x.no)===String(detState.roundNo)) || rounds[0];
+  detState.roundNo = curRound.no;
+  const rStats = r => {
+    const vals = Object.values(r.res||{});
+    return {
+      ok: vals.filter(x=>x==='ok').length,
+      fail: vals.filter(x=>x==='fail').length,
+      pending: vals.filter(x=>x==='pending').length,
+      unknown: vals.filter(x=>x==='unknown').length
+    };
+  };
+  const allCells = (curRound.cells||[]).map(cid => {
+    const cc = S.cells.find(x => x.id===cid) || {};
+    const st = (curRound.res||{})[cid] || 'pending';
+    return {cid, cc, st, at: curRound.doneAt || curRound.at};
+  }).filter(x => !detState.resSts.length || detState.resSts.includes(x.st));
+  const cTotal = allCells.length, cPages = Math.max(1, Math.ceil(cTotal / MSG_PG_SIZE));
+  if (detState.cellPage > cPages) detState.cellPage = cPages;
+  if (detState.cellPage < 1) detState.cellPage = 1;
+  const cPageList = allCells.slice((detState.cellPage-1)*MSG_PG_SIZE, detState.cellPage*MSG_PG_SIZE);
+  const per = Math.max(1, Math.floor((m.duration||120)*60 / (m.repetition||20)));
+  return `<div class="card mb"><div class="hd"><h2>Các lượt gửi lệnh và kết quả theo cell</h2><div class="sp"></div><button type="button" class="btn sm" data-act="refresh">Làm mới</button></div>
+    <div style="overflow:auto"><table class="t"><thead><tr><th style="white-space:nowrap">Loại lệnh</th><th style="white-space:nowrap">Phiên bản</th><th style="white-space:nowrap">Serial Number</th><th class="num" style="white-space:nowrap">Số lần phát</th><th style="white-space:nowrap">Thời điểm tạo</th><th style="white-space:nowrap">Người gửi</th><th>Lý do</th><th>Tổng hợp kết quả cell</th></tr></thead><tbody>
+    ${rounds.map((r, idx) => { const st = rStats(r), k = isKill(r.type);
+      return `<tr><td class="small"><b>${esc(RTYPE[r.type]||r.type)}</b></td><td class="small" style="white-space:nowrap">Phiên bản ${rounds.length - idx}</td><td class="mono small">${esc(r.serial||'–')}</td><td class="num small">${k?'–':nf(per)}</td><td class="small muted" style="white-space:nowrap">${fmt(r.at)}</td><td class="small">${r.by==='SYS'?'Hệ thống':esc(U(r.by).name)}</td><td class="small">${esc(r.note||'–')}</td>
+        <td class="small"><span style="color:var(--ok)">${nf(st.ok)} thành công</span> · <span style="color:var(--err)">${nf(st.fail)} lỗi</span> · <span class="muted">${nf(st.pending)} chờ phản hồi</span> · <span style="color:var(--warn)">${nf(st.unknown)} không xác định</span></td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="bd" style="border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)">
+      <div class="filters" style="margin-bottom:0">
+        <div style="flex:1 1 280px;min-width:240px"><label class="f">Chọn lượt xem chi tiết cell</label>
+          <select id="detRoundSel" style="width:100%">${rounds.map((r, idx) => `<option value="${r.no}" ${String(r.no)===String(curRound.no)?'selected':''}>${esc(RTYPE[r.type]||r.type)} – Phiên bản ${rounds.length-idx} (${fmtHM(r.at)})</option>`).join('')}</select></div>
+        <div style="flex:1 1 220px;min-width:200px"><label class="f">Lọc kết quả theo cell</label>
+          <div class="cbx" id="detResCbx"><button type="button" class="cbx-btn" id="detResBtn" data-act="detResToggle" aria-haspopup="listbox" aria-expanded="false">${detResLabel()}</button><div class="cbx-pan" id="detResPan" hidden><div class="cbx-list" id="detResList" role="listbox" aria-multiselectable="true">${detResItems()}</div></div></div></div>
+      </div>
+    </div>
+    ${cPageList.length ? `<div style="overflow:auto"><table class="t"><thead><tr><th>Cell name</th><th style="white-space:nowrap">Mã cell</th><th>Trạm</th><th>Xã/Phường</th><th style="white-space:nowrap">Kết quả</th><th style="white-space:nowrap">Thời điểm phản hồi</th></tr></thead><tbody>
+    ${cPageList.map(x => `<tr><td class="mono small">${esc(x.cc.cellName||x.cid)}</td><td class="mono small">${esc(x.cid)}</td><td class="mono small">${esc(x.cc.enbName||x.cc.enb||'–')}</td><td class="small">${esc((XA(x.cc.xaId)||{}).name||'–')}</td><td class="small" style="white-space:nowrap;color:${CELL_RES_COLOR[x.st]}">${CELL_RES_LABEL[x.st]}</td><td class="small muted" style="white-space:nowrap">${x.st==='pending'?'–':fmt(x.at)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px">
+      <span class="small muted">Trang ${detState.cellPage}/${cPages} · Hiển thị ${cPageList.length}/${cTotal} cell (${MSG_PG_SIZE} cell/trang)</span>
+      <div class="row" style="gap:6px">
+        <button type="button" class="btn sm" data-act="detCellPage" data-p="${detState.cellPage-1}" ${detState.cellPage<=1?'disabled':''}>Trước</button>
+        <button type="button" class="btn sm" data-act="detCellPage" data-p="${detState.cellPage+1}" ${detState.cellPage>=cPages?'disabled':''}>Sau</button>
+      </div>
+    </div>` : `<div class="empty">Không có cell phù hợp.</div>`}
+  </div>`;
 }
 
 /* =========================================================================
@@ -2053,6 +2100,9 @@ const A = {
   mfByToggle(){ const pan = $('#mfByPan'), b = $('#mfByBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ mfByRender(); $('#mfByQ').focus(); } },
   mfByPick(el){ msgFilter.by = el.dataset.id || ''; msgFilter.byq = ''; const pan = $('#mfByPan'); if (pan) pan.hidden = true; const b = $('#mfByBtn'); if (b) b.setAttribute('aria-expanded','false'); mfByRender(); },
   mfPage(el){ const p = Number(el.dataset.p); if (p >= 1){ msgFilter.page = p; render(); window.scrollTo(0,0); } },
+  detResToggle(){ const pan = $('#detResPan'), b = $('#detResBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); },
+  detCellPage(el){ const p = Number(el.dataset.p); if (p >= 1){ detState.cellPage = p; render(); } },
+  detLogPage(el){ const p = Number(el.dataset.p); if (p >= 1){ detState.logPage = p; render(); } },
   setDur(el){ F.duration = Number(el.dataset.v); const i = document.querySelector('[data-f=duration]'); if (i) i.value = F.duration; composeRefresh(); },
   cbxToggle(){ const pan = $('#tplPan'), b = $('#tplBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ const q = $('#tplQ'); q.focus(); const sel = pan.querySelector('.sel'); if (sel) sel.scrollIntoView({block:'nearest'}); } },
   cbxPick(el){ F.templateId = el.dataset.id; F.tq = ''; const tm = S.templates.find(x => x.id===F.templateId); if (tm){ F.header = tm.header; F.body = tm.body; F.priority = tm.mi; const ps = document.querySelector('[data-f=priority]'); if (ps) ps.value = tm.mi; } clearErr('templateId'); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
@@ -2238,7 +2288,7 @@ document.addEventListener('click', ev => {
   const m = $('#umenu'); if (m && m.classList.contains('open') && !ev.target.closest('.who')) m.classList.remove('open');
   const tp = $('#tplPan'); if (tp && !tp.hidden && !ev.target.closest('#tplCbx')){ tp.hidden = true; $('#tplBtn').setAttribute('aria-expanded','false'); }
   const vp = $('#vpPan'); if (vp && !vp.hidden && !ev.target.closest('#vpCbx') && !ev.target.closest('[data-act=rmXa]')){ vp.hidden = true; $('#vpBtn').setAttribute('aria-expanded','false'); }
-  for (const [id, bId, cId] of [['#mfStPan','#mfStBtn','#mfStCbx'],['#mfVpPan','#mfVpBtn','#mfVpCbx'],['#mfByPan','#mfByBtn','#mfByCbx']]){
+  for (const [id, bId, cId] of [['#mfStPan','#mfStBtn','#mfStCbx'],['#mfVpPan','#mfVpBtn','#mfVpCbx'],['#mfByPan','#mfByBtn','#mfByCbx'],['#detResPan','#detResBtn','#detResCbx']]){
     const p = $(id); if (p && !p.hidden && !ev.target.closest(cId)){ p.hidden = true; $(bId).setAttribute('aria-expanded','false'); }
   }
   if (ev.target.closest('[data-stop]')) { ev.stopPropagation(); return; }
@@ -2270,7 +2320,7 @@ document.addEventListener('submit', ev => {
   if (k==='settings') return saveSettings(fd);
 });
 document.addEventListener('keydown', ev => { if (ev.key==='Escape'){
-  for (const [id, bId] of [['#vpPan','#vpBtn'],['#tplPan','#tplBtn'],['#mfStPan','#mfStBtn'],['#mfVpPan','#mfVpBtn'],['#mfByPan','#mfByBtn']]){
+  for (const [id, bId] of [['#vpPan','#vpBtn'],['#tplPan','#tplBtn'],['#mfStPan','#mfStBtn'],['#mfVpPan','#mfVpBtn'],['#mfByPan','#mfByBtn'],['#detResPan','#detResBtn']]){
     const p = $(id); if (p && !p.hidden){ p.hidden = true; const b = $(bId); b.setAttribute('aria-expanded','false'); b.focus(); }
   }
 } });
@@ -2295,6 +2345,8 @@ document.addEventListener('input', ev => {
 function repCellRefresh(){ const m = S.messages.find(x => x.id===window.__repId); if (!m) return; const r = repCellRows(m); $('#cellTb').innerHTML = r.rows; $('#cellCnt').textContent = `${nf(r.n)}/${nf(m.cells.length)} cell`; }
 document.addEventListener('change', ev => {
   const t = ev.target;
+  if (t.id === 'detRoundSel'){ detState.roundNo = t.value; detState.cellPage = 1; render(); return; }
+  if (t.dataset.detres){ const s = t.dataset.detres; detState.resSts = t.checked ? [...new Set([...detState.resSts, s])] : detState.resSts.filter(x => x !== s); detState.cellPage = 1; render(); const pan = $('#detResPan'), b = $('#detResBtn'); if (pan && b){ pan.hidden = false; b.setAttribute('aria-expanded','true'); } return; }
   if (t.dataset.mfst){ const s = t.dataset.mfst; msgFilter.sts = t.checked ? [...new Set([...msgFilter.sts, s])] : msgFilter.sts.filter(x => x !== s); mfStRender(); return; }
   if (t.dataset.mfprov){ const xs = S.xas.filter(x => x.provinceId===t.dataset.mfprov).map(x => x.id); msgFilter.areas = t.checked ? [...new Set([...msgFilter.areas, ...xs])] : msgFilter.areas.filter(a => !xs.includes(a)); mfVpRender(); return; }
   if (t.dataset.mfxa){ msgFilter.areas = t.checked ? [...new Set([...msgFilter.areas, t.dataset.mfxa])] : msgFilter.areas.filter(a => a !== t.dataset.mfxa); mfVpRender(); return; }
