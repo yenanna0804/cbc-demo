@@ -139,7 +139,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   mid = await boot('U1', mutateLive, { status: 'broadcasting', pendingUpdate: true });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=cancelAction]'); await p.waitForTimeout(200);
-  await full('4-01-thu-hoi-cap-nhat-noi-dung', 'Hộp thoại xác nhận Thu hồi cập nhật nội dung (không có ô lý do, chuyển phiên bản về Nháp, nút Đóng và Thu hồi cập nhật)', G4, { png: '/tmp/verify_4214_cancel_upd.png' });
+  await full('4-01-thu-hoi-cap-nhat-noi-dung', 'Hộp thoại xác nhận Thu hồi cập nhật nội dung (không có ô lý do, chuyển phiên bản về Nháp, nút Thu hồi cập nhật và Huỷ)', G4, { png: '/tmp/verify_4214_cancel_upd.png' });
 
   // 5-01: 4.2.15 Phát lại bản tin sau khi dừng (Bật OTP)
   mid = await boot('U1', mutateLive, { status: 'stopped', otpBroadcast: true });

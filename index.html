@@ -2316,9 +2316,8 @@ const A = {
       toast('Yêu cầu cập nhật nội dung không còn hiệu lực.', 'err'); render(); return;
     }
     const a = m.pendingAction;
-    modal(`Thu hồi cập nhật nội dung bản tin ${m.code}`, `<div class="alert info">Yêu cầu cập nhật nội dung đang chờ duyệt sẽ chuyển về Nháp để chỉnh sửa và gửi duyệt lại. Nội dung đang phát trên mạng không thay đổi.</div>
-      <div class="kv small"><div>Phiên bản</div><div>Phiên bản ${a.verNo || 2}</div><div>Người tạo</div><div>${esc(U(a.by).name)}</div><div>Tiêu đề mới</div><div><b>${esc(a.header || m.header)}</b></div></div>`,
-      `<button class="btn" data-act="closeModal">Đóng</button><button class="btn pri" data-act="cancelActionOk" data-id="${m.id}">Thu hồi cập nhật</button>`);
+    modal(`Thu hồi cập nhật nội dung bản tin ${m.code}`, `<div class="alert info">Yêu cầu cập nhật nội dung đang chờ duyệt sẽ được rút về Nháp để chỉnh sửa lại. Bản tin vẫn giữ nguyên trạng thái hiện tại.</div>`,
+      `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="cancelActionOk" data-id="${m.id}">Thu hồi cập nhật</button>`);
   },
   cancelActionOk(el){
     const m = S.messages.find(x => x.id===el.dataset.id);
