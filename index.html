@@ -410,8 +410,8 @@ function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ toast('Không l�
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
 function save(){ lsSet(LS_KEY, JSON.stringify(S)); }
 
-/* Đếm ký tự & số trang CB: 1 trang = 82 octet → 93 ký tự GSM 7-bit hoặc 41 ký tự UCS-2 */
-const MAX_CHARS = 650; /* URD 3.1 chức năng 5: tối đa 2 trang CB (650 ký tự) */
+/* Đếm ký tự & số trang CB: 1 trang = 82 octet → 93 ký tự GSM 7-bit hoặc 41 ký tự UCS-2; tối đa 15 trang CB (3GPP TS 23.041) */
+const MAX_PAGES = 15;
 function measure(text){
   text = text || '';
   let gsm = true, septets = 0;
@@ -420,9 +420,9 @@ function measure(text){
     else if (GSM_EXT.includes(ch)) septets += 2;
     else { gsm = false; break; }
   }
-  if (gsm) return {cs:'Không dấu (GSM 7-bit)', len:septets, per:93, pages: Math.max(1, Math.ceil(septets/93))};
+  if (gsm) return {cs:'Không dấu (GSM 7-bit)', len:septets, per:93, max:MAX_PAGES*93, pages: Math.max(1, Math.ceil(septets/93))};
   const len = text.length;
-  return {cs:'Có dấu (UCS-2)', len, per:41, pages: Math.max(1, Math.ceil(len/41))};
+  return {cs:'Có dấu (UCS-2)', len, per:41, max:MAX_PAGES*41, pages: Math.max(1, Math.ceil(len/41))};
 }
 
 /* ---------- dữ liệu mẫu ---------- */
@@ -904,7 +904,7 @@ function route(){
 const go = h => { if (location.hash === h) render(); else location.hash = h; };
 
 const NAV = [
-  {g:'Phát tin cảnh báo', roles:['SO','PD','QT']},
+  {g:'Quản lý bản tin', roles:['SO','PD','QT']},
   {p:['msg.view'], h:'#/messages', n:'messages', t:'Bản tin cảnh báo', ic:'✉', roles:['SO','PD','QT'], also:['msg','compose','approvals'], cnt:true},
   {g:'Theo dõi và báo cáo', roles:['SO','PD','QT']},
   {p:['report.view'], h:'#/reports', n:'reports', t:'Báo cáo chiến dịch', ic:'▤', roles:['SO','PD','QT']},
@@ -1212,7 +1212,7 @@ function viewCompose(r){
   <div class="compose"><div>
     <div class="card mb"><div class="hd"><span class="secno">1</span><h2>Thông tin chiến dịch</h2></div><div class="bd grid g2">
       <div class="${e.campaign?'has-err':''}"><label class="f">Tên chiến dịch <span class="req">*</span></label><input type="text" autocomplete="off" data-f="campaign" value="${esc(F.campaign)}" maxlength="150" placeholder="VD: Bão số 7 – sơ tán ven biển">${er('campaign')}</div>
-      <div class="${e.docNo?'has-err':''}"><label class="f">Số văn bản yêu cầu <span class="req">*</span></label><input type="text" autocomplete="off" data-f="docNo" value="${esc(F.docNo)}" maxlength="60" placeholder="VD: 125/BCĐ-PCTT">${er('docNo')}<div class="hint">Số công văn của cơ quan chức năng yêu cầu phát tin.</div></div>
+      <div class="${e.docNo?'has-err':''}"><label class="f">Số công văn <span class="req">*</span></label><input type="text" autocomplete="off" data-f="docNo" value="${esc(F.docNo)}" maxlength="60" placeholder="VD: 125/BCĐ-PCTT">${er('docNo')}<div class="hint">Số công văn của cơ quan chức năng yêu cầu phát tin.</div></div>
     </div></div>
     <div class="card mb"><div class="hd"><span class="secno">2</span><h2>Nội dung bản tin</h2></div><div class="ctabs">
         <label><input type="radio" name="mode" value="template" data-f="mode" ${F.mode==='template'?'checked':''}><span>Theo mẫu trong thư viện</span></label>
@@ -1291,8 +1291,8 @@ function varBox(){
   return vs.length ? `<label class="f">Giá trị các biến (${vs.length})</label><div class="grid g2">${vs.map(v => `<div class="${e['var_'+v]?'has-err':''}"><label class="f small" style="font-weight:400">{${esc(v)}} <span class="req">*</span></label><input type="text" autocomplete="off" data-var="${esc(v)}" value="${esc(F.vars[v]||'')}" placeholder="${/link/i.test(v)?'https://…':''}">${e['var_'+v]?`<div class="ferr">${esc(e['var_'+v])}</div>`:''}</div>`).join('')}</div>` : '';
 }
 function cntHtml(){
-  const ms = measure(composeText()), over = ms.len > MAX_CHARS;
-  return `<span class="small" style="color:${over?'var(--err)':'var(--muted)'}"><b>${nf(ms.len)}</b>/${nf(MAX_CHARS)} ký tự · <b>${ms.pages}</b> trang CB · ${ms.cs}</span>`;
+  const ms = measure(composeText()), over = ms.pages > MAX_PAGES;
+  return `<span class="small" style="color:${over?'var(--err)':'var(--muted)'}"><b>${nf(ms.len)}</b>/${nf(ms.max)} ký tự · <b>${ms.pages}</b>/${MAX_PAGES} trang CB · ${ms.cs}</span>`;
 }
 function composeArea(){
   return `<div class="grid g2"><div>
@@ -1338,8 +1338,8 @@ function previewHtml(text, mi, html){
   const ms = measure(text);
   return `<div class="phone"><div class="screen"><div class="alertbox"><div class="ttl">⚠ ${esc(PRI(mi).vi)}</div>
     <div class="msg">${text ? linkify(html || esc(text)) : '<span class="faint">Nội dung bản tin sẽ hiển thị ở đây.</span>'}</div><div class="okb">ĐÃ HIỂU</div></div></div></div>
-    <div class="stats"><div><b style="color:${ms.len>MAX_CHARS?'var(--err)':'inherit'}">${nf(ms.len)}/${nf(MAX_CHARS)}</b><span>ký tự</span></div><div><b>${ms.pages}</b><span>trang CB</span></div><div><b style="font-size:13px">${ms.per}</b><span>ký tự/trang</span></div></div>
-    <div class="small muted" style="margin-top:8px">Bộ ký tự: ${ms.cs}. Hiển thị thực tế phụ thuộc thiết bị của người dân.${ms.len>MAX_CHARS?` <span style="color:var(--err)">Vượt ${nf(MAX_CHARS)} ký tự.</span>`:''}</div>`;
+    <div class="stats"><div><b style="color:${ms.pages>MAX_PAGES?'var(--err)':'inherit'}">${nf(ms.len)}/${nf(ms.max)}</b><span>ký tự</span></div><div><b>${ms.pages}/${MAX_PAGES}</b><span>trang CB</span></div><div><b style="font-size:13px">${ms.per}</b><span>ký tự/trang</span></div></div>
+    <div class="small muted" style="margin-top:8px">Bộ ký tự: ${ms.cs}. Hiển thị thực tế phụ thuộc thiết bị của người dân.${ms.pages>MAX_PAGES?` <span style="color:var(--err)">Vượt tối đa ${MAX_PAGES} trang CB (${nf(ms.max)} ký tự).</span>`:''}</div>`;
 }
 function composeRefresh(){
   if (!F) return;
@@ -1356,10 +1356,10 @@ function clearErr(key, el){
   const b = $('#errBox'); if (b && b.innerHTML) b.innerHTML = errBoxHtml();
 }
 function validate(forSubmit){
-  // SRS 4.2.2/4.2.3: Lưu nháp kiểm tra tên chiến dịch, mẫu tin, tiêu đề, nội dung, biến, độ dài, chu kỳ, giờ hẹn; Số văn bản + Vùng phát chỉ kiểm tra khi Gửi duyệt.
+  // SRS 4.2.2/4.2.3: Lưu nháp kiểm tra tên chiến dịch, mẫu tin, tiêu đề, nội dung, biến, độ dài, chu kỳ, giờ hẹn; Số công văn + Vùng phát chỉ kiểm tra khi Gửi duyệt.
   const e = {};
   if (!F.campaign.trim()) e.campaign = 'Nhập tên chiến dịch.';
-  if (forSubmit && !F.docNo.trim()) e.docNo = 'Nhập số văn bản yêu cầu.';
+  if (forSubmit && !F.docNo.trim()) e.docNo = 'Nhập số công văn.';
   if (F.mode==='template'){
     const t = S.templates.find(x => x.id===F.templateId);
     if (!t) e.templateId = 'Chọn mẫu tin.';
@@ -1371,7 +1371,8 @@ function validate(forSubmit){
     if (!F.body.trim()) e.body = 'Nhập nội dung.';
     else if (vars(F.body).length) e.body = 'Nội dung còn biến {…} chưa thay giá trị.';
   }
-  if (!e.body && measure(composeText()).len > MAX_CHARS) e.body = `Nội dung vượt ${MAX_CHARS} ký tự (tối đa 2 trang CB).`;
+  const msV = measure(composeText());
+  if (!e.body && msV.pages > MAX_PAGES) e.body = `Nội dung vượt giới hạn tối đa ${MAX_PAGES} trang CB (${nf(msV.max)} ký tự).`;
   if (forSubmit){
     if (!F.areas.length) e.areas = 'Chọn ít nhất một xã/phường.';
     else if (!areaStats(F.areas).cells) e.areas = 'Vùng đã chọn không có cell nào.';
@@ -1483,7 +1484,7 @@ function viewMsg(r){
   <div class="compose"><div>
     <div class="card mb"><div class="hd"><h2>Thông tin chiến dịch và tham số phát</h2></div><div class="bd kv">
       <div>Tên chiến dịch</div><div><b>${esc(m.campaign)}</b></div>
-      <div>Số văn bản yêu cầu</div><div>${esc(m.docNo||'–')}</div>
+      <div>Số công văn</div><div>${esc(m.docNo||'–')}</div>
       <div>Mẫu tin</div><div>${tplObj?`${esc(tplObj.id)} – ${esc(tplObj.header)}`:(m.mode==='template'&&m.templateId?esc(m.templateId):'Soạn tự do')}</div>
       <div>Mức ưu tiên</div><div>${m.priority} – ${esc(PRI(m.priority).vi)}</div>
       <div>Chu kỳ lặp</div><div>${m.repetition} giây</div>
@@ -1627,7 +1628,7 @@ function repCellRows(m){
 function repData(m){
   const s = resStats(m), cs = S.cells.filter(c => m.cells.includes(c.id));
   return {s, enbAll:new Set(cs.map(c => c.enb)).size, enbOk:new Set(cs.filter(c => m.results[c.id]==='ok').map(c => c.enb)).size,
-    info:[['Tên chiến dịch', m.campaign],['Mã chiến dịch', m.code],['Thời gian khởi tạo', fmt(m.createdAt)],['Tiêu đề bản tin', m.header||'–'],['Đơn vị duyệt', m.approverUnit||'–'],['Số văn bản yêu cầu', m.docNo||'–'],
+    info:[['Tên chiến dịch', m.campaign],['Mã chiến dịch', m.code],['Thời gian khởi tạo', fmt(m.createdAt)],['Tiêu đề bản tin', m.header||'–'],['Đơn vị duyệt', m.approverUnit||'–'],['Số công văn', m.docNo||'–'],
       ['Vùng phát', areaText(m.areas, 99)],['Thời lượng phát', `${fmt(m.startAt)} – ${fmt(m.endedAt||m.endAt)} (${dur(m.endedAt ? playedMin(m) : m.duration)})`],['Trạng thái', ST[m.status]]]};
 }
 const pct = v => v.toFixed(2).replace('.', ',') + '%';
@@ -1639,7 +1640,7 @@ function viewReportList(){
   const list = reportRows(), f = repFilter;
   return `<div class="ph"><h1>Báo cáo chiến dịch</h1><span class="sub">${list.length} chiến dịch đã phát</span></div>
   <div class="card"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="repFilter">
-    <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Mã, tên chiến dịch, số văn bản, tiêu đề"></div>
+    <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Mã, tên chiến dịch, số công văn, tiêu đề"></div>
     <div style="min-width:160px"><label class="f">Vùng phát</label>${provSel(f.prov)}</div>
     <div style="min-width:140px"><label class="f">Trạng thái</label><select name="st"><option value="">Tất cả</option><option value="live" ${f.st==='live'?'selected':''}>Đang phát</option><option value="ended" ${f.st==='ended'?'selected':''}>Đã kết thúc</option></select></div>
     <div style="min-width:120px;flex:0 0 120px"><label class="f">Từ ngày</label>${dateIn('from', f.from)}</div><div style="min-width:120px;flex:0 0 120px"><label class="f">Đến ngày</label>${dateIn('to', f.to)}</div>

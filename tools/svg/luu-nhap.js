@@ -1,11 +1,12 @@
 // node luu-nhap.js -> ../../screens/svg/luu-nhap/*.svg + index.html (màn hình, biến thể cho SRS 4.2.3 Lưu nháp)
 // Mở demo qua file://, không cần server.
-const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const { chromium } = (() => { try { return require('playwright'); } catch { return require('playwright-core'); } })(); const fs = require('fs'); const path = require('path');
 const BASE = 'file://' + path.join(__dirname, '../../index.html'), OUT = path.join(__dirname, '../../screens/svg/luu-nhap');
 const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  const launchOpts = fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome' } : {};
+  const b = await chromium.launch(launchOpts); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   let n = 0; const list = [];
   const open = async (hash = '#/messages/new') => { await p.goto(BASE); await p.evaluate(() => { localStorage.clear(); }); await p.goto(BASE + '?v=' + (n++));
     await p.evaluate(() => localStorage.setItem('cbc_demo_session_v1', JSON.stringify({ uid: 'U1', at: Date.now() })));
