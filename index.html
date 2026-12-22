@@ -1535,7 +1535,7 @@ function resultCard(m){
     <div style="overflow:auto"><table class="t"><thead><tr><th style="white-space:nowrap">Loại lệnh</th><th style="white-space:nowrap">Phiên bản</th><th style="white-space:nowrap">Serial Number</th><th class="num" style="white-space:nowrap">Số lần phát</th><th style="white-space:nowrap">Thời điểm tạo</th><th style="white-space:nowrap">Người gửi</th><th>Lý do</th><th>Tổng hợp kết quả cell</th></tr></thead><tbody>
     ${rounds.map((r, idx) => { const st = rStats(r), k = isKill(r.type);
       return `<tr><td class="small"><b>${esc(RTYPE[r.type]||r.type)}</b></td><td class="small" style="white-space:nowrap">Phiên bản ${rounds.length - idx}</td><td class="mono small">${esc(r.serial||'–')}</td><td class="num small">${k?'–':nf(per)}</td><td class="small muted" style="white-space:nowrap">${fmt(r.at)}</td><td class="small">${r.by==='SYS'?'Hệ thống':esc(U(r.by).name)}</td><td class="small">${esc(r.note||'–')}</td>
-        <td class="small"><span style="color:var(--ok)">${nf(st.ok)} thành công</span> · <span style="color:var(--err)">${nf(st.fail)} lỗi</span> · <span class="muted">${nf(st.pending)} chờ phản hồi</span> · <span style="color:var(--warn)">${nf(st.unknown)} không xác định</span></td></tr>`; }).join('')}
+        <td class="small" style="white-space:nowrap;line-height:1.5"><div style="color:var(--ok)">${nf(st.ok)} thành công</div><div style="color:var(--err)">${nf(st.fail)} lỗi</div><div class="muted">${nf(st.pending)} chờ phản hồi</div><div style="color:var(--warn)">${nf(st.unknown)} không xác định</div></td></tr>`; }).join('')}
     </tbody></table></div>
     <div class="bd" style="border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)">
       <div class="filters" style="margin-bottom:0">
