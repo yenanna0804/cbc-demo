@@ -326,13 +326,16 @@ const PERMS = [
   ]},
   {g:'Quản lý danh mục (4.5)', items:[
     ['DM_CMAS_XEM_DS','Xem danh sách mức ưu tiên CMAS'],['DM_CMAS_TRANG_THAI','Cập nhật trạng thái mức ưu tiên CMAS'],
-    ['DM_CELL_TRA_CUU','Tra cứu danh sách Cell'],['DM_THAM_SO_CAU_HINH','Cấu hình tham số hệ thống']
+    ['DM_CELL_TRA_CUU','Tra cứu danh sách Cell']
   ]},
   {g:'Quản trị người dùng (4.6)', items:[
     ['QT_TK_XEM_DS','Xem danh sách tài khoản'],['QT_TK_THEM','Thêm tài khoản'],['QT_TK_SUA','Sửa tài khoản'],
     ['QT_TK_KHOA','Khoá / Mở khoá tài khoản'],['QT_TK_DAT_LAI_MK','Đặt lại mật khẩu'],['QT_TK_IMPORT','Import tài khoản'],
     ['QT_VT_XEM_DS','Xem danh sách vai trò'],['QT_VT_THEM','Thêm vai trò'],['QT_VT_SUA','Sửa vai trò'],
-    ['QT_VT_XOA','Xoá vai trò'],['QT_VT_GAN_QUYEN','Gán quyền cho vai trò'],['QT_NK_XEM','Xem nhật ký hệ thống']
+    ['QT_VT_XOA','Xoá vai trò'],['QT_VT_GAN_QUYEN','Gán quyền cho vai trò']
+  ]},
+  {g:'Quản trị hệ thống (4.7)', items:[
+    ['DM_THAM_SO_CAU_HINH','Cấu hình tham số hệ thống'],['QT_NK_XEM','Xem nhật ký hệ thống']
   ]}
 ];
 const PERM_ALL = PERMS.flatMap(g => g.items.map(i => i[0]));
@@ -546,12 +549,12 @@ function seed(){
   seedMessages();
   const t0 = now();
   S.logs = [
-    {id:uid('L'), at:t0-5*60e3, by:'U5', group:'Vai trò', action:'Gán quyền cho vai trò', target:'Người soạn thảo (16/38 quyền)', level:'Quan trọng', objType:'Vai trò', objId:'SO', result:'Thành công', failReason:'', ip:'10.10.24.18'},
-    {id:uid('L'), at:t0-18*60e3, by:'U2', group:'Bản tin', action:'Gửi duyệt bản tin', target:'Xả lũ thủy điện – sông Vu Gia', level:'Thông tin', objType:'Bản tin', objId:S.messages[1]?S.messages[1].code:'CMP-002', result:'Thành công', failReason:'', ip:'10.10.24.22'},
-    {id:uid('L'), at:t0-42*60e3, by:'SYS', group:'Đăng nhập', action:'Đăng nhập thất bại', target:'soanthao2 · Sai mật khẩu', level:'Cảnh báo', objType:'Tài khoản', objId:'soanthao2', result:'Thất bại', failReason:'Sai mật khẩu', ip:'10.10.24.22'},
-    {id:uid('L'), at:t0-75*60e3, by:'U5', group:'Tài khoản', action:'Sửa tài khoản', target:'soanthao1 (Nguyễn Văn An)', level:'Thông tin', objType:'Tài khoản', objId:'soanthao1', result:'Thành công', failReason:'', ip:'10.10.24.18'},
-    {id:uid('L'), at:t0-140*60e3, by:'U3', group:'Phát tin', action:'Duyệt và phát bản tin', target:'Bão số 6 – sơ tán ven biển', level:'Quan trọng', objType:'Bản tin', objId:S.messages[0]?S.messages[0].code:'CMP-001', result:'Thành công', failReason:'', ip:'10.10.24.31'},
-    {id:uid('L'), at:t0-190*60e3, by:'SYS', group:'Hệ thống', action:'Khởi tạo dữ liệu demo', target:'CMS Cell Broadcast', level:'Thông tin', objType:'Hệ thống', objId:'SYS', result:'Thành công', failReason:'', ip:'127.0.0.1'}
+    {id:uid('L'), at:t0-5*60e3, by:'U5', group:'Quản trị người dùng', action:'Gán quyền cho vai trò', target:'Người soạn thảo (16/38 quyền)', level:'Quan trọng', objType:'Vai trò', objId:'SO', result:'Thành công', failReason:'', ip:'10.10.24.18'},
+    {id:uid('L'), at:t0-18*60e3, by:'U2', group:'Quản lý bản tin', action:'Gửi duyệt bản tin', target:'Xả lũ thủy điện – sông Vu Gia', level:'Thông tin', objType:'Bản tin', objId:S.messages[1]?S.messages[1].code:'CMP-002', result:'Thành công', failReason:'', ip:'10.10.24.22'},
+    {id:uid('L'), at:t0-42*60e3, by:'SYS', group:'Truy cập', action:'Đăng nhập thất bại', target:'soanthao2 · Sai mật khẩu', level:'Cảnh báo', objType:'Tài khoản', objId:'soanthao2', result:'Thất bại', failReason:'Sai mật khẩu', ip:'10.10.24.22'},
+    {id:uid('L'), at:t0-75*60e3, by:'U5', group:'Quản trị người dùng', action:'Sửa tài khoản', target:'soanthao1 (Nguyễn Văn An)', level:'Thông tin', objType:'Tài khoản', objId:'soanthao1', result:'Thành công', failReason:'', ip:'10.10.24.18'},
+    {id:uid('L'), at:t0-140*60e3, by:'U3', group:'Quản lý bản tin', action:'Duyệt và phát bản tin', target:'Bão số 6 – sơ tán ven biển', level:'Quan trọng', objType:'Bản tin', objId:S.messages[0]?S.messages[0].code:'CMP-001', result:'Thành công', failReason:'', ip:'10.10.24.31'},
+    {id:uid('L'), at:t0-190*60e3, by:'SYS', group:'Quản trị hệ thống', action:'Khởi tạo dữ liệu demo', target:'CMS Cell Broadcast', level:'Thông tin', objType:'Hệ thống', objId:'SYS', result:'Thành công', failReason:'', ip:'127.0.0.1'}
   ];
 }
 
@@ -910,9 +913,10 @@ const NAV = [
   {g:'Quản lý danh mục', roles:['QT']},
   {p:['cat.manage'], h:'#/catalog/priorities', n:'catalog', tab:'priorities', t:'Mức độ ưu tiên (CMAS)', ic:'!', roles:['QT']},
   {p:['cat.manage'], h:'#/catalog/cells', n:'catalog', tab:'cells', t:'Danh sách Cell', ic:'⇄', roles:['QT'], also:['areas']},
-  {p:['set.manage'], h:'#/settings', n:'settings', t:'Tham số hệ thống', ic:'⚙', roles:['QT']},
   {g:'Quản trị người dùng', roles:['QT']},
   {p:['user.manage','role.manage'], h:'#/users', n:'users', t:'Tài khoản & vai trò', ic:'👤', roles:['QT']},
+  {g:'Quản trị hệ thống', roles:['QT']},
+  {p:['set.manage'], h:'#/settings', n:'settings', t:'Tham số hệ thống', ic:'⚙', roles:['QT']},
   {p:['log.view'], h:'#/logs', n:'logs', t:'Nhật ký hệ thống', ic:'≡', roles:['QT']}];
 const navOk = i => !i.p || hpAny(i.p);
 function navList(){ const v = NAV.filter(i => i.g || navOk(i)); return v.filter((i,k) => !i.g || (v[k+1] && !v[k+1].g)); }
@@ -1898,7 +1902,7 @@ function importCells(text){
    ========================================================================= */
 function viewSettings(){
   const s = S.settings, E = SET_ERR;
-  const T = {repetition:'Số giây giữa 2 lần trạm phát lại bản tin trên cell. CBC chỉ gửi 1 lệnh, trạm tự lặp theo chu kỳ này đến thời điểm hết hạn. Đây là giá trị gán sẵn khi tạo bản tin, người soạn sửa được.', duration:'Dùng để gán sẵn thời điểm hết hạn khi tạo bản tin: thời điểm tạo + số phút này. Người soạn sửa được. Đến thời điểm hết hạn, bản tin chuyển sang Hết hạn.', otpTtl:'Mã OTP dùng được trong số giây này, tính từ lúc gửi. Hết hạn thì phải bấm Gửi lại mã.', otpMaxFail:'Nhập sai mã OTP đủ số lần này thì mã bị huỷ, người dùng phải gửi lại mã mới.', otpSendMax:'Trong Khoảng thời gian giới hạn gửi OTP, mỗi tài khoản được gửi OTP tối đa số lần này, tính cả lần gửi đầu. Gửi đủ số lần thì phải chờ mới gửi tiếp được.', otpSendWindow:'Số phút dùng để đếm số lần gửi OTP, tính ngược từ thời điểm hiện tại.', pwMaxFail:'Nhập sai mật khẩu đủ số lần này trong Khoảng thời gian tính số lần nhập sai thì tài khoản bị tạm khoá.', pwFailWindow:'Số lần sai được đếm trong số phút này, tính từ lần sai đầu tiên. Hết khoảng này thì đếm lại từ 0.', pwLockMin:'Số phút tài khoản bị tạm khoá. Hết thời gian thì tài khoản tự mở, đăng nhập lại được.', sessionTimeout:'Không thao tác quá số phút này thì phiên đăng nhập hết hạn, người dùng phải đăng nhập lại.', simFail:'Chỉ có trong bản demo: tỷ lệ cell giả lập báo lỗi khi phát.', priority:'Mức ưu tiên (Message ID) gán sẵn khi soạn bản tin tự do. Người soạn đổi được khi soạn.', ipLimit:'Có: chỉ cho đăng nhập từ địa chỉ IP thuộc Dải IP được phép đăng nhập. Không: không kiểm tra địa chỉ IP khi đăng nhập.', ipRange:'Danh sách địa chỉ IP hoặc dải IP được phép đăng nhập (vd 10.10.0.0/16). Bắt buộc nhập khi Giới hạn IP đăng nhập = Có.', loginOtp:'Bật: sau khi nhập đúng mật khẩu, người dùng phải nhập mã OTP gửi qua SMS. Tắt: chỉ cần mật khẩu.', otpBroadcast:'Bật: duyệt phát, duyệt cập nhật nội dung và phát lại phải nhập mã OTP gửi qua SMS. Tắt: không cần OTP.'};
+  const T = {repetition:'Khoảng thời gian (giây) giữa 2 lần trạm phát lặp lại bản tin.', duration:'Thời lượng phát mặc định (phút) dùng để tính thời điểm hết hạn của bản tin.', otpTtl:'Thời gian hiệu lực (giây) của mỗi mã OTP tính từ lúc gửi; hết hạn phải yêu cầu gửi lại mã mới.', otpMaxFail:'Số lần nhập sai OTP tối đa cho phép trước khi mã bị huỷ và phải gửi lại mã mới.', otpSendMax:'Số lần tối đa một tài khoản được gửi mã OTP (gồm cả lần đầu) trong Khoảng thời gian giới hạn gửi OTP.', otpSendWindow:'Khung thời gian (phút) tính lùi từ hiện tại để giới hạn tổng số lần gửi OTP của mỗi tài khoản.', pwMaxFail:'Số lần nhập sai mật khẩu tối đa trong Khoảng thời gian tính số lần nhập sai trước khi tài khoản bị tạm khoá.', pwFailWindow:'Khung thời gian (phút) tính từ lần nhập sai mật khẩu đầu tiên; quá thời gian này bộ đếm sai trở về 0.', pwLockMin:'Thời gian (phút) tài khoản bị tạm khoá do nhập sai mật khẩu; hết thời gian tài khoản tự mở khoá lại.', sessionTimeout:'Thời gian không thao tác tối đa (phút) trước khi phiên đăng nhập tự động hết hạn và yêu cầu đăng nhập lại.', simFail:'Chỉ có trong bản demo: tỷ lệ cell giả lập báo lỗi khi phát.', priority:'Mức ưu tiên CMAS áp dụng mặc định khi soạn bản tin tự do.', ipLimit:'Có: chỉ cho phép đăng nhập từ các IP thuộc Dải IP được phép đăng nhập. Không: không giới hạn IP đăng nhập.', ipRange:'Danh sách địa chỉ IP hoặc dải CIDR (VD: 10.10.0.0/16) được phép truy cập hệ thống khi bật Giới hạn IP đăng nhập.', loginOtp:'Bật: yêu cầu nhập mã OTP gửi qua SMS sau khi nhập mật khẩu. Tắt: đăng nhập chỉ cần mật khẩu.', otpBroadcast:'Bật: yêu cầu xác thực OTP qua SMS khi duyệt phát, duyệt cập nhật nội dung và phát lại bản tin. Tắt: không cần OTP.'};
   const tip = k => `<span class="tip" tabindex="0">i<span class="tipbox">${T[k]}</span></span>`;
   const lab = (k,l) => `<label class="f">${l} <span class="req">*</span>${tip(k)}</label>`;
   const er = k => E[k] ? `<div class="ferr">${esc(E[k])}</div>` : '';
@@ -1953,7 +1957,7 @@ function saveSettings(fd){
   const fmtV = (v, k) => SET_RULES[k][2] === 'yn' ? (v ? 'Có' : 'Không') : v === true ? 'Bật' : v === false ? 'Tắt' : (v === '' ? '(trống)' : v);
   const ch = Object.keys(nv).filter(k => (S.settings[k] ?? (SET_RULES[k][2]==='yn' ? false : '')) !== nv[k]);
   if (!ch.length){ toast('Không có thay đổi để lưu.'); render(); return; }
-  ch.forEach(k => { log('Tham số','Cập nhật tham số hệ thống', `${SET_RULES[k][0]}: ${fmtV(S.settings[k] ?? (SET_RULES[k][2]==='yn' ? false : ''), k)} → ${fmtV(nv[k], k)}`); S.settings[k] = nv[k]; });
+  ch.forEach(k => { log('Quản trị hệ thống','Cập nhật tham số hệ thống', `${SET_RULES[k][0]}: ${fmtV(S.settings[k] ?? (SET_RULES[k][2]==='yn' ? false : ''), k)} → ${fmtV(nv[k], k)}`, 'Quan trọng', null, 'Tham số hệ thống', k); S.settings[k] = nv[k]; });
   save(); toast('Đã lưu tham số hệ thống.', 'ok'); render();
 }
 /* ---------- Quản trị người dùng: tài khoản, vai trò, quyền (17/11) ---------- */
@@ -2242,7 +2246,7 @@ function roleDelSave(id){
 }
 let logFilter = {q:'', by:'', group:'', level:'', result:'', from:'', to:'', err:'', page:1};
 const LOG_PG_SIZE = 20;
-const LOG_GROUPS = ['Truy cập','Phát tin cảnh báo','Theo dõi và báo cáo','Quản lý mẫu tin','Quản lý danh mục','Quản trị người dùng','Hệ thống'];
+const LOG_GROUPS = ['Truy cập','Quản lý bản tin','Theo dõi và báo cáo','Quản lý mẫu tin','Quản lý danh mục','Quản trị người dùng','Quản trị hệ thống'];
 function viewLogs(){
   const f = logFilter; let list = S.logs.slice();
   if (!f.err){
