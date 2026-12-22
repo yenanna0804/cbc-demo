@@ -173,6 +173,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   const vi = await p.$$('#secContent [data-var]');
   for (const v of vi) await v.fill('x');
   await p.click('[data-act=saveDraft]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { const t = document.getElementById('toasts'); if (t) t.innerHTML = ''; });
   await p.click('[data-act=submitExisting]'); await p.waitForTimeout(300);
   await full('2-04-gui-duyet-thieu-thong-tin', 'Bấm Gửi duyệt trên màn Chi tiết khi thiếu thông tin bắt buộc: ở lại màn Chi tiết, hiện Alert lỗi', G2);
 
