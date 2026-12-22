@@ -20,7 +20,12 @@ MODULES = [
             ('truy-cap/1-11-otp-loi-sai-qua-so-lan.svg', 'Lỗi nhập sai OTP quá số lần'),
         ]),
         ('4.1.2', 'Đổi mật khẩu', 'doi-mat-khau', [
-            ('truy-cap/2-01-doi-mat-khau.svg', 'Hộp thoại Đổi mật khẩu'),
+            ('truy-cap/2-01-doi-mat-khau.svg', 'Hộp thoại Đổi mật khẩu mặc định'),
+            ('truy-cap/2-02-doi-mat-khau-loi-de-trong.svg', 'Lỗi để trống các trường bắt buộc'),
+            ('truy-cap/2-03-doi-mat-khau-loi-sai-mk-hien-tai.svg', 'Lỗi mật khẩu hiện tại không đúng'),
+            ('truy-cap/2-04-doi-mat-khau-loi-yeu-cau-do-manh.svg', 'Lỗi mật khẩu mới không đạt quy tắc độ mạnh'),
+            ('truy-cap/2-05-doi-mat-khau-loi-trung-mk-cu.svg', 'Lỗi mật khẩu mới trùng mật khẩu hiện tại'),
+            ('truy-cap/2-06-doi-mat-khau-loi-khong-khop.svg', 'Lỗi nhập lại mật khẩu mới không khớp'),
         ]),
         ('4.1.3', 'Đăng xuất', 'dang-xuat', [
             ('truy-cap/3-01-menu-tai-khoan-dang-xuat.svg', 'Menu tài khoản (chọn Đăng xuất)'),
@@ -180,20 +185,6 @@ MODULES = [
             ('danh-muc/3-01-tra-cuu-ds-cell.svg', 'Màn hình Tra cứu danh sách Cell (15 cột phẳng)'),
             ('danh-muc/3-02-tra-cuu-ds-cell-loc-tinh-4g.svg', 'Lọc theo Tỉnh Đà Nẵng & 4G'),
         ]),
-        ('4.5.4', 'Cấu hình tham số hệ thống', 'cau-hinh-tham-so', [
-            ('tham-so-ip/0-1-man-khong.svg', 'Toàn màn – Giới hạn IP = Không'),
-            ('tham-so-ip/0-2-man-co-dang-focus.svg', 'Toàn màn – Giới hạn IP = Có (đang nhập)'),
-            ('tham-so-ip/0-3-man-co-da-nhap.svg', 'Toàn màn – Giới hạn IP = Có (đã nhập dải IP)'),
-            ('tham-so-ip/1-khong.svg', 'Khung IP – Không giới hạn'),
-            ('tham-so-ip/2-co-dang-focus.svg', 'Khung IP – Có (focus)'),
-            ('tham-so-ip/3-co-loi-de-trong.svg', 'Khung IP – lỗi để trống dải IP'),
-            ('tham-so-ip/4-co-da-nhap.svg', 'Khung IP – đã nhập dải IP'),
-            ('tham-so-ip/5-muc-uu-tien-dropdown-mo.svg', 'Dropdown Mức ưu tiên mặc định mở'),
-            ('tham-so-ip/6-muc-uu-tien-da-doi.svg', 'Đã đổi Mức ưu tiên mặc định'),
-            ('tham-so-ip/7-otp-mac-dinh.svg', 'Khung OTP – mặc định (Bật)'),
-            ('tham-so-ip/8-otp-tat.svg', 'Khung OTP – Tắt'),
-            ('tham-so-ip/9-otp-loi.svg', 'Khung OTP – lỗi giá trị'),
-        ]),
     ]),
     ('4.6', 'Module 4.6 – Quản trị người dùng', [
         ('4.6.1', 'Xem danh sách tài khoản', 'xem-danh-sach-tai-khoan', [
@@ -231,7 +222,23 @@ MODULES = [
         ('4.6.11', 'Gán quyền cho vai trò', 'gan-quyen-cho-vai-tro', [
             ('nguoi-dung/2-05-gan-quyen-cho-vai-tro.svg', 'Hộp thoại Gán 38 quyền (tự chọn & khoá quyền phụ thuộc ⓘ)'),
         ]),
-        ('4.6.12', 'Xem nhật ký hệ thống', 'xem-nhat-ky-he-thong', [
+    ]),
+    ('4.7', 'Module 4.7 – Quản trị hệ thống', [
+        ('4.7.1', 'Cấu hình tham số hệ thống', 'cau-hinh-tham-so', [
+            ('tham-so-ip/0-1-man-khong.svg', 'Toàn màn – Giới hạn IP = Không'),
+            ('tham-so-ip/0-2-man-co-dang-focus.svg', 'Toàn màn – Giới hạn IP = Có (đang nhập)'),
+            ('tham-so-ip/0-3-man-co-da-nhap.svg', 'Toàn màn – Giới hạn IP = Có (đã nhập dải IP)'),
+            ('tham-so-ip/1-khong.svg', 'Khung IP – Không giới hạn'),
+            ('tham-so-ip/2-co-dang-focus.svg', 'Khung IP – Có (focus)'),
+            ('tham-so-ip/3-co-loi-de-trong.svg', 'Khung IP – lỗi để trống dải IP'),
+            ('tham-so-ip/4-co-da-nhap.svg', 'Khung IP – đã nhập dải IP'),
+            ('tham-so-ip/5-muc-uu-tien-dropdown-mo.svg', 'Dropdown Mức ưu tiên mặc định mở'),
+            ('tham-so-ip/6-muc-uu-tien-da-doi.svg', 'Đã đổi Mức ưu tiên mặc định'),
+            ('tham-so-ip/7-otp-mac-dinh.svg', 'Khung OTP – mặc định (Bật)'),
+            ('tham-so-ip/8-otp-tat.svg', 'Khung OTP – Tắt'),
+            ('tham-so-ip/9-otp-loi.svg', 'Khung OTP – lỗi giá trị'),
+        ]),
+        ('4.7.2', 'Xem nhật ký hệ thống', 'xem-nhat-ky-he-thong', [
             ('nguoi-dung/3-01-nhat-ky-he-thong.svg', 'Màn hình Nhật ký hệ thống (10 cột + 6 bộ lọc)'),
         ]),
     ]),

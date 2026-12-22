@@ -77,9 +77,42 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
     fs.copyFileSync(path.join(SVG_ROOT, src), path.join(OUT_TC, dst + '.svg'));
     tcList.push({ file: dst, title, group: TC1 });
   }
-  // 4.1.2 Đổi mật khẩu (từ nguoi-dung/4-01-doi-mat-khau.svg)
-  fs.copyFileSync(path.join(SVG_ROOT, 'nguoi-dung/4-01-doi-mat-khau.svg'), path.join(OUT_TC, '2-01-doi-mat-khau.svg'));
-  tcList.push({ file: '2-01-doi-mat-khau', title: 'Hộp thoại Đổi mật khẩu (quy tắc >= 8 ký tự hoa/thường/số/đặc biệt, đăng xuất phiên khác)', group: TC2 });
+  // 4.1.2 Đổi mật khẩu (mặc định + 5 biến thể báo lỗi)
+  await boot('U1');
+  await goHash('#/messages');
+  const openPw = async () => {
+    await p.click('[data-act=toggleMenu]'); await p.waitForTimeout(150);
+    await p.click('[data-act=changePw]'); await p.waitForTimeout(200);
+  };
+  await openPw();
+  await snap(OUT_TC, tcList, '2-01-doi-mat-khau', 'Hộp thoại Đổi mật khẩu mặc định', TC2);
+  // 2-02: để trống
+  await p.click('[data-act=pwSave]'); await p.waitForTimeout(150);
+  await snap(OUT_TC, tcList, '2-02-doi-mat-khau-loi-de-trong', 'Đổi mật khẩu – lỗi để trống các trường bắt buộc', TC2, { png: '/tmp/verify_412_err1.png' });
+  // 2-03: sai mật khẩu hiện tại
+  await p.fill('#pwF [name=p0]', 'SaiMK@123');
+  await p.fill('#pwF [name=p1]', 'Moi@2026');
+  await p.fill('#pwF [name=p2]', 'Moi@2026');
+  await p.click('[data-act=pwSave]'); await p.waitForTimeout(150);
+  await snap(OUT_TC, tcList, '2-03-doi-mat-khau-loi-sai-mk-hien-tai', 'Đổi mật khẩu – lỗi mật khẩu hiện tại không đúng', TC2);
+  // 2-04: mật khẩu mới không đạt yêu cầu độ mạnh
+  await p.fill('#pwF [name=p0]', 'Demo@123');
+  await p.fill('#pwF [name=p1]', '123456');
+  await p.fill('#pwF [name=p2]', '123456');
+  await p.click('[data-act=pwSave]'); await p.waitForTimeout(150);
+  await snap(OUT_TC, tcList, '2-04-doi-mat-khau-loi-yeu-cau-do-manh', 'Đổi mật khẩu – lỗi mật khẩu mới không đạt quy tắc độ mạnh', TC2, { png: '/tmp/verify_412_err2.png' });
+  // 2-05: mật khẩu mới trùng mật khẩu cũ
+  await p.fill('#pwF [name=p0]', 'Demo@123');
+  await p.fill('#pwF [name=p1]', 'Demo@123');
+  await p.fill('#pwF [name=p2]', 'Demo@123');
+  await p.click('[data-act=pwSave]'); await p.waitForTimeout(150);
+  await snap(OUT_TC, tcList, '2-05-doi-mat-khau-loi-trung-mk-cu', 'Đổi mật khẩu – lỗi mật khẩu mới trùng mật khẩu hiện tại', TC2);
+  // 2-06: mật khẩu nhập lại không khớp
+  await p.fill('#pwF [name=p0]', 'Demo@123');
+  await p.fill('#pwF [name=p1]', 'Moi@2026');
+  await p.fill('#pwF [name=p2]', 'Khac@2026');
+  await p.click('[data-act=pwSave]'); await p.waitForTimeout(150);
+  await snap(OUT_TC, tcList, '2-06-doi-mat-khau-loi-khong-khop', 'Đổi mật khẩu – lỗi nhập lại mật khẩu mới không khớp', TC2);
 
   // 4.1.3 Đăng xuất (xuất mới từ dom2svg.js đã sửa z-index)
   await boot('U1');
