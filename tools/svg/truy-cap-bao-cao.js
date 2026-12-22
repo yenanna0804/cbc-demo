@@ -1,0 +1,177 @@
+// node truy-cap-bao-cao.js -> ../../screens/svg/truy-cap/ (4.1) & ../../screens/svg/bao-cao/ (4.3)
+const { chromium } = (() => { try { return require('playwright'); } catch { return require('playwright-core'); } })();
+const fs = require('fs'), path = require('path');
+const BASE = 'file://' + path.join(__dirname, '../../index.html');
+const SVG_ROOT = path.join(__dirname, '../../screens/svg');
+const OUT_TC = path.join(SVG_ROOT, 'truy-cap');
+const OUT_BC = path.join(SVG_ROOT, 'bao-cao');
+const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
+
+function galleryHtml(title, heading, zipName, list) {
+  const groups = [...new Set(list.map(x => x.group))];
+  return `<!doctype html><html lang="vi"><meta charset="utf-8"><title>${title}</title><link rel="stylesheet" href="../../../fonts/public-sans.css">
+<style>body{font-family:'Public Sans',system-ui,sans-serif;margin:24px;color:#1b1f24}h1{font-size:22px;margin:0 0 10px}h2{font-size:17px;margin-top:28px}.top-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}.c{border:1px solid #d5d9df;border-radius:3px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:8px}.c img{width:100%;border:1px solid #e8eaee}.c p{margin:0;font-size:14px;flex:1}.c .acts{display:flex;gap:8px;align-items:center}.dl{display:inline-block;background:#4767a4;color:#fff;padding:6px 12px;border-radius:2px;text-decoration:none;font-weight:600;font-size:14px}.dl:hover{background:#3a5791}.dl.sec{background:#fff;color:#333;border:1px solid #d5d9df}.dl.sec:hover{background:#f5f6f8}a{color:#4767a4}</style>
+<h1>${heading}</h1>
+<div class="top-bar"><a href="../index.html">← Mục lục SVG</a><a class="dl" href="${zipName}" download>⬇ Tải tất cả (.zip)</a></div>
+${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g).map(x => `<div class="c"><a href="${x.file}.svg" target="_blank"><img src="${x.file}.svg" loading="lazy"></a><p><b>${x.file}</b> – ${x.title}</p><div class="acts"><a class="dl" href="${x.file}.svg" download>⬇ Tải xuống (.svg)</a><a class="dl sec" href="${x.file}.svg" target="_blank">Xem ảnh</a></div></div>`).join('')}</div>`).join('')}</html>`;
+}
+
+(async () => {
+  fs.mkdirSync(OUT_TC, { recursive: true });
+  fs.mkdirSync(OUT_BC, { recursive: true });
+  const opts = fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome' } : {};
+  const b = await chromium.launch(opts);
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  const errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  let n = 0;
+
+  const boot = async (uid = 'U1', mutateFn = null) => {
+    await p.goto(BASE);
+    await p.evaluate(() => localStorage.clear());
+    await p.goto(BASE + '?v=' + (n++));
+    await p.waitForTimeout(300);
+    await p.evaluate(u => localStorage.setItem('cbc_demo_session_v1', JSON.stringify({ uid: u, at: Date.now() })), uid);
+    if (mutateFn) await p.evaluate(mutateFn);
+  };
+  const goHash = async (hash) => {
+    await p.goto(BASE + '?v=' + (n++) + hash);
+    await p.waitForTimeout(450);
+  };
+  async function snap(outDir, list, file, title, group, opts2 = {}) {
+    const { alsoRoot = null, png = null } = opts2;
+    await p.mouse.move(1430, 890);
+    await p.addScriptTag({ content: conv });
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(150);
+    if (png) await p.screenshot({ path: png, fullPage: true });
+    const svg = await p.evaluate(() => dom2svg());
+    fs.writeFileSync(path.join(outDir, file + '.svg'), svg);
+    if (alsoRoot) fs.writeFileSync(path.join(SVG_ROOT, alsoRoot), svg);
+    list.push({ file, title, group });
+    console.log(path.basename(outDir) + '/' + file, (svg.length / 1024).toFixed(0) + ' KB');
+  }
+
+  // =========================================================================
+  // 1. MODULE 4.1 – TRUY CẬP (4.1.1 – 4.1.3)
+  // =========================================================================
+  const tcList = [];
+  const TC1 = '1. Đăng nhập & Xác thực OTP (SRS 4.1.1)';
+  const TC2 = '2. Đổi mật khẩu (SRS 4.1.2)';
+  const TC3 = '3. Đăng xuất (SRS 4.1.3)';
+
+  const loginCopies = [
+    ['01-dang-nhap.svg', '1-01-dang-nhap', 'Màn hình Đăng nhập mặc định'],
+    ['02-dang-nhap-loi-khi-bam-dang-nhap-de-trong.svg', '1-02-dang-nhap-loi-de-trong', 'Đăng nhập – lỗi khi để trống tên đăng nhập hoặc mật khẩu'],
+    ['03-dang-nhap-loi-sai-ten-dang-nhap-hoac-mat-khau.svg', '1-03-dang-nhap-loi-sai-thong-tin', 'Đăng nhập – lỗi sai tên đăng nhập hoặc mật khẩu'],
+    ['04-dang-nhap-loi-tai-khoan-tam-khoa.svg', '1-04-dang-nhap-loi-tam-khoa', 'Đăng nhập – lỗi tài khoản đang tạm khoá do sai mật khẩu'],
+    ['05-dang-nhap-loi-tai-khoan-da-khoa.svg', '1-05-dang-nhap-loi-da-khoa', 'Đăng nhập – lỗi tài khoản đã bị khoá'],
+    ['06-dang-nhap-loi-tai-khoan-chua-phan-quyen.svg', '1-06-dang-nhap-loi-chua-phan-quyen', 'Đăng nhập – lỗi tài khoản chưa được phân quyền'],
+    ['07-dang-nhap-loi-gui-otp-qua-so-lan.svg', '1-07-dang-nhap-loi-gui-otp-qua-so-lan', 'Đăng nhập – lỗi gửi OTP quá số lần cho phép'],
+    ['08-xac-thuc-otp-khi-dang-nhap-kem-sms-mo-phong.svg', '1-08-xac-thuc-otp', 'Màn hình Xác thực OTP (kèm tin nhắn SMS mô phỏng)'],
+    ['09-xac-thuc-otp-loi-ma-otp-khong-dung.svg', '1-09-otp-loi-khong-dung', 'Xác thực OTP – lỗi mã OTP không đúng'],
+    ['10-xac-thuc-otp-loi-ma-otp-het-hieu-luc.svg', '1-10-otp-loi-het-hieu-luc', 'Xác thực OTP – lỗi mã OTP hết hiệu lực'],
+    ['11-dang-nhap-loi-nhap-sai-otp-qua-so-lan.svg', '1-11-otp-loi-sai-qua-so-lan', 'Xác thực OTP – lỗi nhập sai OTP quá số lần cho phép'],
+  ];
+  for (const [src, dst, title] of loginCopies) {
+    fs.copyFileSync(path.join(SVG_ROOT, src), path.join(OUT_TC, dst + '.svg'));
+    tcList.push({ file: dst, title, group: TC1 });
+  }
+  // 4.1.2 Đổi mật khẩu (từ nguoi-dung/4-01-doi-mat-khau.svg)
+  fs.copyFileSync(path.join(SVG_ROOT, 'nguoi-dung/4-01-doi-mat-khau.svg'), path.join(OUT_TC, '2-01-doi-mat-khau.svg'));
+  tcList.push({ file: '2-01-doi-mat-khau', title: 'Hộp thoại Đổi mật khẩu (quy tắc >= 8 ký tự hoa/thường/số/đặc biệt, đăng xuất phiên khác)', group: TC2 });
+
+  // 4.1.3 Đăng xuất (xuất mới từ dom2svg.js đã sửa z-index)
+  await boot('U1');
+  await goHash('#/messages');
+  await p.click('[data-act=toggleMenu]'); await p.waitForTimeout(200);
+  await snap(OUT_TC, tcList, '3-01-menu-tai-khoan-dang-xuat', 'Menu tài khoản góc phải trên đang mở (chọn Đăng xuất hoặc Đổi mật khẩu)', TC3, { alsoRoot: '14-menu-tai-khoan-goc-phai-tren-dang-mo.svg', png: '/tmp/verify_413_menu.png' });
+
+  fs.writeFileSync(path.join(OUT_TC, 'index.html'), galleryHtml(
+    'SVG – Module 4.1 Truy cập (SRS 4.1.1–4.1.3)',
+    'Module 4.1 – Truy cập: Đăng nhập, Đổi mật khẩu, Đăng xuất (SRS 4.1.1–4.1.3)',
+    'svg-truy-cap.zip',
+    tcList
+  ));
+
+  // =========================================================================
+  // 2. MODULE 4.3 – THEO DÕI VÀ BÁO CÁO (4.3.1 – 4.3.3)
+  // =========================================================================
+  const bcList = [];
+  const BC1 = '1. Danh sách báo cáo chiến dịch (SRS 4.3.1)';
+  const BC2 = '2. Báo cáo chi tiết chiến dịch (SRS 4.3.2)';
+  const BC3 = '3. Xuất báo cáo (SRS 4.3.3)';
+
+  // Tạo thêm 1 chiến dịch Đang phát có dữ liệu cell đầy đủ để minh hoạ đủ 2 trạng thái Đang phát & Hết hạn
+  const seedLiveReport = () => {
+    const d = JSON.parse(localStorage.getItem('cbc_demo_data_v1'));
+    const t = Date.now();
+    const expired = d.messages.find(m => m.status === 'expired');
+    if (expired) {
+      const live = JSON.parse(JSON.stringify(expired));
+      live.id = 'M_LIVE_REP';
+      live.code = 'CMP-20261222-009';
+      live.campaign = 'Áp thấp nhiệt đới – mưa lớn miền Trung';
+      live.docNo = '204/BCĐ-PCTT';
+      live.status = 'broadcasting';
+      live.createdAt = t - 45 * 60e3;
+      live.approvedAt = t - 40 * 60e3;
+      live.sentAt = t - 39 * 60e3;
+      live.startAt = live.sentAt;
+      live.endAt = t + 140 * 60e3;
+      live.endedAt = null;
+      // Gán kết quả có ok, fail, pending
+      live.cells.forEach((c, idx) => {
+        live.results[c] = idx < 3 ? 'fail' : (idx < 5 ? 'pending' : 'ok');
+      });
+      live.rounds = [{ no: 1, type: 'initial', at: live.sentAt, by: 'SYS', serial: live.serial, updateNo: 0, cells: live.cells, res: live.results, doneAt: live.sentAt + 1500, note: '' }];
+      d.messages.unshift(live);
+    }
+    localStorage.setItem('cbc_demo_data_v1', JSON.stringify(d));
+  };
+
+  // 1-01: 4.3.1 Danh sách báo cáo chiến dịch
+  await boot('U1', seedLiveReport);
+  await goHash('#/reports');
+  await snap(OUT_BC, bcList, '1-01-danh-sach-bao-cao-chien-dich', 'Danh sách báo cáo chiến dịch (bộ lọc tìm kiếm, vùng phát, trạng thái, từ/đến ngày, tỷ lệ kích hoạt trạm)', BC1, { alsoRoot: '47-danh-sach-bao-cao-chien-dich.svg', png: '/tmp/verify_431_list.png' });
+
+  // 1-02: 4.3.1 Lọc theo trạng thái Đang phát
+  await p.selectOption('[data-form=repFilter] [name=st]', 'live');
+  await p.click('[data-form=repFilter] button.pri'); await p.waitForTimeout(300);
+  await snap(OUT_BC, bcList, '1-02-danh-sach-bao-cao-loc-dang-phat', 'Danh sách báo cáo chiến dịch sau khi lọc trạng thái Đang phát', BC1);
+
+  // 2-01: 4.3.2 Báo cáo chi tiết chiến dịch đang phát
+  await goHash('#/reports?id=M_LIVE_REP');
+  await snap(OUT_BC, bcList, '2-01-bao-cao-chi-tiet-dang-phat', 'Báo cáo chi tiết chiến dịch đang phát (tỷ lệ kích hoạt, số cell/trạm thành công, nút Làm mới & Xuất báo cáo)', BC2, { alsoRoot: '48-bao-cao-chien-dich-dang-phat.svg', png: '/tmp/verify_432_live.png' });
+
+  // 2-03: 4.3.2 Lọc danh sách cell lỗi
+  await p.selectOption('#cellSt', 'fail'); await p.waitForTimeout(250);
+  await snap(OUT_BC, bcList, '2-03-bao-cao-loc-cell-loi', 'Báo cáo chi tiết chiến dịch – lọc danh sách cell theo trạng thái Lỗi', BC2);
+
+  // 3-01: 4.3.3 Xuất báo cáo thành công
+  await p.selectOption('#cellSt', ''); await p.waitForTimeout(200);
+  await p.click('[data-act=exportOne]'); await p.waitForTimeout(250);
+  await snap(OUT_BC, bcList, '3-01-xuat-bao-cao-thanh-cong', 'Xuất báo cáo chiến dịch ra file (hiển thị thông báo "Đã xuất báo cáo.")', BC3, { png: '/tmp/verify_433_export.png' });
+
+  // 2-02: 4.3.2 Báo cáo chi tiết chiến dịch đã kết thúc (hết hạn)
+  const expId = await p.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('cbc_demo_data_v1'));
+    const m = d.messages.find(x => x.status === 'expired');
+    return m ? m.id : '';
+  });
+  if (expId) {
+    await goHash('#/reports?id=' + expId);
+    await snap(OUT_BC, bcList, '2-02-bao-cao-chi-tiet-da-ket-thuc', 'Báo cáo chi tiết chiến dịch đã kết thúc (số liệu chốt khi hết hạn phát)', BC2, { alsoRoot: '49-bao-cao-chien-dich-da-ket-thuc.svg' });
+  }
+
+  fs.writeFileSync(path.join(OUT_BC, 'index.html'), galleryHtml(
+    'SVG – Module 4.3 Theo dõi và báo cáo (SRS 4.3.1–4.3.3)',
+    'Module 4.3 – Theo dõi và báo cáo chiến dịch (SRS 4.3.1–4.3.3)',
+    'svg-bao-cao.zip',
+    bcList
+  ));
+
+  await b.close();
+  if (errs.length) { console.error('PAGE ERRORS:', errs); process.exit(1); }
+  console.log('Exported truy-cap:', tcList.length, '| bao-cao:', bcList.length, 'with 0 page errors.');
+})();
