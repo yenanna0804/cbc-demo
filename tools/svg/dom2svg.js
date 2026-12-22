@@ -46,10 +46,17 @@ window.dom2svg = function () {
   function shadow(cs, r) { const sh = cs.boxShadow; if (!sh || sh === 'none') return ''; const m = sh.match(/(rgba?\([^)]+\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px/); if (!m) return '';
     const c = col(m[1]); if (!c) return ''; const rad = parseFloat(cs.borderTopLeftRadius) || 0; const id = 'sh' + (++uid);
     return `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="${m[2]}" dy="${m[3]}" stdDeviation="${(+m[4]) / 2}" flood-color="${c.c}" flood-opacity="${c.a}"/></filter><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"${rad ? ` rx="${rad}"` : ''} fill="#fff" filter="url(#${id})"/>`; }
-  function walk(el, clip) {
+  const overlays = [];
+  function walk(el, inOverlay) {
     const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return '';
     const rect = el.getBoundingClientRect(); const r = R(rect); const tag = el.tagName.toLowerCase();
     if (tag === 'script' || tag === 'style' || tag === 'head') return '';
+    const zSelf = cs.position !== 'static' && cs.zIndex !== 'auto' ? +cs.zIndex : 0;
+    if (!inOverlay && zSelf > 0 && el !== document.body) {
+      const lifted = walk(el, true);
+      if (lifted) overlays.push({ z: zSelf, seq: overlays.length, svg: lifted });
+      return '';
+    }
     if (tag === 'svg') { if (!(r.w > 0 && r.h > 0)) return ''; const vb = el.getAttribute('viewBox'); // hình minh hoạ SVG: nhúng nguyên
       return `<svg id="${nameOf(el)}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"${vb ? ` viewBox="${vb}"` : ''}>${el.innerHTML}</svg>`; }
     let out = '';
@@ -77,14 +84,15 @@ window.dom2svg = function () {
     let kids = '';
     // vẽ theo z-index (phần tử position có z-index số được xếp sau, ổn định theo thứ tự DOM)
     const parts = [];
-    for (const n of el.childNodes) { if (n.nodeType === 3) parts.push([0, textNode(n, cs, '')]); else if (n.nodeType === 1) { const c2 = getComputedStyle(n); const z = c2.position !== 'static' && c2.zIndex !== 'auto' ? +c2.zIndex : 0; parts.push([z, walk(n)]); } }
+    for (const n of el.childNodes) { if (n.nodeType === 3) parts.push([0, textNode(n, cs, '')]); else if (n.nodeType === 1) { const c2 = getComputedStyle(n); const z = c2.position !== 'static' && c2.zIndex !== 'auto' ? +c2.zIndex : 0; parts.push([z, walk(n, inOverlay)]); } }
     parts.map((p, i) => [p[0], i, p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(p => { kids += p[2]; });
     if (ov && kids) { const id = 'c' + (++uid); kids = `<clipPath id="${id}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/></clipPath><g clip-path="url(#${id})">${kids}</g>`; }
     out += kids; if (!out) return '';
     return `<g id="${idOf(nameOf(el))}"${op}>${out}</g>`;
   }
-  // phần tử fixed/sticky được vẽ theo vị trí hiện tại (đã cuộn về đầu trang)
-  const body = walk(document.body);
+  // phần tử fixed/sticky/dropdown có z-index > 0 được nhấc lên vẽ sau cùng theo đúng thứ tự xếp chồng CSS
+  const body = walk(document.body, false);
+  const topLayers = overlays.sort((a, b) => a.z - b.z || a.seq - b.seq).map(o => o.svg).join('');
   const bg = col(getComputedStyle(document.body).backgroundColor) || { c: '#ffffff', a: 1 };
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect id="nen" width="${W}" height="${H}"${fill('fill', bg)}/>${body}</svg>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect id="nen" width="${W}" height="${H}"${fill('fill', bg)}/>${body}${topLayers}</svg>`;
 };

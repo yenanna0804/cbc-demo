@@ -1,11 +1,11 @@
 // node variants.js -> ../../screens/svg/bien-the/*.svg + index.html (biến thể từng khung của màn Tạo bản tin)
 // Cần: python3 -m http.server 8765 tại gốc repo.
-const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const { chromium } = (() => { try { return require('playwright'); } catch { return require('playwright-core'); } })(); const fs = require('fs'); const path = require('path');
 const BASE = 'http://localhost:8765/index.html', OUT = path.join(__dirname, '../../screens/svg/bien-the');
 const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); for (const f of fs.readdirSync(OUT)) fs.unlinkSync(path.join(OUT, f));
-  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   let n = 0; const list = [];
   const open = async () => { await p.goto(BASE); await p.evaluate(() => { localStorage.clear(); }); await p.goto(BASE + '?v=' + (n++));
     await p.evaluate(() => localStorage.setItem('cbc_demo_session_v1', JSON.stringify({ uid: 'U1', at: Date.now() })));
