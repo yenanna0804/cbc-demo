@@ -933,7 +933,7 @@ function shell(inner){
   const others = S.users.filter(u => u.status==='active' && u.role && u.id!==me.id);
   return `<div id="app">
     <aside class="side"><div class="brand"><b>CMS Cell Broadcast</b><span>VNPT · Cảnh báo khẩn cấp</span></div>
-      <nav class="nav">${nav}</nav><div class="foot">Bản demo GĐ1 · dữ liệu lưu trên trình duyệt</div></aside>
+      <nav class="nav">${nav}</nav></aside>
     <div class="main">
       <header class="top"><button class="btn sm hamb" data-act="toggleNav" aria-label="Menu">☰ Menu</button><div class="sp"></div>
         ${hp('msg.compose') ? `<a class="btn pri" href="#/messages/new">+ Tạo bản tin</a>` : ''}
@@ -1220,19 +1220,17 @@ function viewCompose(r){
     <div class="card mb"><div class="hd"><span class="secno">3</span><h2>Vùng phát</h2></div><div class="bd" id="secArea">${composeArea()}</div></div>
     <div class="card mb"><div class="hd"><span class="secno">4</span><h2>Mức ưu tiên và tham số phát</h2></div><div class="bd grid g3">
       <div class="${e.priority?'has-err':''}"><label class="f">Mức ưu tiên (bảng CMAS) <span class="req">*</span></label><select data-f="priority">${S.priorities.filter(p=>p.active||p.mi==F.priority).map(p=>`<option value="${p.mi}" ${F.priority==p.mi?'selected':''}>${p.mi} – ${esc(p.vi)}</option>`).join('')}</select>${er('priority')}<div class="hint" id="priHint">Âm thanh, rung: ${esc(soundOf(F.priority))}</div></div>
-      <div class="${e.repetition?'has-err':''}"><label class="f">Chu kỳ lặp (giây) <span class="req">*</span></label><input type="number" min="5" max="300" data-f="repetition" value="${F.repetition}">${er('repetition')}<div class="hint">5–300 giây, khuyến nghị 15–20.</div></div>
+      <div class="${e.repetition?'has-err':''}"><label class="f">Chu kỳ lặp (giây) <span class="req">*</span></label><input type="number" min="5" max="300" data-f="repetition" value="${F.repetition}">${er('repetition')}<div class="hint">Giới hạn 5–300 giây, khuyến nghị 15–20.</div></div>
       <div class="${e.duration?'has-err':''}"><label class="f">Thời hạn phát (phút) <span class="req">*</span></label><input type="number" min="15" max="2880" data-f="duration" value="${F.duration}">${er('duration')}
-        <div class="hint" id="durHint">${dur(F.duration||0)} · 15 phút – 48 giờ</div>
+        <div class="hint" id="durHint">Giới hạn 15 phút – 48 giờ</div>
         <div class="row" style="gap:4px;margin-top:4px">${[30,60,120,360,720,1440,2880].map(v=>`<button class="btn sm" type="button" data-act="setDur" data-v="${v}">${dur(v)}</button>`).join('')}</div></div>
       <div style="grid-column:1/-1" class="${e.schedAt?'has-err':''}"><label class="f">Thời điểm phát <span class="req">*</span></label>
         <div class="row" style="gap:16px;align-items:center;flex-wrap:wrap">
           <label class="row" style="gap:6px;cursor:pointer"><input type="radio" name="sendMode" value="now" data-f="sendMode" ${F.sendMode!=='schedule'?'checked':''}> Phát ngay sau khi duyệt</label>
           <label class="row" style="gap:6px;cursor:pointer"><input type="radio" name="sendMode" value="schedule" data-f="sendMode" ${F.sendMode==='schedule'?'checked':''}> Hẹn giờ</label>
-          <input type="text" data-f="schedAt" autocomplete="off" placeholder="DD/MM/YYYY HH:mm" value="${esc(F.schedAt)}" style="width:170px;${F.sendMode==='schedule'?'':'display:none'}"></div>${er('schedAt')}
-        <div class="hint">Hẹn giờ: hệ thống tự gửi lệnh phát đúng thời điểm hẹn sau khi bản tin được duyệt. Nếu duyệt sau giờ hẹn thì phát ngay. Thời hạn phát tính từ lúc phát.</div></div>
+          <input type="text" data-f="schedAt" autocomplete="off" placeholder="DD/MM/YYYY HH:mm" value="${esc(F.schedAt)}" style="width:170px;${F.sendMode==='schedule'?'':'display:none'}"></div>${er('schedAt')}</div>
     </div></div>
     <div class="formacts">
-      <div class="small muted mb">Sau khi gửi duyệt, Người phê duyệt (khác người soạn) duyệt và nhập OTP thì hệ thống mới phát.</div>
       <div class="row acts">${hp('msg.submit')?'<button class="btn pri" data-act="submitMsg">Gửi duyệt</button>':''}<button class="btn" data-act="saveDraft">Lưu nháp</button><a class="btn link" href="${r.id?`#/messages/${r.id}`:'#/messages'}">Huỷ</a></div>
     </div>
   </div>
@@ -1266,8 +1264,7 @@ function composeContent(){
     const tl = cbxTplList();
     const t = S.templates.find(x => x.id===F.templateId);
     return `<div class="mb ${e.templateId?'has-err':''}"><label class="f">Mẫu tin <span class="req">*</span></label>${tplCombo(tl, t)}${er('templateId')}</div>
-    ${t ? `${header}${bodyEditor()}`
-    : `<div class="muted">Chọn một mẫu để nạp tiêu đề, mức ưu tiên và nội dung. Sau khi nạp vẫn sửa được tiêu đề và nội dung.</div>`}`;
+    ${t ? `${header}${bodyEditor()}` : ''}`;
   }
   return `${header}${bodyEditor()}`;
 }
@@ -1329,7 +1326,7 @@ function areaSoftRefresh(){
 function areaResult(){
   if (!F.areas.length) return F.errors.areas ? `<div class="ferr">${esc(F.errors.areas)}</div>` : '';
   const s = areaStats(F.areas);
-  return `${s.cells ? `<div class="alert ok" style="margin:0 0 8px"><b>${nf(s.enbs)} trạm · ${nf(s.cells)} cell</b> thuộc vùng<div class="small">Xác định từ dữ liệu Xã → Cell trong ${s.ms < 1 ? 'dưới 1' : Math.round(s.ms)} ms (yêu cầu &lt; 3 giây).</div></div>`
+  return `${s.cells ? `<div class="alert ok" style="margin:0 0 8px"><b>${nf(s.enbs)} trạm - ${nf(s.cells)} cell</b> thuộc vùng</div>`
     : `<div class="alert err" style="margin:0 0 8px">Không xác định được cell nào trong vùng đã chọn. Chọn lại vùng phát.</div>`}
     ${s.empty.length ? `<div class="alert warn" style="margin:0">Chưa có dữ liệu cell: ${s.empty.map(a=>esc(XA(a).name)).join(', ')}. Các xã này sẽ không được phát.</div>`:''}`;
 }
@@ -1345,7 +1342,7 @@ function composeRefresh(){
   if (!F) return;
   const p = $('#preview'); if (p) p.innerHTML = previewHtml(composeText(), F.priority, F.mode==='template' ? composeHtml() : '');
   const a = $('#areaRes'); if (a) a.innerHTML = areaResult();
-  const d = $('#durHint'); if (d) d.textContent = `${dur(F.duration||0)} · 15 phút – 48 giờ`;
+  const d = $('#durHint'); if (d) d.textContent = 'Giới hạn 15 phút – 48 giờ';
   const c = $('#cnt'); if (c) c.innerHTML = cntHtml();
   const ph = $('#priHint'); if (ph) ph.textContent = `Âm thanh, rung: ${soundOf(F.priority)}`;
 }
@@ -1496,7 +1493,7 @@ function viewMsg(r){
     </div></div>
     <div class="card mb"><div class="hd"><h2>Vùng phát</h2><span class="small muted">${m.areas.length} xã/phường</span></div><div class="bd">
       ${m.areas.length ? m.areas.map(a => `<span class="chip" style="padding-right:10px">${esc(XA(a).name)}, ${esc(PROV(XA(a).provinceId).name)}</span>`).join('') : '<span class="muted small">Chưa chọn vùng phát.</span>'}
-      <div class="small muted" style="margin-top:8px">${nf(enbCount)} trạm · ${nf(cellCount)} cell (${locked?'đã chốt':'dự kiến'})</div>
+      <div class="small muted" style="margin-top:8px">${nf(enbCount)} trạm - ${nf(cellCount)} cell (${locked?'đã chốt':'dự kiến'})</div>
     </div></div>
     ${m.rounds && m.rounds.length ? resultCard(m) : ''}
     ${verRows.length > 1 ? `<div class="card mb"><div class="hd"><h2>Lịch sử phiên bản nội dung</h2><span class="small muted">${verRows.length} phiên bản</span></div>
