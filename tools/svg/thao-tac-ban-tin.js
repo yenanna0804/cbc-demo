@@ -55,13 +55,9 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   const mPend = ids.find(x => x.status === 'pending');
   await goHash('#/messages/' + mPend.id);
   await p.click('[data-act=recallMsg]'); await p.waitForTimeout(200);
-  await full('1-01-thu-hoi-cho-duyet', 'Hộp thoại Thu hồi bản tin đang Chờ duyệt (Alert info, Lý do thu hồi bắt buộc tối đa 500 ký tự)', G1, { png: '/tmp/verify_426_recall_pend.png' });
+  await full('1-01-thu-hoi-cho-duyet', 'Hộp thoại Thu hồi bản tin đang Chờ duyệt (Alert info, nút Thu hồi / Huỷ)', G1, { png: '/tmp/verify_426_recall_pend.png' });
 
-  // 2. 4.2.6 Lỗi bấm Thu hồi khi để trống Lý do
-  await p.click('[data-act=reasonOk]'); await p.waitForTimeout(150);
-  await full('1-02-thu-hoi-loi-trong-ly-do', 'Bấm Thu hồi khi để trống Lý do thu hồi: hiện lỗi ngay dưới ô', G1);
-
-  // 3. 4.2.6 Thu hồi từ Chờ phát (Alert warn, nút Thu hồi, ở lại màn Chi tiết sau khi xác nhận)
+  // 2. 4.2.6 Thu hồi từ Chờ phát (Alert warn, nút Thu hồi, ở lại màn Chi tiết sau khi xác nhận)
   const schedId = await boot('U1', () => {
     const s = JSON.parse(localStorage.getItem('cbc_demo_data_v1'));
     const m = s.messages.find(x => x.status === 'draft') || s.messages[0];
