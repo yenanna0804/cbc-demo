@@ -77,7 +77,6 @@ MODULES = [
         ]),
         ('4.2.6', 'Thu hồi bản tin', 'thu-hoi-ban-tin', [
             ('thao-tac-ban-tin/1-01-thu-hoi-cho-duyet.svg', 'Hộp thoại Thu hồi bản tin Chờ duyệt'),
-            ('thao-tac-ban-tin/1-02-thu-hoi-loi-trong-ly-do.svg', 'Lỗi để trống lý do thu hồi'),
             ('thao-tac-ban-tin/1-03-thu-hoi-cho-phat.svg', 'Hộp thoại Thu hồi bản tin Chờ phát'),
         ]),
         ('4.2.7', 'Huỷ bản tin', 'huy-ban-tin', [

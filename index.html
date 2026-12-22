@@ -2356,24 +2356,30 @@ const A = {
   recallMsg(el){
     const m = S.messages.find(x => x.id===el.dataset.id);
     if (!m || m.status !== 'pending'){ toast('Bản tin đã đổi trạng thái, không thu hồi được.', 'err'); render(); return; }
-    reasonModal(`Thu hồi bản tin ${m.code}`, 'Lý do thu hồi', 'Thu hồi', 'pri', r => {
-      if (m.status !== 'pending'){ toast('Bản tin đã đổi trạng thái, không thu hồi được.', 'err'); render(); return; }
-      m.status = 'draft'; m.submittedAt = null; m.cells = []; m.updatedAt = now();
-      m.history.push({at:now(), by:me.id, act:'Thu hồi bản tin', note:`Thu hồi từ Chờ duyệt: ${r}`});
-      log('Quản lý bản tin', 'Thu hồi bản tin', m.code, 'Thông tin');
-      save(); toast(`Đã thu hồi bản tin ${m.code} về Nháp.`, 'ok'); render();
-    }, `<div class="alert info">Bản tin đang chờ duyệt sẽ chuyển về Nháp để sửa và gửi duyệt lại.</div>`);
+    modal(`Thu hồi bản tin ${m.code}`, `<div class="alert info">Bản tin đang chờ duyệt sẽ chuyển về Nháp để sửa và gửi duyệt lại.</div>`,
+      `<button class="btn pri" data-act="recallSave" data-id="${m.id}">Thu hồi</button><button class="btn" data-act="closeModal">Huỷ</button>`);
+  },
+  recallSave(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || m.status !== 'pending'){ closeModal(); toast('Bản tin đã đổi trạng thái, không thu hồi được.', 'err'); render(); return; }
+    m.status = 'draft'; m.submittedAt = null; m.cells = []; m.updatedAt = now();
+    m.history.push({at:now(), by:me.id, act:'Thu hồi bản tin', note:'Thu hồi từ Chờ duyệt'});
+    log('Quản lý bản tin', 'Thu hồi bản tin', `${m.code} – Thu hồi từ Chờ duyệt`, 'Thông tin', null, 'Bản tin', m.code);
+    save(); closeModal(); toast(`Đã thu hồi bản tin ${m.code} về Nháp.`, 'ok'); render();
   },
   pauseMsg(el){
     const m = S.messages.find(x => x.id===el.dataset.id);
     if (!m || m.status !== 'scheduled'){ toast('Bản tin đã đổi trạng thái, không thu hồi được.', 'err'); render(); return; }
-    reasonModal(`Thu hồi bản tin ${m.code}`, 'Lý do thu hồi', 'Thu hồi', 'pri', r => {
-      if (m.status !== 'scheduled'){ toast('Bản tin đã đổi trạng thái, không thu hồi được.', 'err'); render(); return; }
-      m.status = 'draft'; m.cells = []; m.updatedAt = now();
-      m.history.push({at:now(), by:me.id, act:'Thu hồi bản tin', note:`Thu hồi từ Chờ phát: ${r}`});
-      log('Quản lý bản tin', 'Thu hồi bản tin', m.code, 'Quan trọng');
-      save(); toast(`Đã thu hồi bản tin ${m.code} về Nháp.`, 'ok'); render();
-    }, `<div class="alert warn">Bản tin đang chờ phát sẽ chuyển về Nháp và không tự động phát theo lịch hẹn. Sau khi sửa phải gửi duyệt và phê duyệt lại.</div>`);
+    modal(`Thu hồi bản tin ${m.code}`, `<div class="alert warn">Bản tin đang chờ phát sẽ chuyển về Nháp và không tự động phát theo lịch hẹn. Sau khi sửa phải gửi duyệt và phê duyệt lại.</div>`,
+      `<button class="btn pri" data-act="pauseSave" data-id="${m.id}">Thu hồi</button><button class="btn" data-act="closeModal">Huỷ</button>`);
+  },
+  pauseSave(el){
+    const m = S.messages.find(x => x.id===el.dataset.id);
+    if (!m || m.status !== 'scheduled'){ closeModal(); toast('Bản tin đã đổi trạng thái, không thu hồi được.', 'err'); render(); return; }
+    m.status = 'draft'; m.cells = []; m.updatedAt = now();
+    m.history.push({at:now(), by:me.id, act:'Thu hồi bản tin', note:'Thu hồi từ Chờ phát'});
+    log('Quản lý bản tin', 'Thu hồi bản tin', `${m.code} – Thu hồi từ Chờ phát`, 'Quan trọng', null, 'Bản tin', m.code);
+    save(); closeModal(); toast(`Đã thu hồi bản tin ${m.code} về Nháp.`, 'ok'); render();
   },
   rebroadcastMsg(el){
     const m = S.messages.find(x => x.id===el.dataset.id);
