@@ -1,11 +1,11 @@
 // node tham-so-ip.js -> ../../screens/svg/tham-so-ip/*.svg + index.html (khối Giới hạn IP đăng nhập, màn Tham số hệ thống)
 // Cần: python3 -m http.server 8765 tại gốc repo.
-const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const { chromium } = (() => { try { return require('playwright'); } catch { return require('playwright-core'); } })(); const fs = require('fs'); const path = require('path');
 const BASE = 'http://localhost:8765/index.html', OUT = path.join(__dirname, '../../screens/svg/tham-so-ip');
 const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); for (const f of fs.readdirSync(OUT)) fs.unlinkSync(path.join(OUT, f));
-  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 1300 } }); let n = 0; const list = [];
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' }); const p = await b.newPage({ viewport: { width: 1440, height: 1300 } }); let n = 0; const list = [];
   const open = async () => { await p.goto(BASE); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('cbc_demo_session_v1', JSON.stringify({ uid: 'U5', at: Date.now() })); });
     await p.goto(BASE + '?v=' + (n++) + '#/settings'); await p.waitForTimeout(450); };
   async function shot(file, title, sel = '#ipBox', prep = '') {
