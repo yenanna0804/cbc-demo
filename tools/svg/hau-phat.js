@@ -105,11 +105,11 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   mid = await boot('U1', mutateLive, { status: 'broadcasting' });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=stopMsg]'); await p.waitForTimeout(200);
-  await full('2-01-dung-phat-ban-tin', 'Hộp thoại Dừng phát bản tin trực tiếp (không cần duyệt, Lý do dừng phát bắt buộc <= 500 ký tự, nút Dừng phát)', G2, { alsoRoot: '33-popup-dung-phat.svg', png: '/tmp/verify_4212_stop.png' });
+  await full('2-01-dung-phat-ban-tin', 'Hộp thoại Dừng phát bản tin trực tiếp (không cần duyệt, Lý do dừng bắt buộc <= 500 ký tự, nút Dừng phát)', G2, { alsoRoot: '33-popup-dung-phat.svg', png: '/tmp/verify_4212_stop.png' });
 
-  // 2-03: 4.2.12 Lỗi để trống Lý do dừng phát
+  // 2-03: 4.2.12 Lỗi để trống Lý do dừng
   await p.click('[data-act=reasonOk]'); await p.waitForTimeout(150);
-  await full('2-03-dung-phat-loi-trong-ly-do', 'Bấm Dừng phát khi để trống Lý do dừng phát: hiện lỗi ngay dưới ô', G2);
+  await full('2-03-dung-phat-loi-trong-ly-do', 'Bấm Dừng phát khi để trống Lý do dừng: hiện lỗi ngay dưới ô', G2);
 
   // 2-02: 4.2.12 Dừng phát khi đang có yêu cầu cập nhật chờ duyệt
   mid = await boot('U1', mutateLive, { status: 'broadcasting', pendingUpdate: true });

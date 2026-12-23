@@ -43,7 +43,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   const fillAll = async () => { await p.fill('[data-f=campaign]', 'Bão số 3 (Yagi) – sơ tán ven biển Quảng Ninh'); await p.fill('[data-f=docNo]', '125/BCĐ-PCTT');
     await pickTpl(); const v = await p.$$('#secContent [data-var]'); const vv = ['Yagi', 'Quảng Ninh', '14h00 07/09', '13h00']; for (let i = 0; i < v.length; i++) await v[i].fill(vv[i] || 'x');
     await p.click('#vpBtn'); await p.locator('[data-vprov]').nth(0).check(); await p.locator('[data-xa]').nth(5).check(); await p.mouse.click(1300, 120);
-    await p.evaluate(() => document.querySelector('input[name=sendMode][value=schedule]').click()); await p.fill('[data-f=schedAt]', '25/12/2026 08:00'); await p.waitForTimeout(300); };
+    await p.evaluate(() => document.querySelector('input[name=sendMode][value=schedule]').click()); await p.fill('[data-f=schedAt]', '25/12/2027 08:00'); await p.click('[data-act=setDur][data-v="360"]'); await p.waitForTimeout(300); };
   await open(); await full('0-01-man-nguyen-ban', 'Tạo bản tin – màn nguyên bản (chưa nhập gì)');
   await open(); await fillAll(); await full('0-02-man-da-dien-du', 'Tạo bản tin – đã điền đủ dữ liệu (theo mẫu, chọn cả tỉnh + 1 xã tỉnh khác, hẹn giờ)');
   await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(200);
@@ -51,6 +51,10 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await p.fill('[data-f=body]', 'Bản tin diễn tập phòng chống thiên tai. Người dân không cần thực hiện hành động nào. Chi tiết: https://pctt.gov.vn/dt');
   await p.click('#vpBtn'); await p.locator('[data-xa]').nth(1).check(); await p.mouse.click(1300, 120); await p.waitForTimeout(300);
   await full('0-03-man-da-dien-du-soan-tu-do', 'Tạo bản tin – đã điền đủ dữ liệu (soạn tự do, phát ngay)');
+  await open(); await p.evaluate(() => [...document.querySelectorAll('.main button')].find(x => x.textContent.trim() === 'Gửi duyệt').click()); await p.waitForTimeout(300);
+  await full('0-04-loi-gui-duyet', 'Tạo bản tin – lỗi khi Gửi duyệt còn thiếu thông tin');
+  await open(); await p.fill('[data-f=campaign]', 'Diễn tập PCTT 2026'); await p.click('[data-act=leaveCompose] >> nth=0'); await p.waitForTimeout(200);
+  await full('0-05-hoi-truoc-khi-roi', 'Tạo bản tin – bấm Quay lại/Huỷ khi có dữ liệu chưa lưu');
   const G2 = 'Khung 2. Nội dung bản tin', G3 = 'Khung 3. Vùng phát', G4 = 'Khung 4. Mức ưu tiên và tham số phát', GX = 'Xem trước';
   // Khung 2
   await open(); await shot('2-01-theo-mau-chua-chon', 'Theo mẫu – chưa chọn mẫu', G2, 'k2');
@@ -88,10 +92,11 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   // Khung 4
   await open(); await shot('4-01-phat-ngay', 'Thời điểm phát = Phát ngay sau khi duyệt (mặc định)', G4, 'k4');
   await open(); await p.evaluate(() => document.querySelector('input[name=sendMode][value=schedule]').click()); await p.waitForTimeout(150); await shot('4-02-hen-gio', 'Thời điểm phát = Hẹn giờ (hiện ô nhập giờ hẹn)', G4, 'k4');
-  await open(); await p.evaluate(() => document.querySelector('input[name=sendMode][value=schedule]').click()); await p.fill('[data-f=schedAt]', '25/12/2026 08:00'); await p.waitForTimeout(150); await shot('4-03-hen-gio-da-nhap', 'Hẹn giờ – đã nhập giờ hẹn', G4, 'k4');
-  await open(); await p.evaluate(() => document.querySelector('input[name=sendMode][value=schedule]').click()); await p.fill('[data-f=schedAt]', '01/01/2020 08:00'); await p.fill('[data-f=repetition]', '2'); await p.fill('[data-f=duration]', '5');
+  await open(); await p.evaluate(() => document.querySelector('input[name=sendMode][value=schedule]').click()); await p.fill('[data-f=schedAt]', '25/12/2027 08:00'); await p.waitForTimeout(150); await shot('4-03-hen-gio-da-nhap', 'Hẹn giờ – đã nhập giờ hẹn', G4, 'k4');
+  await open(); await p.evaluate(() => document.querySelector('input[name=sendMode][value=schedule]').click()); await p.fill('[data-f=schedAt]', '01/01/2020 08:00'); await p.fill('[data-f=repetition]', '2'); await p.fill('[data-f=endAt]', '01/01/2020 10:00');
   await p.evaluate(() => [...document.querySelectorAll('.main button')].find(x => x.textContent.trim() === 'Gửi duyệt').click()); await p.waitForTimeout(300);
-  await shot('4-04-loi', 'Lỗi: giờ hẹn đã qua, chu kỳ lặp và thời hạn phát ngoài khoảng cho phép', G4, 'k4');
+  await shot('4-04-loi', 'Lỗi: giờ hẹn và thời điểm hết hạn đã qua, chu kỳ lặp ngoài khoảng cho phép', G4, 'k4');
+  await open(); await p.evaluate(() => document.querySelector('input[name=sendMode][value=schedule]').click()); await p.fill('[data-f=schedAt]', '25/12/2027 08:00'); await p.click('[data-act=setDur][data-v="120"]'); await p.waitForTimeout(150); await shot('4-06-chon-nhanh-het-han', 'Thời điểm hết hạn – bấm nút chọn nhanh 2 giờ (tính từ giờ hẹn)', G4, 'k4');
   await open(); await p.selectOption('[data-f=priority]', { index: 2 }).catch(() => {}); await p.waitForTimeout(150); await shot('4-05-doi-muc-uu-tien', 'Đổi mức ưu tiên (âm thanh, rung theo mức)', G4, 'k4');
   // Xem trước
   await open(); await shot('x-01-trong', 'Xem trước – chưa có nội dung', GX, 'xt');

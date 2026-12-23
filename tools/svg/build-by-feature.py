@@ -34,6 +34,7 @@ MODULES = [
             ('bien-the/0-01-man-nguyen-ban.svg', 'Toàn màn – chưa nhập dữ liệu'),
             ('bien-the/0-02-man-da-dien-du.svg', 'Toàn màn – đã điền đủ (theo mẫu, hẹn giờ)'),
             ('bien-the/0-03-man-da-dien-du-soan-tu-do.svg', 'Toàn màn – đã điền đủ (soạn tự do)'),
+            ('bien-the/0-05-hoi-truoc-khi-roi.svg', 'Toàn màn – hỏi khi rời màn hình có dữ liệu chưa lưu'),
             ('bien-the/2-01-theo-mau-chua-chon.svg', 'Nội dung – theo mẫu chưa chọn'),
             ('bien-the/2-02-mau-tin-dropdown-mo.svg', 'Nội dung – dropdown Mẫu tin mở'),
             ('bien-the/2-03-mau-tin-tim-kiem.svg', 'Nội dung – tìm kiếm Mẫu tin'),
@@ -56,7 +57,8 @@ MODULES = [
             ('bien-the/4-01-phat-ngay.svg', 'Tham số – phát ngay sau khi duyệt'),
             ('bien-the/4-02-hen-gio.svg', 'Tham số – hẹn giờ phát'),
             ('bien-the/4-03-hen-gio-da-nhap.svg', 'Tham số – đã nhập giờ hẹn'),
-            ('bien-the/4-04-loi.svg', 'Tham số – lỗi giờ hẹn / chu kỳ / thời lượng'),
+            ('bien-the/4-04-loi.svg', 'Tham số – lỗi giờ hẹn / chu kỳ / thời điểm hết hạn'),
+            ('bien-the/4-06-chon-nhanh-het-han.svg', 'Tham số – chọn nhanh thời điểm hết hạn'),
             ('bien-the/4-05-doi-muc-uu-tien.svg', 'Tham số – đổi mức ưu tiên CMAS'),
             ('bien-the/x-01-trong.svg', 'Xem trước điện thoại – trống'),
             ('bien-the/x-02-co-noi-dung-chua-nhap-bien.svg', 'Xem trước – chưa nhập biến'),
@@ -72,7 +74,7 @@ MODULES = [
             ('luu-nhap/2-03-thanh-cong-ban-tin-bi-tu-choi.svg', 'Lưu bản tin Bị từ chối về Nháp'),
         ]),
         ('4.2.5', 'Gửi duyệt bản tin', 'gui-duyet-ban-tin', [
-            ('20-tao-ban-tin-loi-khi-gui-duyet-con-thieu-thong-tin.svg', 'Lỗi gửi duyệt khi thiếu thông tin (tại Tạo/Sửa)'),
+            ('bien-the/0-04-loi-gui-duyet.svg', 'Lỗi gửi duyệt khi thiếu thông tin (tại Tạo/Sửa)'),
             ('chi-tiet-ban-tin/2-04-gui-duyet-thieu-thong-tin.svg', 'Lỗi gửi duyệt khi thiếu thông tin (tại Chi tiết)'),
         ]),
         ('4.2.6', 'Thu hồi bản tin', 'thu-hoi-ban-tin', [
@@ -110,7 +112,7 @@ MODULES = [
         ('4.2.12', 'Dừng phát bản tin', 'dung-phat-ban-tin', [
             ('hau-phat/2-01-dung-phat-ban-tin.svg', 'Hộp thoại Dừng phát bản tin'),
             ('hau-phat/2-02-dung-phat-co-cap-nhat-cho-duyet.svg', 'Dừng phát khi có cập nhật chờ duyệt'),
-            ('hau-phat/2-03-dung-phat-loi-trong-ly-do.svg', 'Lỗi để trống lý do dừng phát'),
+            ('hau-phat/2-03-dung-phat-loi-trong-ly-do.svg', 'Lỗi để trống lý do dừng'),
         ]),
         ('4.2.13', 'Duyệt/từ chối cập nhật nội dung', 'duyet-tu-choi-cap-nhat', [
             ('hau-phat/3-01-duyet-cap-nhat-dang-phat-bat-otp.svg', 'Duyệt cập nhật bản tin Đang phát (bật OTP)'),

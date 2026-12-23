@@ -24,6 +24,8 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
+  // File .xlsx tạo bằng thư viện từ CDN. Máy không ra được CDN thì đặt XLSX_JS = đường dẫn xlsx.full.min.js trên máy.
+  if (process.env.XLSX_JS) await p.route('**/xlsx*.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(process.env.XLSX_JS, 'utf8') }));
   let n = 0;
 
   const boot = async (uid = 'U1', mutateFn = null) => {
@@ -148,16 +150,15 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
       live.docNo = '204/BCĐ-PCTT';
       live.status = 'broadcasting';
       live.createdAt = t - 45 * 60e3;
-      live.approvedAt = t - 40 * 60e3;
-      live.sentAt = t - 39 * 60e3;
-      live.startAt = live.sentAt;
       live.endAt = t + 140 * 60e3;
-      live.endedAt = null;
-      // Gán kết quả đủ 4 trạng thái SRS: ok, fail, pending, unknown
-      live.cells.forEach((c, idx) => {
-        live.results[c] = idx < 3 ? 'fail' : (idx < 5 ? 'pending' : (idx === 5 ? 'unknown' : 'ok'));
-      });
-      live.rounds = [{ no: 1, type: 'initial', at: live.sentAt, by: 'SYS', serial: live.serial, updateNo: 0, cells: live.cells, res: live.results, doneAt: live.sentAt + 1500, note: '' }];
+      Object.assign(live.vers[0], { at: live.createdAt, subAt: t - 42 * 60e3, appAt: t - 39 * 60e3 });
+      // Đủ 4 kết quả: ok, fail, pending, unknown. Cell ở late = MME chưa trả lời, giữ Chờ phản hồi tới hết cmdWait.
+      const r1 = live.rounds[0], serial2 = '0x' + (parseInt(r1.serial, 16) + 1).toString(16).toUpperCase().padStart(4, '0');
+      Object.assign(r1, { at: t - 39 * 60e3, resAt: Object.fromEntries(live.cells.map(c => [c, t - 39 * 60e3 + 1500])) });
+      const r2 = { ...JSON.parse(JSON.stringify(r1)), no: 2, type: 'update', at: t - 500, serial: serial2, res: {}, resAt: {}, late: [live.cells[3], live.cells[4]] };
+      live.cells.forEach((c, i) => { r2.res[c] = i < 3 ? 'fail' : i < 5 ? 'pending' : i === 5 ? 'unknown' : 'ok'; r2.resAt[c] = i > 2 && i < 6 ? null : t; });
+      live.rounds.push(r2);
+      d.settings.cmdWait = 60;
       d.messages.unshift(live);
     }
     localStorage.setItem('cbc_demo_data_v1', JSON.stringify(d));
@@ -189,7 +190,7 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
   await p.uncheck('input[data-repres="fail"]'); await p.waitForTimeout(150);
   await p.click('#repResBtn'); await p.waitForTimeout(150);
   await p.click('[data-act=exportOne]'); await p.waitForTimeout(250);
-  await snap(OUT_BC, bcList, '3-01-xuat-bao-cao-thanh-cong', 'Xuất báo cáo chiến dịch ra file (hiển thị thông báo "Đã xuất báo cáo.")', BC3, { png: '/tmp/verify_433_export.png' });
+  await snap(OUT_BC, bcList, '3-01-xuat-bao-cao-thanh-cong', 'Xuất báo cáo chiến dịch ra file .xlsx (hiển thị thông báo "Đã xuất báo cáo.")', BC3, { png: '/tmp/verify_433_export.png' });
 
   // 2-02: 4.3.2 Báo cáo chi tiết chiến dịch đã kết thúc (hết hạn)
   const expId = await p.evaluate(() => {
