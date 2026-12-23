@@ -91,6 +91,16 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await p.click('[data-act=priToggle][data-id="4371"]'); await p.waitForTimeout(200);
   await full('2-02-cap-nhat-trang-thai-cmas', 'Hộp thoại xác nhận Ngừng hoạt động mức ưu tiên CMAS (chỉ cập nhật trạng thái, không sửa tên hiển thị)', G2, { alsoRoot: '55-popup-sua-muc-uu-tien.svg', png: '/tmp/verify_452_cmas_toggle.png' });
 
+  // 2-03: 4.5.2 trạng thái đã bị người khác đổi khi đang mở hộp thoại
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('cbc_demo_data_v1')); d.priorities.find(x => x.mi == 4371).active = false; localStorage.setItem('cbc_demo_data_v1', JSON.stringify(d)); });
+  await p.click('[data-act=priToggleOk]'); await p.waitForTimeout(200);
+  await full('2-03-cap-nhat-trang-thai-cmas-loi', 'Báo lỗi khi mức ưu tiên vừa bị người khác đổi trạng thái', G2);
+
+  // 2-04: 4.5.1 mức mặc định khác 4370: 4370 vẫn không có nút Ngừng hoạt động
+  await boot('U5', () => { S.settings.priority = 4371; save(); });
+  await goHash('#/catalog/priorities');
+  await full('2-04-ds-muc-uu-tien-mac-dinh-4371', 'Danh sách mức ưu tiên CMAS khi mức mặc định là 4371 (4370 và mức mặc định đều không có nút Ngừng hoạt động)', G2);
+
   // 3-01: 4.5.3 Tra cứu danh sách Cell
   await boot('U5');
   await goHash('#/catalog/cells');
