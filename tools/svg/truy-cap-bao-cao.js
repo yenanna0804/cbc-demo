@@ -69,12 +69,20 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
     ['04-dang-nhap-loi-tai-khoan-tam-khoa.svg', '1-04-dang-nhap-loi-tam-khoa', 'Đăng nhập – lỗi tài khoản đang tạm khoá do sai mật khẩu'],
     ['05-dang-nhap-loi-tai-khoan-da-khoa.svg', '1-05-dang-nhap-loi-da-khoa', 'Đăng nhập – lỗi tài khoản đã bị khoá'],
     ['06-dang-nhap-loi-tai-khoan-chua-phan-quyen.svg', '1-06-dang-nhap-loi-chua-phan-quyen', 'Đăng nhập – lỗi tài khoản chưa được phân quyền'],
-    ['07-dang-nhap-loi-gui-otp-qua-so-lan.svg', '1-07-dang-nhap-loi-gui-otp-qua-so-lan', 'Đăng nhập – lỗi gửi OTP quá số lần cho phép'],
+    ['07-dang-nhap-loi-gui-otp-qua-so-lan.svg', '1-07-dang-nhap-loi-gui-otp-qua-so-lan', 'Xác thực OTP – lỗi gửi mã quá số lần cho phép'],
     ['08-xac-thuc-otp-khi-dang-nhap-kem-sms-mo-phong.svg', '1-08-xac-thuc-otp', 'Màn hình Xác thực OTP (kèm tin nhắn SMS mô phỏng)'],
     ['09-xac-thuc-otp-loi-ma-otp-khong-dung.svg', '1-09-otp-loi-khong-dung', 'Xác thực OTP – lỗi mã OTP không đúng'],
     ['10-xac-thuc-otp-loi-ma-otp-het-hieu-luc.svg', '1-10-otp-loi-het-hieu-luc', 'Xác thực OTP – lỗi mã OTP hết hiệu lực'],
     ['11-dang-nhap-loi-nhap-sai-otp-qua-so-lan.svg', '1-11-otp-loi-sai-qua-so-lan', 'Xác thực OTP – lỗi nhập sai OTP quá số lần cho phép'],
   ];
+  // 07: gửi OTP quá số lần, báo lỗi ngay tại màn Xác thực OTP (Màn hình 2)
+  await boot('U1', () => localStorage.removeItem('cbc_demo_session_v1'));
+  await goHash('');
+  await p.evaluate(() => { const u = S.users.find(x => x.id === 'U1'), t = now(); otpSendLog[u.id + '|dang nhap'] = Array.from({ length: S.settings.otpSendMax }, (_, i) => t - (S.settings.otpSendMax - i) * 60000 + 30000); });
+  const acc7 = await p.evaluate(() => { const u = S.users.find(x => x.id === 'U1'); return [u.username, u.password]; });
+  await p.fill('[name=username]', acc7[0]); await p.fill('[name=password]', acc7[1]);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  await snap(SVG_ROOT, [], '07-dang-nhap-loi-gui-otp-qua-so-lan', '', '', { png: '/tmp/t/107.png' });
   for (const [src, dst, title] of loginCopies) {
     fs.copyFileSync(path.join(SVG_ROOT, src), path.join(OUT_TC, dst + '.svg'));
     tcList.push({ file: dst, title, group: TC1 });
