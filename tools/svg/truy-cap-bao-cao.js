@@ -79,6 +79,14 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
     fs.copyFileSync(path.join(SVG_ROOT, src), path.join(OUT_TC, dst + '.svg'));
     tcList.push({ file: dst, title, group: TC1 });
   }
+  // 1-12: Mã OTP thiếu chữ số
+  await boot('U1', () => localStorage.removeItem('cbc_demo_session_v1'));
+  await goHash('');
+  const acc = await p.evaluate(() => { const u = S.users.find(x => x.id === 'U1'); return [u.username, u.password]; });
+  await p.fill('[name=username]', acc[0]); await p.fill('[name=password]', acc[1]);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  await p.fill('[name=otp]', '123'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  await snap(OUT_TC, tcList, '1-12-otp-loi-thieu-chu-so', 'Xác thực OTP – lỗi mã OTP thiếu chữ số', TC1, { png: '/tmp/t/112.png' });
   // 4.1.2 Đổi mật khẩu (mặc định + 5 biến thể báo lỗi)
   await boot('U1');
   await goHash('#/messages');
