@@ -2032,8 +2032,8 @@ let userFilter = {q:'', role:'', st:'', page:1};
 const USER_PG_SIZE = 20;
 const USER_COLS = ['ten_dang_nhap','ho_ten','don_vi','so_dien_thoai','vai_tro'];
 const errBox = (id, e) => { $(id).innerHTML = `<div class="alert err"><ul>${e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`; };
-const PW_RULE = 'Ít nhất 8 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt.';
-const pwOk = v => v.length >= 8 && /[A-Z]/.test(v) && /[a-z]/.test(v) && /\d/.test(v) && /[^A-Za-z0-9]/.test(v);
+const PW_RULE = 'Từ 8 đến 64 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt.';
+const pwOk = v => v.length >= 8 && v.length <= 64 && /[A-Z]/.test(v) && /[a-z]/.test(v) && /\d/.test(v) && /[^\p{L}\p{N}\s]/u.test(v);
 const DEF_PW = '123456aA@'; // SRS 4.6.2, 4.6.5, 4.6.6: mật khẩu mặc định, không gửi SMS, không bắt đổi
 /* Bản ghi mới nhất trong localStorage (người khác/tab khác có thể vừa đổi) */
 const freshRow = (k, id) => { let c = null; try{ c = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){} return c ? (c[k]||[]).find(x => x.id===id) : (S[k]||[]).find(x => x.id===id); };

@@ -163,7 +163,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await goHash('#/messages');
   await p.click('[data-act=toggleMenu]'); await p.waitForTimeout(150);
   await p.click('[data-act=changePw]'); await p.waitForTimeout(200);
-  await full('4-01-doi-mat-khau', 'Hộp thoại Đổi mật khẩu (quy tắc >= 8 ký tự gồm hoa/thường/số/đặc biệt, đăng xuất các phiên khác, nút Lưu bên trái và Huỷ)', G4, { png: '/tmp/verify_412_changepw.png' });
+  await full('4-01-doi-mat-khau', 'Hộp thoại Đổi mật khẩu (quy tắc 8–64 ký tự gồm hoa/thường/số/đặc biệt, đăng xuất các phiên khác, nút Lưu bên trái và Huỷ)', G4, { png: '/tmp/verify_412_changepw.png' });
 
   await b.close();
   if (errs.length) { console.error('PAGE ERRORS:', errs); process.exit(1); }
