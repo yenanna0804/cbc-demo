@@ -658,7 +658,7 @@ function resStats(m, cr = cellResults(m)){
 
 /* ---------- nhật ký (YC031) ---------- */
 function log(group, action, target, level='Thông tin', by, objType='', objId='', result='Thành công', failReason=''){
-  S.logs.unshift({id:uid('L'), at:now(), by: by || (me && me.id) || 'SYS', group, action, target, level, objType, objId, result, failReason, ip:'10.10.24.18'});
+  S.logs.unshift({id:uid('L'), at:now(), by: by || (me && me.id) || 'SYS', group, action, target, level, objType, objId, result, failReason, ip:MY_IP});
   if (S.logs.length > 3000) S.logs.length = 3000;
 }
 /* Nhật ký của 1 bản tin: ghi vào Nhật ký hệ thống và khung Nhật ký xử lý (4.2.10). Có why = kết quả Thất bại. */
@@ -1969,6 +1969,12 @@ function viewSettings(){
 const setHint = k => /^(int|num)$/.test(SET_RULES[k][2]) ? 'Giới hạn: ' + SET_RULES[k][1].replace(/^Số/, 'số') : SET_RULES[k][1];
 const SET_RULES = {repetition:['Chu kỳ lặp','5–300','int',5,300], duration:['Thời lượng phát mặc định','15–2.880','int',15,2880], priority:['Mức ưu tiên mặc định','Message ID chính của 1 Mức ưu tiên (CMAS) đang dùng','pri'], cmdWait:['Thời gian chờ phản hồi lệnh','1–60','int',1,60], cmdResend:['Số lần gửi lại lệnh tối đa','0–5','int',0,5], loginOtp:['OTP khi đăng nhập','Bật / Tắt','bool'], otpBroadcast:['OTP khi phát','Bật / Tắt','bool'], otpTtl:['Thời hạn OTP','60–600','int',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa','Số nguyên ≥ 1','int',1,Infinity], otpSendMax:['Số lần gửi OTP tối đa','Số nguyên ≥ 1','int',1,Infinity], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP','Số nguyên ≥ 1','int',1,Infinity], pwMaxFail:['Số lần nhập sai mật khẩu tối đa','Số nguyên ≥ 1','int',1,Infinity], pwFailWindow:['Khoảng thời gian tính số lần nhập sai','Số nguyên ≥ 1','int',1,Infinity], pwLockMin:['Thời gian tạm khoá','Số nguyên ≥ 1','int',1,Infinity], sessionTimeout:['Thời gian hết phiên','Số nguyên ≥ 1','int',1,Infinity], ipLimit:['Giới hạn IP đăng nhập','Có / Không','yn'], ipRange:['Dải IP được phép đăng nhập','Danh sách địa chỉ IP hoặc dải IP. Bắt buộc nhập khi Giới hạn IP đăng nhập = Có.','text'], simFail:['Tỷ lệ cell lỗi giả lập','0–20','num',0,20]};
 let SET_ERR = {}, SET_RAW = {};
+/* Dải IP (SRS 4.7.1): mỗi dòng 1 địa chỉ IPv4 hoặc 1 dải CIDR */
+const MY_IP = '10.10.24.18'; // bản demo không đọc được IP thật của máy
+const ipParse = t => { const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?$/.exec(t); if (!m) return null; const o = m.slice(1,5).map(Number), bits = m[5] === undefined ? 32 : Number(m[5]); return o.some(x => x > 255) || bits > 32 ? null : {n:o.reduce((a,x) => a*256 + x, 0), size:2 ** (32 - bits)}; };
+const ipIn = (ip, range) => { const a = ipParse(ip), b = ipParse(range); return Math.floor(a.n / b.size) === Math.floor(b.n / b.size); };
+/* Đọc trạng thái mới nhất: người khác có thể vừa ngừng dùng mức này */
+const priOn = mi => { let c = null; try{ c = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){} return ((c && c.priorities) || S.priorities).some(x => x.active && x.mi == mi); };
 function saveSettings(fd){
   const e = {}, nv = {}, raw = {};
   Object.entries(SET_RULES).forEach(([k,[l,allow,t,a,b]]) => {
@@ -1977,11 +1983,17 @@ function saveSettings(fd){
     if (r === ''){ e[k] = `Nhập giá trị cho ${l}.`; return; }
     let v, ok;
     if (t === 'bool' || t === 'yn'){ v = r === '1'; ok = r === '1' || r === '0'; }
-    else if (t === 'pri'){ v = Number(r); ok = S.priorities.some(x => x.active && x.mi == v); }
+    else if (t === 'pri'){ v = Number(r); if (!priOn(v)){ e[k] = 'Mức ưu tiên đã ngừng dùng. Chọn mức khác.'; return; } ok = true; }
     else { v = Number(r); ok = v >= a && v <= b && (t !== 'int' || Number.isInteger(v)); }
     if (!ok) e[k] = `${l}: giá trị cho phép là ${allow}.`; else nv[k] = v;
   });
-  if (nv.ipLimit === true && !nv.ipRange) e.ipRange = 'Nhập Dải IP được phép đăng nhập khi Giới hạn IP đăng nhập = Có.';
+  if (nv.ipLimit === true){
+    const lines = nv.ipRange.split(/\r?\n/).map((x,i) => [i+1, x.trim()]).filter(x => x[1]);
+    const bad = lines.filter(x => !ipParse(x[1]));
+    if (!lines.length) e.ipRange = 'Nhập Dải IP được phép đăng nhập khi Giới hạn IP đăng nhập = Có.';
+    else if (bad.length) e.ipRange = bad.map(x => `Dòng ${x[0]}: địa chỉ IP không đúng định dạng.`).join(' ');
+    else if (!lines.some(x => ipIn(MY_IP, x[1]))) e.ipRange = `Dải IP phải chứa địa chỉ IP đang dùng: ${MY_IP}.`;
+  }
   if (Object.keys(e).length){ SET_ERR = e; SET_RAW = raw; render(); return; }
   SET_ERR = {}; SET_RAW = {};
   const fmtV = (v, k) => SET_RULES[k][2] === 'yn' ? (v ? 'Có' : 'Không') : v === true ? 'Bật' : v === false ? 'Tắt' : (v === '' ? '(trống)' : v);
@@ -2330,7 +2342,7 @@ function viewLogs(){
     <div class="row" style="min-width:auto;align-items:flex-end;gap:8px;padding-bottom:14px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="logClear">Xoá lọc</button></div></form>
     ${f.err?`<div class="alert err mb">${esc(f.err)}</div>`:''}</div>
   ${shown.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th style="white-space:nowrap">Thời điểm</th><th>Người thực hiện</th><th>Nhóm chức năng</th><th>Thao tác</th><th>Đối tượng</th><th>Ghi chú</th><th>Mức độ</th><th>Kết quả</th><th style="white-space:nowrap">Địa chỉ IP</th></tr></thead><tbody>
-    ${shown.map((l,i) => { const u = U(l.by); const actor = l.by==='SYS' ? 'Hệ thống' : `${esc(u.name)}${u.username?` <span class="mono small muted">(${esc(u.username)})</span>`:''}`; return `<tr><td>${start+i+1}</td><td class="small mono" style="white-space:nowrap">${fmt(l.at)}</td><td class="small">${actor}</td><td class="small">${esc(l.group||'Hệ thống')}</td><td>${esc(l.action)}</td><td class="small">${esc(l.objType||'–')}${l.objId?` <span class="mono muted">${esc(l.objId)}</span>`:''}</td><td class="small">${esc(l.target||'–')}</td><td style="white-space:nowrap">${lvlBadge(l.level||'Thông tin')}</td><td style="white-space:nowrap">${resBadge(l.result||'Thành công', l.failReason)}</td><td class="small mono">${esc(l.ip||'10.10.24.18')}</td></tr>`; }).join('')}
+    ${shown.map((l,i) => { const u = U(l.by); const actor = l.by==='SYS' ? 'Hệ thống' : `${esc(u.name)}${u.username?` <span class="mono small muted">(${esc(u.username)})</span>`:''}`; return `<tr><td>${start+i+1}</td><td class="small mono" style="white-space:nowrap">${fmt(l.at)}</td><td class="small">${actor}</td><td class="small">${esc(l.group||"Quản trị hệ thống")}</td><td>${esc(l.action)}</td><td class="small">${esc(l.objType||'–')}${l.objId?` <span class="mono muted">${esc(l.objId)}</span>`:''}</td><td class="small">${esc(l.target||'–')}</td><td style="white-space:nowrap">${lvlBadge(l.level||'Thông tin')}</td><td style="white-space:nowrap">${resBadge(l.result||'Thành công', l.failReason)}</td><td class="small mono">${esc(l.ip||MY_IP)}</td></tr>`; }).join('')}
   </tbody></table></div>
   ${total > LOG_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · ${nf(total)} bản ghi</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="logPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="logPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}` : `<div class="empty">Không có bản ghi nhật ký phù hợp.</div>`}</div>`;
 }

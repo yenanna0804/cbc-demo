@@ -38,6 +38,8 @@ const OPEN = "const s=document.querySelector('select[name=priority]'); const d=d
   await open(); await yes(); await p.evaluate(() => document.querySelector('textarea[name=ipRange]').setAttribute('style', 'border:2px solid #4767a4')); await shot('2-co-dang-focus', 'Chọn Có: hiện Dải IP ngay dưới, con trỏ đang ở ô Dải IP');
   await open(); await yes(); await p.click('form[data-form=settings] .btn.pri'); await p.waitForTimeout(300); await shot('3-co-loi-de-trong', 'Chọn Có, để trống Dải IP rồi bấm Lưu: báo lỗi');
   await open(); await yes(); await p.fill('textarea[name=ipRange]', '10.10.0.0/16\n192.168.1.10'); await p.waitForTimeout(100); await shot('4-co-da-nhap', 'Chọn Có, đã nhập Dải IP');
+  await open(); await yes(); await p.fill('textarea[name=ipRange]', '10.10.0.0/16\n192.168.1.300'); await p.click('form[data-form=settings] .btn.pri'); await p.waitForTimeout(300); await shot('4b-co-loi-dinh-dang', 'Dải IP có dòng sai định dạng rồi bấm Lưu: báo lỗi theo dòng');
+  await open(); await yes(); await p.fill('textarea[name=ipRange]', '192.168.1.10'); await p.click('form[data-form=settings] .btn.pri'); await p.waitForTimeout(300); await shot('4c-co-loi-thieu-ip-dang-dung', 'Dải IP không chứa IP đang dùng rồi bấm Lưu: báo lỗi');
   await open(); await shot('5-muc-uu-tien-dropdown-mo', 'Mức ưu tiên mặc định – dropdown mở (Mức ưu tiên CMAS đang dùng)', 'select[name=priority]', OPEN);
   await open(); await p.selectOption('select[name=priority]', '4372'); await shot('6-muc-uu-tien-da-doi', 'Mức ưu tiên mặc định – đã chọn mức khác', 'select[name=priority]');
   await open(); await shot('7-otp-mac-dinh', 'Tham số OTP – mặc định (OTP khi đăng nhập = Bật, OTP khi phát = Bật)', 'input[name=loginOtp]');
