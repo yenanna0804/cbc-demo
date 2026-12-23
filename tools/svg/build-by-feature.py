@@ -151,6 +151,8 @@ MODULES = [
         ]),
         ('4.4.3', 'Thêm mẫu tin', 'them-mau-tin', [
             ('danh-muc/1-04-them-mau-tin.svg', 'Hộp thoại Thêm mẫu tin'),
+            ('danh-muc/1-07-them-mau-tin-da-nhap.svg', 'Hộp thoại Thêm mẫu tin, đã nhập đủ'),
+            ('danh-muc/1-08-them-mau-tin-bao-loi.svg', 'Hộp thoại Thêm mẫu tin, báo lỗi khi Lưu'),
         ]),
         ('4.4.4', 'Sửa mẫu tin', 'sua-mau-tin', [
             ('danh-muc/1-05-sua-mau-tin.svg', 'Hộp thoại Sửa mẫu tin'),
