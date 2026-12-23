@@ -171,10 +171,6 @@ h3.sec{margin:2px 0 10px;font-size:13.5px;text-transform:uppercase;letter-spacin
 .alertbox .ttl{font-weight:700;color:#b4321f;font-size:13px;margin-bottom:6px;display:flex;gap:6px;align-items:center}
 .alertbox .msg{font-size:13px;white-space:pre-wrap;word-break:break-word}
 .alertbox .okb{margin-top:12px;text-align:center;color:var(--pri);font-weight:600;border-top:1px solid #eee;padding-top:8px;font-size:13px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.stats div{background:#f6f8fb;border-radius:6px;padding:8px;text-align:center}
-.stats b{display:block;font-size:16px}
-.stats span{font-size:11.5px;color:var(--muted)}
 .var{background:#fff3c4;border-radius:3px;padding:0 2px}
 .pvar{color:var(--err);font-weight:700}.plink{color:#551a8b;text-decoration:underline;word-break:break-all}
 .diff{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -237,7 +233,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--focus);box-
 .btn{border-radius:2px;padding:8px 16px;font-size:16px;border-color:var(--line)}
 .btn.sm{padding:4px 10px;font-size:14px}
 .btn.pri{background:var(--pri);border-color:var(--pri)} .btn.pri:hover{background:var(--pri-d)}
-.card,.tile,.modal,.menu,.dt,.cmd,.note,.howto,.xalist,.seg,.diff pre,.alert,.toast,.demo-acc button,.stats div,.formula{border-radius:var(--r)}
+.card,.tile,.modal,.menu,.dt,.cmd,.note,.howto,.xalist,.seg,.diff pre,.alert,.toast,.demo-acc button,.formula{border-radius:var(--r)}
 .card,.tile{box-shadow:none;border-color:var(--line)}
 .card>.hd,.modal .hd,.t th,#sms .hd{background:var(--head)}
 .top{background:var(--head)}
@@ -1303,7 +1299,7 @@ function varBox(){
 }
 function cntHtml(){
   const ms = measure(composeText()), over = ms.pages > MAX_PAGES;
-  return `<span class="small" style="color:${over?'var(--err)':'var(--muted)'}"><b>${nf(ms.len)}</b>/${nf(ms.max)} ký tự · <b>${ms.pages}</b> trang CB · ${ms.cs}</span>`;
+  return `<span class="small" style="color:${over?'var(--err)':'var(--muted)'}"><b>${nf(ms.len)}</b>/${nf(ms.max)} ký tự · <b>${ms.pages}</b>/${MAX_PAGES} trang CB · ${ms.cs}</span>`;
 }
 function composeArea(){
   return `<div class="grid g2"><div>
@@ -1334,11 +1330,9 @@ function areaResult(){
 }
 const linkify = h => h.replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, u => `<span class="plink">${u}</span>`);
 function previewHtml(text, mi, html){
-  const ms = measure(text);
   return `<div class="phone"><div class="screen"><div class="alertbox"><div class="ttl">⚠ ${esc(PRI(mi).vi)}</div>
     <div class="msg">${text ? linkify(html || esc(text)) : '<span class="faint">Nội dung bản tin sẽ hiển thị ở đây.</span>'}</div><div class="okb">ĐÃ HIỂU</div></div></div></div>
-    <div class="stats"><div><b style="color:${ms.pages>MAX_PAGES?'var(--err)':'inherit'}">${nf(ms.len)}/${nf(ms.max)}</b><span>ký tự</span></div><div><b>${ms.pages}/${MAX_PAGES}</b><span>trang CB</span></div><div><b style="font-size:13px">${ms.per}</b><span>ký tự/trang</span></div></div>
-    <div class="small muted" style="margin-top:8px">Bộ ký tự: ${ms.cs}. Hiển thị thực tế phụ thuộc thiết bị của người dân.${ms.pages>MAX_PAGES?` <span style="color:var(--err)">Vượt tối đa ${MAX_PAGES} trang CB (${nf(ms.max)} ký tự).</span>`:''}</div>`;
+    <div class="small muted" style="margin-top:8px">Hiển thị thực tế phụ thuộc thiết bị của người dân.</div>`;
 }
 function composeRefresh(){
   if (!F) return;
@@ -2493,7 +2487,7 @@ const A = {
     const cnt = () => {
       const h = $('#updHeader').value.trim(), ms = measure([h, $('#updBody').value.trim()].join(' '));
       $('#updHCnt').textContent = `${h.length}/60 ký tự`;
-      $('#updCnt').innerHTML = `<span style="color:${ms.len>ms.max?'var(--err)':'var(--muted)'}">${nf(ms.len)}/${nf(ms.max)} ký tự · <b>${ms.pages}</b> trang CB · ${ms.cs}</span>`;
+      $('#updCnt').innerHTML = `<span style="color:${ms.len>ms.max?'var(--err)':'var(--muted)'}"><b>${nf(ms.len)}</b>/${nf(ms.max)} ký tự · <b>${ms.pages}</b>/${MAX_PAGES} trang CB · ${ms.cs}</span>`;
     };
     $('#updHeader').addEventListener('input', () => { $('#updHErr').innerHTML = ''; cnt(); }); $('#updBody').addEventListener('input', () => { $('#updBErr').innerHTML = ''; cnt(); }); cnt();
   },
