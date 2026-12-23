@@ -70,7 +70,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
     return m.id;
   });
   await goHash('#/messages/' + schedId);
-  await p.click('[data-act=pauseMsg]'); await p.waitForTimeout(200);
+  await p.click('[data-act=recallMsg]'); await p.waitForTimeout(200);
   await full('1-03-thu-hoi-cho-phat', 'Hộp thoại Thu hồi bản tin đang Chờ phát (Alert warn về huỷ lịch hẹn, nút Thu hồi)', G1);
 
   // 4. 4.2.7 Huỷ bản tin (Nháp/Chờ duyệt) – có Alert warn, nút Đóng (không trùng Huỷ)
