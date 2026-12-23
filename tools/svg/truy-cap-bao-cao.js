@@ -153,9 +153,9 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
       live.startAt = live.sentAt;
       live.endAt = t + 140 * 60e3;
       live.endedAt = null;
-      // Gán kết quả có ok, fail, pending
+      // Gán kết quả đủ 4 trạng thái SRS: ok, fail, pending, unknown
       live.cells.forEach((c, idx) => {
-        live.results[c] = idx < 3 ? 'fail' : (idx < 5 ? 'pending' : 'ok');
+        live.results[c] = idx < 3 ? 'fail' : (idx < 5 ? 'pending' : (idx === 5 ? 'unknown' : 'ok'));
       });
       live.rounds = [{ no: 1, type: 'initial', at: live.sentAt, by: 'SYS', serial: live.serial, updateNo: 0, cells: live.cells, res: live.results, doneAt: live.sentAt + 1500, note: '' }];
       d.messages.unshift(live);
@@ -166,23 +166,28 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
   // 1-01: 4.3.1 Danh sách báo cáo chiến dịch
   await boot('U1', seedLiveReport);
   await goHash('#/reports');
-  await snap(OUT_BC, bcList, '1-01-danh-sach-bao-cao-chien-dich', 'Danh sách báo cáo chiến dịch (bộ lọc tìm kiếm, vùng phát, trạng thái, từ/đến ngày, tỷ lệ kích hoạt trạm)', BC1, { alsoRoot: '47-danh-sach-bao-cao-chien-dich.svg', png: '/tmp/verify_431_list.png' });
+  await snap(OUT_BC, bcList, '1-01-danh-sach-bao-cao-chien-dich', 'Danh sách báo cáo chiến dịch (bộ lọc tìm kiếm, trạng thái, vùng phát, từ/đến ngày, tỷ lệ kích hoạt trạm)', BC1, { alsoRoot: '47-danh-sach-bao-cao-chien-dich.svg', png: '/tmp/verify_431_list.png' });
 
   // 1-02: 4.3.1 Lọc theo trạng thái Đang phát
-  await p.selectOption('[data-form=repFilter] [name=st]', 'live');
+  await p.click('#repStBtn'); await p.waitForTimeout(150);
+  await p.check('input[data-repst="broadcasting"]'); await p.waitForTimeout(120);
   await p.click('[data-form=repFilter] button.pri'); await p.waitForTimeout(300);
   await snap(OUT_BC, bcList, '1-02-danh-sach-bao-cao-loc-dang-phat', 'Danh sách báo cáo chiến dịch sau khi lọc trạng thái Đang phát', BC1);
 
   // 2-01: 4.3.2 Báo cáo chi tiết chiến dịch đang phát
   await goHash('#/reports?id=M_LIVE_REP');
-  await snap(OUT_BC, bcList, '2-01-bao-cao-chi-tiet-dang-phat', 'Báo cáo chi tiết chiến dịch đang phát (tỷ lệ kích hoạt, số cell/trạm thành công, nút Làm mới & Xuất báo cáo)', BC2, { alsoRoot: '48-bao-cao-chien-dich-dang-phat.svg', png: '/tmp/verify_432_live.png' });
+  await snap(OUT_BC, bcList, '2-01-bao-cao-chi-tiet-dang-phat', 'Báo cáo chi tiết chiến dịch đang phát (tỷ lệ kích hoạt, 12 thông tin chiến dịch, bảng 7 cột, nút Làm mới & Xuất báo cáo)', BC2, { alsoRoot: '48-bao-cao-chien-dich-dang-phat.svg', png: '/tmp/verify_432_live.png' });
 
   // 2-03: 4.3.2 Lọc danh sách cell lỗi
-  await p.selectOption('#cellSt', 'fail'); await p.waitForTimeout(250);
-  await snap(OUT_BC, bcList, '2-03-bao-cao-loc-cell-loi', 'Báo cáo chi tiết chiến dịch – lọc danh sách cell theo trạng thái Lỗi', BC2);
+  await p.click('#repResBtn'); await p.waitForTimeout(150);
+  await p.check('input[data-repres="fail"]'); await p.waitForTimeout(200);
+  await p.click('#repResBtn'); await p.waitForTimeout(150);
+  await snap(OUT_BC, bcList, '2-03-bao-cao-loc-cell-loi', 'Báo cáo chi tiết chiến dịch – lọc danh sách cell theo kết quả Lỗi', BC2);
 
   // 3-01: 4.3.3 Xuất báo cáo thành công
-  await p.selectOption('#cellSt', ''); await p.waitForTimeout(200);
+  await p.click('#repResBtn'); await p.waitForTimeout(150);
+  await p.uncheck('input[data-repres="fail"]'); await p.waitForTimeout(150);
+  await p.click('#repResBtn'); await p.waitForTimeout(150);
   await p.click('[data-act=exportOne]'); await p.waitForTimeout(250);
   await snap(OUT_BC, bcList, '3-01-xuat-bao-cao-thanh-cong', 'Xuất báo cáo chiến dịch ra file (hiển thị thông báo "Đã xuất báo cáo.")', BC3, { png: '/tmp/verify_433_export.png' });
 
