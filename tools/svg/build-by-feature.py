@@ -18,6 +18,7 @@ MODULES = [
         ]),
         ('4.1.3', 'Đăng xuất', 'dang-xuat', [
             ('truy-cap/3-01-menu-tai-khoan-dang-xuat.svg', 'Menu tài khoản (chọn Đăng xuất)'),
+            ('truy-cap/3-02-dang-xuat-xac-nhan-du-lieu-chua-luu.svg', 'Đăng xuất khi có dữ liệu chưa lưu – hộp xác nhận'),
         ]),
     ]),
     ('4.2', 'Module 4.2 – Quản lý bản tin', [

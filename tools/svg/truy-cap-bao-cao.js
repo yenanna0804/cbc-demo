@@ -137,6 +137,11 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
   await goHash('#/messages');
   await p.click('[data-act=toggleMenu]'); await p.waitForTimeout(200);
   await snap(OUT_TC, tcList, '3-01-menu-tai-khoan-dang-xuat', 'Menu tài khoản góc phải trên đang mở (chọn Đăng xuất hoặc Đổi mật khẩu)', TC3, { alsoRoot: '14-menu-tai-khoan-goc-phai-tren-dang-mo.svg', png: '/tmp/verify_413_menu.png' });
+  await goHash('#/messages/new');
+  await p.fill('[data-f=campaign]', 'Cảnh báo bão số 5');
+  await p.evaluate(() => A.logout()); await p.waitForTimeout(200);
+  await snap(OUT_TC, tcList, '3-02-dang-xuat-xac-nhan-du-lieu-chua-luu', 'Đăng xuất khi đang soạn bản tin có dữ liệu chưa lưu – hộp xác nhận', TC3);
+  await p.click('[data-act=logoutOk]');
 
   fs.writeFileSync(path.join(OUT_TC, 'index.html'), galleryHtml(
     'SVG – Module 4.1 Truy cập (SRS 4.1.1–4.1.3)',
