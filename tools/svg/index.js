@@ -7,7 +7,7 @@ const items = fs.readdirSync(SRC).filter(f => /^\d\d-.*\.html$/.test(f)).sort().
   return { no: t.slice(0, 2), title: t.slice(3), svg, html: f, ok, kb: ok ? Math.round(fs.statSync(path.join(OUT, svg)).size / 1024) : 0 }; });
 const done = items.filter(i => i.ok).length;
 const galleries = [
-  ['4.1.1 – 4.1.3', 'Module Truy cập: Đăng nhập & OTP, Đổi mật khẩu, Đăng xuất', 'truy-cap/index.html', 'truy-cap/svg-truy-cap.zip', '13 SVG'],
+  ['4.1.1 – 4.1.3', 'Module Truy cập: Đăng nhập & OTP, Đổi mật khẩu, Đăng xuất', 'truy-cap/index.html', 'truy-cap/svg-truy-cap.zip', '19 SVG'],
   ['4.2.1', 'Danh sách bản tin', 'danh-sach-ban-tin/index.html', 'danh-sach-ban-tin/svg-danh-sach-ban-tin.zip', '7 SVG'],
   ['4.2.2', 'Tạo bản tin (từng khung, dropdown, hẹn giờ, lỗi…)', 'bien-the/index.html', 'bien-the/svg-bien-the.zip', '31 SVG'],
   ['4.2.3 – 4.2.5', 'Lưu nháp, Sửa bản tin & Gửi duyệt', 'luu-nhap/index.html', 'luu-nhap/svg-luu-nhap.zip', '9 SVG'],
