@@ -62,7 +62,15 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   // 1-04: 4.4.3 Thêm mẫu tin
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=tplEdit]:not([data-id])'); await p.waitForTimeout(200);
-  await full('1-04-them-mau-tin', 'Hộp thoại Thêm mẫu tin (Mã mẫu <= 20, Tiêu đề <= 60, Mức ưu tiên mặc định, Nội dung kèm biến {Ten_bien} và bộ đếm trang CB)', G1, { alsoRoot: '53-popup-them-sua-mau-tin.svg', png: '/tmp/verify_443_tpl_add.png' });
+  await full('1-04-them-mau-tin', 'Hộp thoại Thêm mẫu tin (Mã mẫu <= 20, Tiêu đề <= 60, Nội dung kèm biến {tên biến}, bộ đếm ký tự)', G1, { alsoRoot: '53-popup-them-sua-mau-tin.svg', png: '/tmp/verify_443_tpl_add.png' });
+
+  // 1-07, 1-08: 4.4.3 đã nhập đủ, báo lỗi khi Lưu
+  const tplFill = async (code, group, header, body) => { await p.fill('#tplF [name=code]', code); await p.selectOption('#tplF [name=group]', group); await p.fill('#tplF [name=header]', header); await p.fill('#tplF [name=body]', body); await p.waitForTimeout(150); };
+  await tplFill('TMP-51', { index: 1 }, '[CẢNH BÁO GIÓ GIẬT MẠNH]', 'Gió giật cấp {Cấp gió} tại {Khu vực} từ {Time 1} đến {Time 2}. Người dân không ra ngoài khi không cần thiết.');
+  await full('1-07-them-mau-tin-da-nhap', 'Hộp thoại Thêm mẫu tin (đã nhập đủ, bộ đếm ký tự cập nhật theo nội dung)', G1);
+  await tplFill('TMP-01', { index: 0 }, '[BÃO {Ten_bao}]', 'Bão đổ bộ tại {Khu vực.');
+  await p.click('[data-act=tplSave]'); await p.waitForTimeout(150);
+  await full('1-08-them-mau-tin-bao-loi', 'Hộp thoại Thêm mẫu tin (báo lỗi khi bấm Lưu)', G1);
 
   // 1-05: 4.4.4 Sửa mẫu tin
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
@@ -72,7 +80,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   // 1-06: 4.4.5 Cập nhật trạng thái mẫu tin
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=tplToggle]'); await p.waitForTimeout(200);
-  await full('1-06-cap-nhat-trang-thai-mau-tin', 'Hộp thoại xác nhận Ngừng hoạt động mẫu tin (bỏ xoá cứng, nút Ngừng hoạt động và Huỷ)', G1, { png: '/tmp/verify_445_tpl_toggle.png' });
+  await full('1-06-cap-nhat-trang-thai-mau-tin', 'Hộp thoại xác nhận Ngừng hoạt động mẫu tin (bỏ xoá cứng, nút Xác nhận và Huỷ)', G1, { png: '/tmp/verify_445_tpl_toggle.png' });
 
   // 2-01: 4.5.1 Danh sách mức ưu tiên CMAS
   await boot('U5');

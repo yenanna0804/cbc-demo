@@ -479,7 +479,7 @@ const TEMPLATES_50 = [
   ["TMP-47","Cứu nạn & Dân sự","[TAI NẠN GIAO THÔNG LIÊN HOÀN]","Tai nạn liên hoàn trên Cao tốc {Ten_Cao_Toc} km {Vi_Tri}. Tuyến đường tê liệt, các xe đi lối rẽ trạm thu phí {Tram}."],
   ["TMP-48","Cứu nạn & Dân sự","[MẤT LIÊN LẠC VIỄN THÔNG]","Mạng vô tuyến đang được phục hồi qua xe phát sóng cơ động tại {Huyen}. Điểm phát Wi-Fi miễn phí tại UBND Huyện."],
   ["TMP-49","Cứu nạn & Dân sự","[THÔNG BÁO TÌM NGƯỜI LẠC]","Tìm trẻ lạc đi lạc tại Lễ hội {Ten_Le_Hoi}: Cháu {Ten_Chau}, {Tuoi} tuổi, mặc áo {Mau_Ao}. Đưa cháu về lán BTC."],
-  ["TMP-50","Cứu nạn & Dân sự","[THỬ NGHIỆM HỆ THỐNG PWS]","[TEST] Bản tin kiểm tra hệ thống cảnh báo khẩn cấp Quốc gia VNPT VinaPhone. Người dân không cần thực hiện hành động nào.",4380]];
+  ["TMP-50","Cứu nạn & Dân sự","[THỬ NGHIỆM HỆ THỐNG PWS]","[TEST] Bản tin kiểm tra hệ thống cảnh báo khẩn cấp Quốc gia VNPT VinaPhone. Người dân không cần thực hiện hành động nào."]];
 /* Danh sách MME theo file LLD (SNOC1, Ericsson, port 29168) */
 const MMES0 = [['MMEE1A','10.204.21.239','10.204.21.240'],['MMEE1B','10.204.20.239','10.204.20.240'],['MMEE1C','10.201.4.149','10.201.4.150'],['MMEE1D','10.201.64.157','10.201.64.158'],['MMEE1E','10.201.72.157','10.201.72.158'],
   ['MMEE1F','10.201.138.149','10.201.138.150'],['MMEE1G','10.201.136.149','10.201.136.150'],['MMEE1H','10.201.137.149','10.201.137.150'],['MMEE1I','10.201.139.149','10.201.139.150'],['MMEE1K','10.201.140.149','10.201.140.150']]
@@ -530,7 +530,7 @@ function seed(){
     {id:'U5', username:'quantri', name:'Hoàng Thu Hà', unit:'VNPT-VinaPhone', phone:'0912345105', role:'QT', status:'active'}];
   users.forEach(u => { u.password = 'Demo@123'; u.failLogin = 0; u.createdAt = now(); });
   const priorities = CMAS.map(x => ({...x, active:true}));
-  const T = (code, group, header, body, mi=4370) => ({id:code, code, name:header.replace(/[\[\]]/g,''), group, header, body, mi, active:true, createdAt:now()});
+  const T = (code, group, header, body) => ({id:code, code, name:header.replace(/[\[\]]/g,''), group, header, body, active:true, createdAt:now()});
     const templates = TEMPLATES_50.map(x => T(...x));
   const settings = {repetition:20, duration:120, priority:4370, maxPages:15, otpTtl:300, otpMaxFail:3, otpSendMax:3, otpSendWindow:5, pwMaxFail:5, pwFailWindow:15, pwLockMin:15, loginOtp:true, otpBroadcast:true,
     cmdWait:5, cmdResend:2, simFail:2, logRetentionDays:365, sessionTimeout:30, ipLimit:false, ipRange:''};
@@ -834,13 +834,14 @@ function migrate(){
     S.users.forEach(u => { if (!Array.isArray(u.roles)) u.roles = u.role ? [u.role] : []; });
   }
   if (!S.seed31){ S.seed31 = 1; S.settings.approveUpdateStop = false; }
-  if (!S.seedCmas){ S.seedCmas = 1; S.priorities = CMAS.map(x => ({...x, active:true})); S.templates.forEach(t => { delete t.sound; if (!S.priorities.some(p => p.mi===t.mi)) t.mi = 4370; }); }
+  if (!S.seedCmas){ S.seedCmas = 1; S.priorities = CMAS.map(x => ({...x, active:true})); S.templates.forEach(t => { delete t.sound; }); }
   if (!S.seed33){ S.seed33 = 1;
-    TEMPLATES_50.forEach(x => { if (!S.templates.some(t => t.id === x[0])) S.templates.push({id:x[0], code:x[0], name:x[2].replace(/[\[\]]/g,''), group:x[1], header:x[2], body:x[3], mi:x[4]||4370, active:true, createdAt:now()}); });
+    TEMPLATES_50.forEach(x => { if (!S.templates.some(t => t.id === x[0])) S.templates.push({id:x[0], code:x[0], name:x[2].replace(/[\[\]]/g,''), group:x[1], header:x[2], body:x[3], active:true, createdAt:now()}); });
     S.templates.sort((a,b) => a.code.localeCompare(b.code));
     S.templates.forEach(t => { t.active = true; });
     S.priorities.forEach(p => p.active = true);
   }
+  S.templates.forEach(t => { delete t.mi; });
   const st = S.settings; if (st.cmdWait == null) st.cmdWait = 5; if (st.cmdResend == null) st.cmdResend = 2; delete st.retryMax; delete st.retrySend; if (st.otpBroadcast == null) st.otpBroadcast = true; if (st.simFail == null) st.simFail = 2;
   if (!S.seedLink){
     S.seedLink = 1; const x = n => (S.xas.find(z => z.name === n) || {}).id, ar = [x('Phường Hải Châu'), x('Phường Thanh Khê')].filter(Boolean);
@@ -1290,8 +1291,8 @@ function varBox(){
   const e = F.errors, vs = vars(F.body);
   return vs.length ? `<label class="f">Giá trị các biến (${vs.length})</label><div class="grid g2">${vs.map(v => `<div class="${e['var_'+v]?'has-err':''}"><label class="f small" style="font-weight:400">{${esc(v)}} <span class="req">*</span></label><input type="text" autocomplete="off" data-var="${esc(v)}" value="${esc(F.vars[v]||'')}" placeholder="${/link/i.test(v)?'https://…':''}">${e['var_'+v]?`<div class="ferr">${esc(e['var_'+v])}</div>`:''}</div>`).join('')}</div>` : '';
 }
-function cntHtml(){
-  const ms = measure(composeText()), over = ms.pages > MAX_PAGES;
+function cntHtml(text = composeText()){
+  const ms = measure(text), over = ms.pages > MAX_PAGES;
   return `<span class="small" style="color:${over?'var(--err)':'var(--muted)'}"><b>${nf(ms.len)}</b>/${nf(ms.max)} ký tự · <b>${ms.pages}</b>/${MAX_PAGES} trang CB · ${ms.cs}</span>`;
 }
 function composeArea(){
@@ -1727,7 +1728,7 @@ function exportOne(m){
 let tplFilter = {g:'', q:'', st:'active', page:1};
 const TPL_PG_SIZE = 20;
 function viewTemplates(){
-  const admin = hp('tpl.manage');
+  const admin = hp('tpl.manage'), canAdd = hp('DM_MAU_TIN_THEM'), canEdit = hp('DM_MAU_TIN_SUA'), canSt = hp('DM_MAU_TIN_TRANG_THAI'), canView = hp('DM_MAU_TIN_XEM_CT');
   let list = S.templates.slice();
   if (!admin) list = list.filter(t => t.active !== false);
   else if (tplFilter.st === 'active') list = list.filter(t => t.active !== false);
@@ -1743,66 +1744,66 @@ function viewTemplates(){
   if (!tplFilter.page || tplFilter.page > pages) tplFilter.page = 1;
   const start = (tplFilter.page - 1) * TPL_PG_SIZE;
   const pageRows = list.slice(start, start + TPL_PG_SIZE);
-  return `<div class="ph"><h1>Thư viện mẫu tin</h1><span class="sub">${total} mẫu phù hợp · ${TPL_GROUPS.length} nhóm tình huống</span><div class="sp"></div>${admin?`<button class="btn pri" data-act="tplEdit">+ Thêm mẫu tin</button>`:''}</div>
+  return `<div class="ph"><h1>Thư viện mẫu tin</h1><span class="sub">${total} mẫu phù hợp · ${TPL_GROUPS.length} nhóm tình huống</span><div class="sp"></div>${canAdd?`<button class="btn pri" data-act="tplEdit">+ Thêm mẫu tin</button>`:''}</div>
   <div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="tplFilter">
     <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(tplFilter.q||'')}" placeholder="Mã mẫu, tiêu đề, nội dung"></div>
     <div><label class="f">Nhóm tình huống</label><select name="g"><option value="">Tất cả</option>${groups.map(g=>`<option ${tplFilter.g===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
     ${admin?`<div><label class="f">Trạng thái</label><select name="st"><option value="all" ${tplFilter.st==='all'?'selected':''}>Tất cả</option><option value="active" ${tplFilter.st==='active'?'selected':''}>Hoạt động</option><option value="inactive" ${tplFilter.st==='inactive'?'selected':''}>Ngừng hoạt động</option></select></div>`:''}
     <div class="row" style="min-width:auto;align-items:flex-end;gap:8px;padding-bottom:14px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="tplClear">Xoá lọc</button></div></form></div></div>
-  <div class="card">${pageRows.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th style="white-space:nowrap">Mã mẫu</th><th style="min-width:110px">Nhóm tình huống</th><th style="min-width:120px">Tiêu đề</th><th style="min-width:200px">Nội dung</th><th style="min-width:120px">Mức ưu tiên</th>${admin?'<th style="white-space:nowrap">Trạng thái</th>':''}<th style="white-space:nowrap;text-align:right">Thao tác</th></tr></thead><tbody>
-    ${pageRows.map((t,i) => `<tr><td>${start+i+1}</td><td class="mono small" style="white-space:nowrap">${esc(t.code)}</td><td class="small">${esc(t.group)}</td><td class="small"><b>${esc(t.header)}</b></td><td class="small">${esc(t.body).replace(/\{([^{}]+)\}/g,'<span class="var">{$1}</span>')}</td><td class="small">${t.mi} – ${esc(PRI(t.mi).vi)}</td>${admin?`<td style="white-space:nowrap">${t.active!==false?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td>`:''}
-      <td style="text-align:right;white-space:nowrap"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px"><button class="btn sm" data-act="tplView" data-id="${t.id}">Xem</button>${admin?`<button class="btn sm" data-act="tplEdit" data-id="${t.id}">Sửa</button><button class="btn sm ${t.active!==false?'danger':''}" data-act="tplToggle" data-id="${t.id}">${t.active!==false?'Ngừng hoạt động':'Hoạt động'}</button>`:''}</div></td></tr>`).join('')}
+  <div class="card">${pageRows.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th style="white-space:nowrap">Mã mẫu</th><th style="min-width:110px">Nhóm tình huống</th><th style="min-width:120px">Tiêu đề</th><th style="min-width:200px">Nội dung</th>${admin?'<th style="white-space:nowrap">Trạng thái</th>':''}<th style="white-space:nowrap;text-align:right">Thao tác</th></tr></thead><tbody>
+    ${pageRows.map((t,i) => `<tr><td>${start+i+1}</td><td class="mono small" style="white-space:nowrap">${esc(t.code)}</td><td class="small">${esc(t.group)}</td><td class="small"><b>${esc(t.header)}</b></td><td class="small">${esc(t.body).replace(/\{([^{}]+)\}/g,'<span class="var">{$1}</span>')}</td>${admin?`<td style="white-space:nowrap">${t.active!==false?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td>`:''}
+      <td style="text-align:right;white-space:nowrap"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${canView?`<button class="btn sm" data-act="tplView" data-id="${t.id}">Xem</button>`:''}${canEdit?`<button class="btn sm" data-act="tplEdit" data-id="${t.id}">Sửa</button>`:''}${canSt?`<button class="btn sm ${t.active!==false?'danger':''}" data-act="tplToggle" data-id="${t.id}">${t.active!==false?'Ngừng hoạt động':'Hoạt động'}</button>`:''}</div></td></tr>`).join('')}
     </tbody></table></div>
     ${total > TPL_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${tplFilter.page}/${pages} · Hiển thị ${pageRows.length}/${total} mẫu (20 mẫu/trang)</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="tplPage" data-p="${tplFilter.page-1}" ${tplFilter.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="tplPage" data-p="${tplFilter.page+1}" ${tplFilter.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}`
-    : `<div class="empty">Không có mẫu tin phù hợp.</div>`}</div>`;
+    : `<div class="empty">Không có mẫu tin phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>`}</div>`;
 }
 function tplViewModal(t){
   if (!t){ toast('Mẫu tin không tồn tại.', 'err'); return render(); }
   if (!hp('tpl.manage') && t.active === false){ toast('Mẫu tin không còn hoạt động.', 'err'); return render(); }
   modal(`Mẫu tin ${esc(t.code)}`, `<div class="kv2">
     <div>Mã mẫu</div><div class="mono">${esc(t.code)}</div><div>Nhóm tình huống</div><div>${esc(t.group)}</div>
-    <div>Tiêu đề</div><div><b>${esc(t.header)}</b></div><div>Mức ưu tiên mặc định</div><div>${t.mi} – ${esc(PRI(t.mi).vi)}</div>
+    <div>Tiêu đề</div><div><b>${esc(t.header)}</b></div>
     <div>Trạng thái</div><div>${t.active!==false?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</div><div>Trường biến</div><div>${vars(t.body).map(v => `<span class="var">{${esc(v)}}</span>`).join(' ') || '–'}</div>
     <div>Nội dung</div><div>${esc(t.body).replace(/\{([^{}]+)\}/g,'<span class="var">{$1}</span>')}</div></div>`,
     `<button class="btn" data-act="closeModal">Đóng</button>`, true);
 }
 function tplForm(t){
-  t = t || {code:'', group:TPL_GROUPS[0], header:'', body:'', mi:S.settings.priority};
-  const maxPg = S.settings.maxPages || 15;
+  t = t || {code:'', group:'', header:'', body:''};
   modal(t.id?`Sửa mẫu tin ${esc(t.code)}`:'Thêm mẫu tin', `<form novalidate id="tplF" class="grid g2">
     <div><label class="f">Mã mẫu <span class="req">*</span></label><input type="text" name="code" maxlength="20" value="${esc(t.code)}" ${t.id?'readonly':''} placeholder="TMP-51"><div class="hint">Tối đa 20 ký tự (chữ không dấu, số, - hoặc _).</div></div>
-    <div><label class="f">Nhóm tình huống <span class="req">*</span></label><select name="group">${TPL_GROUPS.map(g=>`<option ${t.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
+    <div><label class="f">Nhóm tình huống <span class="req">*</span></label><select name="group">${t.id?'':'<option value="">— Chọn nhóm tình huống —</option>'}${TPL_GROUPS.map(g=>`<option ${t.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
     <div style="grid-column:1/-1"><label class="f">Tiêu đề <span class="req">*</span></label><input type="text" name="header" maxlength="60" value="${esc(t.header)}" placeholder="[TIÊU ĐỀ]"><div class="hint" id="tplHCnt"></div></div>
-    <div style="grid-column:1/-1"><label class="f">Mức ưu tiên mặc định <span class="req">*</span></label><select name="mi">${S.priorities.filter(p=>p.active||p.mi==t.mi).map(p=>`<option value="${p.mi}" ${t.mi==p.mi?'selected':''}>${p.mi} – ${esc(p.vi)}${!p.active?' (Ngừng hoạt động)':''}</option>`).join('')}</select></div>
-    <div style="grid-column:1/-1"><label class="f">Nội dung (trường biến dạng {Ten_bien}) <span class="req">*</span></label><textarea name="body" rows="5">${esc(t.body)}</textarea><div class="hint" id="tplVars"></div></div>
+    <div style="grid-column:1/-1"><label class="f">Nội dung <span class="req">*</span></label><textarea name="body" rows="5">${esc(t.body)}</textarea><div class="row" style="margin-top:6px"><span class="hint" style="margin:0">Trường biến có dạng {tên biến}, VD {Khu_vuc}.</span><div class="sp"></div><span id="tplCnt"></span></div></div>
     <div style="grid-column:1/-1" id="tplErr"></div></form>`,
     `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="tplSave" data-id="${t.id||''}">Lưu</button>`, true);
   const upd = () => {
     const h = $('#tplF [name=header]').value.trim(), b = $('#tplF [name=body]').value;
     $('#tplHCnt').textContent = `${h.length}/60 ký tự`;
-    const v = vars(b), ms = measure([h, b.trim()].join(' ')), over = ms.pages > maxPg;
-    $('#tplVars').innerHTML = `${v.length ? `Trường biến: <b>${v.map(x=>'{'+esc(x)+'}').join(', ')}</b> · ` : 'Chưa có trường biến · '}<span style="color:${over?'var(--err)':'var(--muted)'}">${nf(ms.len)} ký tự · ${ms.pages}/${maxPg} trang CB · ${ms.cs}</span>`;
+    $('#tplCnt').innerHTML = cntHtml([h, b.trim()].join(' '));
   };
   $('#tplF [name=header]').addEventListener('input', upd);
   $('#tplF [name=body]').addEventListener('input', upd);
   upd();
 }
 function tplSave(id){
+  if (!hp(id ? 'DM_MAU_TIN_SUA' : 'DM_MAU_TIN_THEM')){ closeModal(); toast('Bạn không có quyền thực hiện chức năng này.', 'err'); return render(); }
+  if (id && !S.templates.some(t => t.id===id)){ closeModal(); toast('Mẫu tin không tồn tại.', 'err'); return render(); }
   const d = Object.fromEntries(new FormData($('#tplF'))); const errs = [];
   ['code','header','body'].forEach(k => { d[k] = (d[k]||'').trim(); });
-  const maxPg = S.settings.maxPages || 15;
-  if (!d.code) errs.push('Vui lòng nhập mã mẫu.');
+  if (!d.code) errs.push('Nhập mã mẫu.');
   else if (!id && !/^[A-Za-z0-9_-]{1,20}$/.test(d.code)) errs.push('Mã mẫu chỉ gồm chữ cái không dấu, chữ số, dấu - hoặc _, tối đa 20 ký tự.');
   if (!id && d.code && S.templates.some(t => t.code.toLowerCase()===d.code.toLowerCase())) errs.push('Mã mẫu đã tồn tại.');
-  if (!d.header) errs.push('Vui lòng nhập tiêu đề.');
-  else if (d.header.length > 60) errs.push('Tiêu đề không quá 60 ký tự.');
-  if (!d.body) errs.push('Vui lòng nhập nội dung.');
-  const open = (d.body.match(/\{/g)||[]).length, close = (d.body.match(/\}/g)||[]).length;
-  const badVar = open !== close || /\{[^}]*\{|\{\s*\}/.test(d.body) || (d.body.match(/\{([^}]+)\}/g)||[]).some(tok => !/^\{[A-Za-z0-9_]+\}$/.test(tok));
-  if (d.body && badVar) errs.push('Trường biến không hợp lệ, mỗi biến phải có dạng {Ten_bien}.');
-  if (d.header && d.body && measure([d.header, d.body].join(' ')).pages > maxPg) errs.push(`Tổng độ dài vượt quá giới hạn ${maxPg} trang CB.`);
+  if (!d.group) errs.push('Chọn nhóm tình huống.');
+  if (!d.header) errs.push('Nhập tiêu đề.');
+  else if (d.header.length > 60) errs.push('Tiêu đề không vượt quá 60 ký tự.');
+  if (/[{}]/.test(d.header)) errs.push('Tiêu đề không được chứa trường biến.');
+  if (!d.body) errs.push('Nhập nội dung.');
+  // Bỏ các biến {tên biến} hợp lệ; còn sót dấu { hoặc } là không khớp cặp, lồng nhau hoặc tên biến để trống
+  else if (/[{}]/.test(d.body.replace(/\{[^{}]*[^{}\s][^{}]*\}/g, ''))) errs.push('Trường biến không hợp lệ, mỗi biến phải có dạng {tên biến}.');
+  const ms = measure([d.header, d.body].join(' '));
+  if (d.body && ms.len > ms.max) errs.push(`Nội dung vượt ${nf(ms.max)} ký tự (tối đa ${MAX_PAGES} trang CB).`);
   if (errs.length){ $('#tplErr').innerHTML = `<div class="alert err"><ul>${errs.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`; return; }
-  const rec = {code:d.code, name:d.header.replace(/[\[\]]/g,''), group:d.group, header:d.header, body:d.body, mi:Number(d.mi)};
+  const rec = {code:d.code, name:d.header.replace(/[\[\]]/g,''), group:d.group, header:d.header, body:d.body};
   if (id){ Object.assign(S.templates.find(t => t.id===id), rec); log('Quản lý mẫu tin','Sửa mẫu tin', `${d.code} – ${d.header}`); toast(`Đã cập nhật mẫu tin ${d.code}.`, 'ok'); }
   else { S.templates.push({...rec, id:d.code, active:true, createdAt:now()}); S.templates.sort((a,b) => a.code.localeCompare(b.code)); log('Quản lý mẫu tin','Thêm mẫu tin', `${d.code} – ${d.header}`); toast(`Đã thêm mẫu tin ${d.code}.`, 'ok'); }
   save(); closeModal(); render();
@@ -2369,7 +2370,7 @@ const A = {
   },
   leaveOk(){ const id = F && F.id; closeModal(); F = null; go(composeBack(id)); },
   cbxToggle(){ const pan = $('#tplPan'), b = $('#tplBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ const q = $('#tplQ'); q.focus(); const sel = pan.querySelector('.sel'); if (sel) sel.scrollIntoView({block:'nearest'}); } },
-  cbxPick(el){ F.templateId = el.dataset.id; F.tq = ''; const tm = S.templates.find(x => x.id===F.templateId); if (tm){ F.header = tm.header; F.body = tm.body; if (PRI(tm.mi).active) F.priority = tm.mi; const ps = document.querySelector('[data-f=priority]'); if (ps) ps.value = F.priority; clearErr('priority', ps); } F.vars = {}; ['templateId','header','body'].forEach(k => clearErr(k)); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
+  cbxPick(el){ F.templateId = el.dataset.id; F.tq = ''; const tm = S.templates.find(x => x.id===F.templateId); if (tm){ F.header = tm.header; F.body = tm.body; } F.vars = {}; ['templateId','header','body'].forEach(k => clearErr(k)); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
   toNoAccent(){ if (F.mode!=='template' && hdrOptOf()!=='self') F.hdrOpt = 'self'; F.header = noAccent(F.header); F.body = noAccent(F.body); F.vars = Object.fromEntries(Object.entries(F.vars).map(([k,v]) => [noAccent(k), noAccent(v)])); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
   vpToggle(){ const pan = $('#vpPan'), b = $('#vpBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ vpRender(); $('#vpQ').focus(); } },
   rmXa(el){ F.areas = F.areas.filter(a => a !== el.dataset.id); areaSoftRefresh(); },
@@ -2565,7 +2566,7 @@ const A = {
     }
     closeModal(); o.ok();
   },
-  tplEdit(el){ tplForm(el.dataset.id ? S.templates.find(t => t.id===el.dataset.id) : null); },
+  tplEdit(el){ const t = S.templates.find(x => x.id===el.dataset.id); if (el.dataset.id && !t){ toast('Mẫu tin không tồn tại.', 'err'); return render(); } tplForm(t); },
   tplSave(el){ tplSave(el.dataset.id); },
   tplView(el){ tplViewModal(S.templates.find(t => t.id===el.dataset.id)); },
   cellView(el){ const x = XA(el.dataset.id); const cs = S.cells.filter(c => c.xaId===x.id);
@@ -2583,8 +2584,8 @@ const A = {
     if (!t){ toast('Mẫu tin không tồn tại.', 'err'); return render(); }
     const isAct = t.active !== false;
     modal(isAct ? `Ngừng hoạt động mẫu tin ${esc(t.code)}` : `Kích hoạt mẫu tin ${esc(t.code)}`,
-      `<div class="alert info">${isAct ? 'Mẫu tin sẽ chuyển sang trạng thái Ngừng hoạt động và không hiển thị khi tạo bản tin mới. Các bản tin đã tạo từ mẫu này không bị ảnh hưởng.' : 'Mẫu tin sẽ chuyển sang trạng thái Hoạt động và hiển thị lại khi tạo bản tin mới.'}</div>`,
-      `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn ${isAct?'dangerfill':'pri'}" data-act="tplToggleOk" data-id="${t.id}">${isAct?'Ngừng hoạt động':'Hoạt động'}</button>`);
+      `<div class="alert info">${isAct ? `Mẫu tin ${esc(t.code)} sẽ chuyển sang trạng thái Ngừng hoạt động và không hiển thị khi tạo bản tin mới. Các bản tin đã tạo từ mẫu này không bị ảnh hưởng.` : `Mẫu tin ${esc(t.code)} sẽ chuyển sang trạng thái Hoạt động và hiển thị lại khi tạo bản tin mới.`}</div>`,
+      `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn ${isAct?'dangerfill':'pri'}" data-act="tplToggleOk" data-id="${t.id}">Xác nhận</button>`);
   },
   tplToggleOk(el){
     const t = S.templates.find(x => x.id===el.dataset.id);
@@ -2639,11 +2640,9 @@ const A = {
     const isAct = p.active !== false;
     if (isAct){
       if (p.mi == S.settings.priority){ toast('Không thể ngừng hoạt động mức ưu tiên mặc định của hệ thống.', 'err'); return; }
-      const used = S.templates.filter(t => t.active !== false && t.mi == p.mi).length;
-      if (used > 0){ toast(`Không thể ngừng hoạt động mức ưu tiên này vì đang có ${used} mẫu tin hoạt động sử dụng.`, 'err'); return; }
     }
     modal(isAct ? `Ngừng hoạt động mức ưu tiên ${p.mi}` : `Kích hoạt mức ưu tiên ${p.mi}`,
-      `<div class="alert info">${isAct ? `Mức ưu tiên ${p.mi} – ${esc(p.vi)} sẽ chuyển sang trạng thái Ngừng hoạt động và không hiển thị khi tạo bản tin hoặc thêm mẫu tin mới.` : `Mức ưu tiên ${p.mi} – ${esc(p.vi)} sẽ chuyển sang trạng thái Hoạt động và hiển thị lại khi tạo bản tin hoặc thêm mẫu tin mới.`}</div>`,
+      `<div class="alert info">${isAct ? `Mức ưu tiên ${p.mi} – ${esc(p.vi)} sẽ chuyển sang trạng thái Ngừng hoạt động và không hiển thị khi tạo bản tin.` : `Mức ưu tiên ${p.mi} – ${esc(p.vi)} sẽ chuyển sang trạng thái Hoạt động và hiển thị lại khi tạo bản tin.`}</div>`,
       `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn ${isAct?'dangerfill':'pri'}" data-act="priToggleOk" data-id="${p.mi}">${isAct?'Ngừng hoạt động':'Hoạt động'}</button>`);
   },
   priToggleOk(el){
@@ -2652,8 +2651,6 @@ const A = {
     const wasAct = p.active !== false;
     if (wasAct){
       if (p.mi == S.settings.priority){ closeModal(); toast('Không thể ngừng hoạt động mức ưu tiên mặc định của hệ thống.', 'err'); return render(); }
-      const used = S.templates.filter(t => t.active !== false && t.mi == p.mi).length;
-      if (used > 0){ closeModal(); toast(`Không thể ngừng hoạt động mức ưu tiên này vì đang có ${used} mẫu tin hoạt động sử dụng.`, 'err'); return render(); }
     }
     p.active = !wasAct;
     log('Quản lý danh mục', 'Cập nhật trạng thái mức ưu tiên CMAS', `${p.mi} · ${wasAct?'Hoạt động -> Ngừng hoạt động':'Ngừng hoạt động -> Hoạt động'}`, 'Thông tin');
