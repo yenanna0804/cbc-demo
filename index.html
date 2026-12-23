@@ -954,7 +954,7 @@ function shell(inner){
       <nav class="nav">${nav}</nav></aside>
     <div class="main">
       <header class="top"><button class="btn sm hamb" data-act="toggleNav" aria-label="Menu">☰ Menu</button><div class="sp"></div>
-        ${can('create') ? `<a class="btn pri" href="#/messages/new">+ Tạo bản tin</a>` : ''}
+        ${can('create') && !location.hash.startsWith('#/messages/new') ? `<a class="btn pri" href="#/messages/new">+ Tạo bản tin</a>` : ''}
         <div class="who" data-act="toggleMenu"><div class="av">${esc(me.name.split(' ').pop()[0])}</div>
           <div><div style="font-weight:600;line-height:1.2">${esc(me.name)}</div><div class="small muted">${roleName(me.role)}</div></div>
           <div class="menu" id="umenu">
@@ -1215,7 +1215,7 @@ function viewCompose(r){
     <div class="card mb"><div class="hd"><span class="secno">3</span><h2>Vùng phát</h2></div><div class="bd" id="secArea">${composeArea()}</div></div>
     <div class="card mb"><div class="hd"><span class="secno">4</span><h2>Mức ưu tiên và tham số phát</h2></div><div class="bd grid g3">
       <div class="${e.priority?'has-err':''}"><label class="f">Mức ưu tiên (bảng CMAS) <span class="req">*</span></label><select data-f="priority">${F.priority ? '' : '<option value="">— Chọn mức ưu tiên —</option>'}${S.priorities.filter(p=>p.active||p.mi==F.priority).map(p=>`<option value="${p.mi}" ${F.priority==p.mi?'selected':''}>${p.mi} – ${esc(p.vi)}</option>`).join('')}</select>${er('priority')}<div class="hint" id="priHint">Âm thanh, rung: ${esc(soundOf(F.priority))}</div></div>
-      <div class="${e.repetition?'has-err':''}"><label class="f">Chu kỳ lặp (giây) <span class="req">*</span></label><input type="number" min="5" max="300" step="1" data-f="repetition" value="${esc(F.repetition)}">${er('repetition')}<div class="hint">Số nguyên từ 5 đến 300, khuyến nghị 15–20.</div></div>
+      <div class="${e.repetition?'has-err':''}"><label class="f">Chu kỳ lặp (giây) <span class="req">*</span></label><input type="number" min="5" max="300" step="1" data-f="repetition" value="${esc(F.repetition)}">${er('repetition')}<div class="hint">Giới hạn: số nguyên từ 5 đến 300, khuyến nghị 15–20.</div></div>
       <div style="grid-column:1/-1" class="${e.schedAt?'has-err':''}" role="radiogroup" aria-label="Thời điểm phát"><label class="f">Thời điểm phát <span class="req">*</span></label>
         <label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="sendMode" value="now" data-f="sendMode" ${F.sendMode!=='schedule'?'checked':''}> Phát ngay sau khi duyệt</label>
         <label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="sendMode" value="schedule" data-f="sendMode" ${F.sendMode==='schedule'?'checked':''}> Hẹn giờ</label>
@@ -1929,8 +1929,8 @@ function viewSettings(){
   const lab = (k,l) => `<label class="f">${l} <span class="req">*</span>${tip(k)}</label>`;
   const er = k => E[k] ? `<div class="ferr">${esc(E[k])}</div>` : '';
   const val = k => k in SET_RAW ? SET_RAW[k] : s[k] === true ? '1' : s[k] === false ? '0' : s[k];
-  const sel = (k,l,opts) => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<select name="${k}">${opts.map(([v,t])=>`<option value="${v}"${String(val(k))===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>${er(k)}<div class="hint">${SET_RULES[k][1]}</div></div>`;
-  const fld = (k,l,attr='') => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<input type="number" name="${k}" value="${esc(String(val(k)))}" ${attr}>${er(k)}<div class="hint">${SET_RULES[k][1]}</div></div>`;
+  const sel = (k,l,opts) => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<select name="${k}">${opts.map(([v,t])=>`<option value="${v}"${String(val(k))===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>${er(k)}<div class="hint">${setHint(k)}</div></div>`;
+  const fld = (k,l,attr='') => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<input type="number" name="${k}" value="${esc(String(val(k)))}" ${attr}>${er(k)}<div class="hint">${setHint(k)}</div></div>`;
   const onoff = [['1','Bật'],['0','Tắt']];
   const rad = (k,l,opts) => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<div class="row" style="gap:24px;min-height:40px;align-items:center">${opts.map(([v,t]) => `<label class="row" style="gap:6px;cursor:pointer"><input type="radio" name="${k}" value="${v}" ${String(val(k))===v?'checked':''}> ${esc(t)}</label>`).join('')}</div>${er(k)}</div>`;
   return `<div class="ph"><h1>Cấu hình tham số hệ thống</h1></div><form novalidate data-form="settings">
@@ -1961,6 +1961,7 @@ function viewSettings(){
   <div class="row"><button class="btn pri">Lưu</button><button type="button" class="btn" data-act="settingsReset">Huỷ</button></div></form>`;
 }
 /* Tên, giá trị cho phép (mục 3.3 SRS), kiểu: [tên, giá trị cho phép, kiểu, min, max] */
+const setHint = k => /^(int|num)$/.test(SET_RULES[k][2]) ? 'Giới hạn: ' + SET_RULES[k][1].replace(/^Số/, 'số') : SET_RULES[k][1];
 const SET_RULES = {repetition:['Chu kỳ lặp','5–300','int',5,300], duration:['Thời lượng phát mặc định','15–2.880','int',15,2880], priority:['Mức ưu tiên mặc định','Message ID chính của 1 Mức ưu tiên (CMAS) đang dùng','pri'], cmdWait:['Thời gian chờ phản hồi lệnh','1–60','int',1,60], cmdResend:['Số lần gửi lại lệnh tối đa','0–5','int',0,5], loginOtp:['OTP khi đăng nhập','Bật / Tắt','bool'], otpBroadcast:['OTP khi phát','Bật / Tắt','bool'], otpTtl:['Thời hạn OTP','60–600','int',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa','Số nguyên ≥ 1','int',1,Infinity], otpSendMax:['Số lần gửi OTP tối đa','Số nguyên ≥ 1','int',1,Infinity], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP','Số nguyên ≥ 1','int',1,Infinity], pwMaxFail:['Số lần nhập sai mật khẩu tối đa','Số nguyên ≥ 1','int',1,Infinity], pwFailWindow:['Khoảng thời gian tính số lần nhập sai','Số nguyên ≥ 1','int',1,Infinity], pwLockMin:['Thời gian tạm khoá','Số nguyên ≥ 1','int',1,Infinity], sessionTimeout:['Thời gian hết phiên','Số nguyên ≥ 1','int',1,Infinity], ipLimit:['Giới hạn IP đăng nhập','Có / Không','yn'], ipRange:['Dải IP được phép đăng nhập','Danh sách địa chỉ IP hoặc dải IP. Bắt buộc nhập khi Giới hạn IP đăng nhập = Có.','text'], simFail:['Tỷ lệ cell lỗi giả lập','0–20','num',0,20]};
 let SET_ERR = {}, SET_RAW = {};
 function saveSettings(fd){
