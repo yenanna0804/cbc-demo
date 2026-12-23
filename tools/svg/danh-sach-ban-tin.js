@@ -39,9 +39,20 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   const G2 = '2. Dropdown bộ lọc (Trạng thái, Vùng phát cây, Người soạn)';
   const G3 = '3. Lọc, lỗi ngày & trạng thái rỗng';
 
-  // 1. Màn mặc định (4 trạng thái: Nháp, Bị từ chối, Chờ duyệt, Đang phát)
+  // 1. Màn mặc định (mọi trạng thái trừ Hết hạn, Đã huỷ)
   await open('U1');
-  await full('1-01-man-mac-dinh', 'Màn hình Danh sách bản tin mặc định (Trạng thái chọn sẵn: Nháp, Bị từ chối, Chờ duyệt, Đang phát; có nút Tạo bản tin, cột Thời điểm tạo, phân trang 20/trang)', G1, false, '15-danh-sach-ban-tin.svg');
+  await full('1-01-man-mac-dinh', 'Màn hình Danh sách bản tin mặc định (Trạng thái chọn sẵn mọi trạng thái trừ Hết hạn, Đã huỷ; có nút Tạo bản tin, cột Thời điểm tạo, phân trang 20/trang)', G1, false, '15-danh-sach-ban-tin.svg');
+
+  // 1b. Người phê duyệt: bản tin đang phát có phiên bản 2 chờ duyệt, bản tin hẹn giờ
+  await open('U3');
+  await p.evaluate(() => {
+    const src = S.messages.find(m => m.status === 'pending'), copy = o => Object.assign(JSON.parse(JSON.stringify(src)), o);
+    const live = copy({ id: 'SVG1', code: src.code.replace(/\d{3}$/, '003'), status: 'broadcasting', endAt: now() + 6 * 3600e3 });
+    lastV(live).st = 'approved'; S.messages.push(live); putVer(live, '[BAN CHỈ ĐẠO QUỐC GIA PCTT]', lastV(live).body, 'pending'); lastV(live).upBy = 'U1';
+    const wait = copy({ id: 'SVG2', code: src.code.replace(/\d{3}$/, '004'), status: 'scheduled', schedAt: now() + 3600e3, endAt: now() + 6 * 3600e3 });
+    lastV(wait).st = 'approved'; S.messages.push(wait); render();
+  });
+  await full('1-02-nguoi-phe-duyet-cap-nhat-cho-duyet', 'Người phê duyệt: bản tin Chờ duyệt và bản tin Đang phát có nhãn Cập nhật chờ duyệt đều có nút Duyệt; bản tin Chờ phát hiện giờ hẹn', G1);
 
   // 2. Dropdown Trạng thái mở (8 trạng thái đúng thứ tự)
   await open('U1');

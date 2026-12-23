@@ -24,6 +24,7 @@ MODULES = [
     ('4.2', 'Module 4.2 – Quản lý bản tin', [
         ('4.2.1', 'Xem danh sách bản tin', 'xem-danh-sach-ban-tin', [
             ('danh-sach-ban-tin/1-01-man-mac-dinh.svg', 'Màn hình danh sách mặc định'),
+            ('danh-sach-ban-tin/1-02-nguoi-phe-duyet-cap-nhat-cho-duyet.svg', 'Người phê duyệt – bản tin có cập nhật chờ duyệt'),
             ('danh-sach-ban-tin/2-01-dropdown-trang-thai-mo.svg', 'Dropdown Trạng thái đang mở'),
             ('danh-sach-ban-tin/2-02-dropdown-vung-phat-mo.svg', 'Dropdown Vùng phát đang mở'),
             ('danh-sach-ban-tin/2-03-vung-phat-tim-kiem.svg', 'Tìm kiếm trong dropdown Vùng phát'),

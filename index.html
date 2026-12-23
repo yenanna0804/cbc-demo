@@ -642,7 +642,9 @@ const xaName = a => { const x = XA(a); return x ? `${x.name}, ${PROV(x.provinceI
 /* "Xã, Tỉnh; Xã, Tỉnh +k xã khác" (cột Vùng phát 4.2.1, 4.3.1) */
 function areaText(areas, max=2){
   if (!areas.length) return '–';
-  return areas.slice(0, max).map(xaName).join('; ') + (areas.length > max ? ` +${areas.length-max} xã khác` : '');
+  const vn = (a, b) => a.localeCompare(b, 'vi'), key = a => { const x = XA(a); return x ? [PROV(x.provinceId).name, x.name] : [a, a]; };
+  const sorted = areas.slice().sort((a, b) => { const p = key(a), q = key(b); return vn(p[0], q[0]) || vn(p[1], q[1]); });
+  return sorted.slice(0, max).map(xaName).join('; ') + (areas.length > max ? ` +${areas.length-max} xã khác` : '');
 }
 /* Kết quả hiện tại của từng cell: lấy ở lượt phát mới nhất có cell đó (SRS 4.3.2) */
 function cellResults(m){
@@ -938,7 +940,7 @@ const go = h => { if (location.hash === h) render(); else location.hash = h; };
 
 const NAV = [
   {g:'Quản lý bản tin', roles:['SO','PD','QT']},
-  {p:['BT_XEM_DS'], h:'#/messages', n:'messages', t:'Bản tin cảnh báo', ic:'✉', roles:['SO','PD','QT'], also:['msg','compose'], cnt:true},
+  {p:['BT_XEM_DS'], h:'#/messages', n:'messages', t:'Danh sách bản tin', ic:'✉', roles:['SO','PD','QT'], also:['msg','compose'], cnt:true},
   {g:'Theo dõi và báo cáo', roles:['SO','PD','QT']},
   {p:['BC_XEM_DS'], h:'#/reports', n:'reports', t:'Báo cáo chiến dịch', ic:'▤', roles:['SO','PD','QT']},
   {g:'Quản lý mẫu tin', roles:['SO','PD','QT']},
@@ -1096,11 +1098,12 @@ const badge = st => `<span class="badge b-${st}">${ST[st]}</span>`;
    ========================================================================= */
 function qs(){ const q = {}; const i = location.hash.indexOf('?'); if (i>=0) new URLSearchParams(location.hash.slice(i+1)).forEach((v,k)=>q[k]=v); return q; }
 const MSG_ST_ORDER = ['draft','rejected','pending','broadcasting','scheduled','stopped','expired','cancelled'];
-const MSG_ST_DEFAULT = ['draft','rejected','pending','broadcasting'];
+const MSG_ST_DEFAULT = MSG_ST_ORDER.filter(s => !['expired','cancelled'].includes(s));   // SRS 4.2.1: mặc định gồm mọi bản tin chưa kết thúc
 const MSG_PG_SIZE = 20;
 const defaultMsgFilter = () => ({sts:[...MSG_ST_DEFAULT], q:'', areas:[], avq:'', byq:'', mi:'', by:'', from:'', to:'', page:1, errs:[]});
+const defaultMsgApplied = () => ({sts:[...MSG_ST_DEFAULT], q:'', areas:[], mi:'', by:'', from:'', to:''});
 let msgFilter = defaultMsgFilter();
-let msgApplied = {sts:[...MSG_ST_DEFAULT], q:'', areas:[], mi:'', by:'', from:'', to:''};
+let msgApplied = defaultMsgApplied();   // giữ khi rời màn hình rồi quay lại, đăng xuất thì về mặc định
 /* Dropdown cây Tỉnh/Thành phố – Xã/Phường, sắp xếp A–Z. sel = mã xã đã chọn, aP/aX = thuộc tính data của ô chọn tỉnh/xã.
    compose = màn Soạn bản tin: chỉ lấy xã Đang dùng, hiện số cell của xã. */
 const byName = (a,b) => a.name.localeCompare(b.name,'vi');
@@ -1138,12 +1141,13 @@ function mfCreators(){
   const ids = [...new Set(S.messages.map(m => m.createdBy).filter(Boolean))];
   return ids.map(id => U(id)).filter(u => u && u.id).sort((a,b) => a.name.localeCompare(b.name,'vi'));
 }
-function mfByLabel(){ const u = msgFilter.by ? U(msgFilter.by) : null; return u && u.id ? esc(u.name) : '<span class="faint">— Chọn người soạn —</span>'; }
+const userOpt = u => `${esc(u.name)} (${esc(u.username)})`;
+function mfByLabel(){ const u = msgFilter.by ? U(msgFilter.by) : null; return u && u.id ? userOpt(u) : '<span class="faint">— Chọn người soạn —</span>'; }
 function mfByItems(){
   const k = msgFilter.byq ? noAccent(msgFilter.byq.toLowerCase().trim()) : '';
-  const list = mfCreators().filter(u => !k || noAccent(u.name.toLowerCase()).includes(k));
+  const list = mfCreators().filter(u => !k || noAccent(`${u.name} ${u.username}`.toLowerCase()).includes(k));
   const clr = msgFilter.by ? `<div class="cbx-it faint" data-act="mfByPick" data-id="">Bỏ chọn người soạn</div>` : '';
-  return clr + (list.length ? list.map(u => `<div class="cbx-it ${msgFilter.by===u.id?'sel':''}" data-act="mfByPick" data-id="${u.id}">${esc(u.name)}</div>`).join('') : '<div class="cbx-empty">Không có người soạn phù hợp.</div>');
+  return clr + (list.length ? list.map(u => `<div class="cbx-it ${msgFilter.by===u.id?'sel':''}" data-act="mfByPick" data-id="${u.id}">${userOpt(u)}</div>`).join('') : '<div class="cbx-empty">Không có người soạn phù hợp.</div>');
 }
 function mfByRender(){ const l = $('#mfByList'); if (l) l.innerHTML = mfByItems(); const b = $('#mfByBtn'); if (b) b.innerHTML = mfByLabel(); }
 function viewMessages(){
@@ -1156,19 +1160,19 @@ function viewMessages(){
   if (q.mine){ msgFilter.by = me.id; msgApplied.by = me.id; msgFilter.page = 1; }
   const a = msgApplied, f = msgFilter;
   let list = S.messages.slice().sort((x,y) => y.createdAt - x.createdAt);
-  if (a.sts.length) list = list.filter(m => a.sts.includes(m.status));
+  if (a.sts.length) list = list.filter(m => a.sts.includes(m.status) || (a.sts.includes('pending') && pendUpd(m)));
   if (a.areas.length) list = list.filter(m => m.areas.some(x => a.areas.includes(x)));
   if (a.mi) list = list.filter(m => String(m.priority)===a.mi);
   if (a.by) list = list.filter(m => m.createdBy===a.by);
   if (dayFrom(a.from)) list = list.filter(m => m.createdAt >= dayFrom(a.from));
   if (dayTo(a.to)) list = list.filter(m => m.createdAt <= dayTo(a.to));
-  if (a.q){ const k = noAccent(a.q.toLowerCase()); list = list.filter(m => noAccent(`${m.code} ${m.campaign} ${m.docNo} ${lastV(m).header} ${lastV(m).body} ${m.areas.map(xaName).join(' ')}`.toLowerCase()).includes(k)); }
+  if (a.q){ const k = noAccent(a.q.toLowerCase()); list = list.filter(m => noAccent(`${m.code} ${m.campaign} ${m.docNo} ${mainV(m).header} ${mainV(m).body} ${m.areas.map(xaName).join(' ')}`.toLowerCase()).includes(k)); }
   const total = list.length, pages = Math.max(1, Math.ceil(total / MSG_PG_SIZE));
   if (f.page > pages) f.page = pages;
   if (f.page < 1) f.page = 1;
   const pageList = list.slice((f.page-1)*MSG_PG_SIZE, f.page*MSG_PG_SIZE);
   const tNow = now();
-  return `<div class="ph"><h1>Bản tin cảnh báo</h1><span class="sub">${total} bản tin</span></div>
+  return `<div class="ph"><h1>Danh sách bản tin</h1><span class="sub">${total} bản tin</span></div>
   ${f.errs.length ? `<div class="alert err" id="mfErr">${f.errs.map(e => `<div>${esc(e)}</div>`).join('')}</div>` : ''}
   <div class="card"><div class="bd" style="border-bottom:1px solid var(--line2)"><form novalidate class="filters" style="margin-bottom:0" data-form="msgFilter">
     <div style="flex:1 1 260px;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Mã, chiến dịch, số VB, nội dung…" style="width:100%"></div>
@@ -1180,10 +1184,10 @@ function viewMessages(){
     <div style="flex:0 0 auto;min-width:auto;display:flex;gap:8px"><button class="btn pri">Lọc</button><button class="btn" type="button" data-act="clearFilter">Xoá lọc</button></div>
   </form></div>
   ${pageList.length ? `<div style="overflow:auto"><table class="t"><thead><tr><th style="white-space:nowrap">Mã bản tin</th><th>Tên chiến dịch</th><th>Tiêu đề</th><th>Mức ưu tiên</th><th>Vùng phát</th><th style="white-space:nowrap">Trạng thái</th><th style="white-space:nowrap">Người soạn</th><th style="white-space:nowrap">Thời điểm tạo</th><th style="white-space:nowrap;text-align:right">Thao tác</th></tr></thead><tbody>
-  ${pageList.map(m => `<tr class="click" data-act="open" data-id="${m.id}"><td class="mono small">${m.code}</td><td><b>${esc(m.campaign)}</b><div class="small muted">${esc(m.docNo||'')}</div></td><td class="small">${esc(lastV(m).header)}</td>
-    <td class="small">${m.priority} – ${esc(PRI(m.priority).vi)}</td><td class="small">${esc(areaText(m.areas))}</td><td style="white-space:nowrap">${badge(m.status)}${m.status==='scheduled'&&m.schedAt&&m.schedAt>tNow?`<div class="small" style="color:var(--info,#2a5ca8)">Hẹn phát: ${fmtHM(m.schedAt)}</div>`:''}${pendUpd(m)?`<div class="small" style="color:var(--warn)">Cập nhật chờ duyệt</div>`:''}</td>
+  ${pageList.map(m => `<tr class="click" data-act="open" data-id="${m.id}"><td class="mono small">${m.code}</td><td><b>${esc(m.campaign)}</b><div class="small muted">${esc(m.docNo||'')}</div></td><td class="small">${esc(mainV(m).header || '–')}</td>
+    <td class="small">${m.priority ? `${m.priority} – ${esc(PRI(m.priority).vi)}` : '–'}</td><td class="small">${esc(areaText(m.areas))}</td><td style="white-space:nowrap">${badge(m.status)}${m.status==='scheduled'&&m.schedAt&&m.schedAt>tNow?`<div class="small" style="color:var(--info,#2a5ca8)">Hẹn phát: ${fmtHM(m.schedAt)}</div>`:''}${pendUpd(m)?`<div class="small" style="color:var(--warn)">Cập nhật chờ duyệt</div>`:''}</td>
     <td class="small">${esc(U(m.createdBy).name)}</td><td class="small muted" style="white-space:nowrap">${fmtHM(m.createdAt)}</td>
-    <td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end">${can('edit',m)?`<a class="btn sm" href="#/messages/${m.id}/edit" data-stop>Sửa</a>`:''}${can('approve',m)?`<a class="btn sm pri" href="#/messages/${m.id}" data-stop>Duyệt</a>`:''}</div></td></tr>`).join('')}
+    <td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end">${can('edit',m)?`<a class="btn sm" href="#/messages/${m.id}/edit" data-stop>Sửa</a>`:''}${can('approve',m)||can('approveAction',m)?`<a class="btn sm pri" href="#/messages/${m.id}" data-stop>Duyệt</a>`:''}</div></td></tr>`).join('')}
   </tbody></table></div>
   <div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px">
     <span class="small muted">Trang ${f.page}/${pages} · Hiển thị ${pageList.length}/${total} bản tin (${MSG_PG_SIZE} bản tin/trang)</span>
@@ -2418,10 +2422,10 @@ const A = {
     if (F && F.route===location.hash && formSnap(F) !== F.snap) return modal('Rời màn hình', '<div>Dữ liệu chưa lưu sẽ bị mất. Rời màn hình?</div>', `<button class="btn" data-act="closeModal">Ở lại</button><button class="btn pri" data-act="logoutOk">Rời đi</button>`);
     A.logoutOk();
   },
-  logoutOk(){ closeModal(); alog('Đăng xuất', me); save(); setSession(null); F = null; location.hash = ''; render(); },
+  logoutOk(){ closeModal(); alog('Đăng xuất', me); save(); setSession(null); F = null; msgFilter = defaultMsgFilter(); msgApplied = defaultMsgApplied(); location.hash = ''; render(); },
   resetDemo(){ if (!confirm('Xoá toàn bộ dữ liệu demo và khởi tạo lại?')) return; lsDel(LS_KEY); lsDel(LS_SES); seed(); save(); me = null; F = null; location.hash = ''; render(); toast('Đã khởi tạo lại dữ liệu demo.', 'ok'); },
   open(el){ go(`#/messages/${el.dataset.id}`); },
-  clearFilter(){ msgFilter = defaultMsgFilter(); msgApplied = {sts:[...MSG_ST_DEFAULT], q:'', areas:[], mi:'', by:'', from:'', to:''}; render(); },
+  clearFilter(){ msgFilter = defaultMsgFilter(); msgApplied = defaultMsgApplied(); render(); },
   mfStToggle(){ const pan = $('#mfStPan'), b = $('#mfStBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o) mfStRender(); },
   mfVpToggle(){ const pan = $('#mfVpPan'), b = $('#mfVpBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ mfVpRender(); $('#mfVpQ').focus(); } },
   mfByToggle(){ const pan = $('#mfByPan'), b = $('#mfByBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ mfByRender(); $('#mfByQ').focus(); } },
