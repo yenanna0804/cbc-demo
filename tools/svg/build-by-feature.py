@@ -164,9 +164,11 @@ MODULES = [
     ('4.5', 'Module 4.5 – Quản lý danh mục', [
         ('4.5.1', 'Xem danh sách mức ưu tiên CMAS', 'xem-danh-sach-cmas', [
             ('danh-muc/2-01-ds-muc-uu-tien-cmas.svg', 'Danh sách 9 mức ưu tiên CMAS (6 cột)'),
+            ('danh-muc/2-04-ds-muc-uu-tien-mac-dinh-4371.svg', 'Danh sách khi mức mặc định khác 4370 (4370 không ngừng được)'),
         ]),
         ('4.5.2', 'Cập nhật trạng thái mức ưu tiên CMAS', 'cap-nhat-trang-thai-cmas', [
             ('danh-muc/2-02-cap-nhat-trang-thai-cmas.svg', 'Hộp thoại xác nhận Ngừng hoạt động mức ưu tiên'),
+            ('danh-muc/2-03-cap-nhat-trang-thai-cmas-loi.svg', 'Báo lỗi – trạng thái đã bị người khác đổi'),
         ]),
         ('4.5.3', 'Tra cứu danh sách Cell', 'tra-cuu-danh-sach-cell', [
             ('danh-muc/3-01-tra-cuu-ds-cell.svg', 'Màn hình Tra cứu danh sách Cell (15 cột phẳng)'),
