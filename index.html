@@ -96,7 +96,7 @@ h3.sec{margin:2px 0 10px;font-size:13.5px;text-transform:uppercase;letter-spacin
 .trow{display:grid;grid-template-columns:60px 1fr 170px;gap:10px;align-items:center;font-size:12.5px;margin:8px 0} .trow>:last-child{text-align:right}
 .note{background:#f6f8fb;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font-size:12.5px;color:#33415a}
 .formula{border-left:3px solid #4f7be8;background:#f6f8fb;padding:10px 14px;font-size:12.5px;margin-top:14px}
-.sb{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px} .sb-ok{background:var(--ok-l);color:var(--ok)} .sb-fail{background:var(--err-l);color:var(--err)} .sb-pend{background:var(--warn-l);color:var(--warn)}
+.sb{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap} .sb-ok{background:var(--ok-l);color:var(--ok)} .sb-fail{background:var(--err-l);color:var(--err)} .sb-pend{background:#eef1f6;color:#526071} .sb-warn{background:var(--warn-l);color:var(--warn)}
 .t tr.sel td{background:#eef4fd}
 .howto{background:var(--info-l);border:1px solid #d6e2f1;border-radius:6px;padding:10px 12px;color:#24405f}
 .cmds{display:flex;flex-direction:column;gap:10px}
@@ -623,9 +623,9 @@ function areaText(areas, max=3){
   return parts.join('; ') || '–';
 }
 function resStats(m){
-  const total = m.cells.length; let ok=0, fail=0;
-  for (const c of m.cells){ const v = m.results[c]; if (v==='ok') ok++; else if (v==='fail') fail++; }
-  return {total, ok, fail, pending: total-ok-fail, rate: total ? ok/total*100 : 0};
+  const total = m.cells.length; let ok=0, fail=0, unknown=0;
+  for (const c of m.cells){ const v = m.results[c]; if (v==='ok') ok++; else if (v==='fail') fail++; else if (v==='unknown') unknown++; }
+  return {total, ok, fail, unknown, pending: total-ok-fail-unknown, rate: total ? ok/total*100 : 0};
 }
 const CELL = id => S.cells.find(x => x.id===id) || {};
 
@@ -1596,88 +1596,188 @@ function otpModal(title, intro, onOk, needOtp = S.settings.otpBroadcast !== fals
 }
 
 /* =========================================================================
-   BÁO CÁO (YC020–YC022)
+   MODULE 4.3 – THEO DÕI VÀ BÁO CÁO (SRS 4.3.1 – 4.3.3)
    ========================================================================= */
-let repFilter = {q:'', prov:'', st:'', from:'', to:''};
+const REP_STS = [['broadcasting','Đang phát'],['stopped','Đã dừng'],['expired','Hết hạn']];
+const REP_RES = [['ok','Thành công'],['fail','Lỗi'],['pending','Chờ phản hồi'],['unknown','Không xác định']];
+const REP_PG_SIZE = 20;
+let repFilter = {q:'', sts:[], areas:[], avq:'', from:'', to:'', errs:[], page:1};
+let repApplied = {q:'', sts:[], areas:[], from:'', to:''};
+let repCellSts = [], repCellPage = 1;
+
+function repStartAt(m){
+  const r0 = (m.rounds||[]).find(r => r.type==='initial') || (m.rounds||[])[0];
+  return (r0 && r0.at) || m.sentAt || m.startAt || m.createdAt;
+}
+function repStLabel(){
+  const n = repFilter.sts.length;
+  if (!n) return '— Chọn trạng thái —';
+  if (n === 1) return ST[repFilter.sts[0]];
+  return `Đã chọn ${n} trạng thái`;
+}
+function repStListHtml(){
+  return REP_STS.map(([k,v]) => `<label class="cbx-it" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-repst="${k}" ${repFilter.sts.includes(k)?'checked':''}> ${esc(v)}</label>`).join('');
+}
+function repStRender(){ const b = $('#repStBtn'), l = $('#repStList'); if (b) b.textContent = repStLabel(); if (l) l.innerHTML = repStListHtml(); }
+function repVpLabel(){
+  const n = repFilter.areas.length;
+  if (!n) return '— Chọn vùng phát —';
+  if (n === 1){ const x = XA(repFilter.areas[0]); return x ? `${x.name}, ${PROV(x.provinceId).name}` : '1 xã/phường'; }
+  return `Đã chọn ${n} xã/phường`;
+}
+function repVpListHtml(){
+  const q = noAccent((repFilter.avq||'').toLowerCase().trim());
+  const out = [];
+  S.provinces.forEach(p => {
+    const xs = S.xas.filter(x => x.provinceId===p.id);
+    const pMatch = q && noAccent(p.name.toLowerCase()).includes(q);
+    const show = q ? (pMatch ? xs : xs.filter(x => noAccent(x.name.toLowerCase()).includes(q))) : xs;
+    if (!show.length) return;
+    const allSel = xs.length && xs.every(x => repFilter.areas.includes(x.id));
+    out.push(`<label class="cbx-grp" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-repprov="${p.id}" ${allSel?'checked':''}> ${esc(p.name)}</label>`);
+    show.forEach(x => out.push(`<label class="cbx-it" style="display:flex;align-items:center;gap:8px;padding-left:22px;cursor:pointer"><input type="checkbox" data-repxa="${x.id}" ${repFilter.areas.includes(x.id)?'checked':''}> ${esc(x.name)}</label>`));
+  });
+  return out.length ? out.join('') : '<div class="cbx-empty">Không có xã/phường phù hợp.</div>';
+}
+function repVpRender(){ const b = $('#repVpBtn'), l = $('#repVpList'); if (b) b.textContent = repVpLabel(); if (l) l.innerHTML = repVpListHtml(); }
+
 function reportRows(){
-  const f = repFilter;
-  let list = S.messages.filter(m => m.sentAt).sort((a,b) => b.sentAt-a.sentAt);
-  if (f.st === 'live') list = list.filter(m => m.status==='broadcasting');
-  if (f.st === 'ended') list = list.filter(m => m.status!=='broadcasting');
-  if (f.prov) list = list.filter(m => inProv(m, f.prov));
-  if (dayFrom(f.from)) list = list.filter(m => m.createdAt >= dayFrom(f.from));
-  if (dayTo(f.to)) list = list.filter(m => m.createdAt <= dayTo(f.to));
-  if (f.q){ const k = noAccent(f.q.toLowerCase()); list = list.filter(m => noAccent(`${m.code} ${m.campaign} ${m.docNo} ${m.header}`.toLowerCase()).includes(k)); }
+  const f = repApplied;
+  let list = S.messages.filter(m => m.sentAt || (m.rounds && m.rounds.length)).sort((a,b) => repStartAt(b) - repStartAt(a));
+  if (f.sts.length) list = list.filter(m => f.sts.includes(m.status));
+  if (f.areas.length) list = list.filter(m => (m.areas||[]).some(a => f.areas.includes(a)));
+  if (dayFrom(f.from)) list = list.filter(m => repStartAt(m) >= dayFrom(f.from));
+  if (dayTo(f.to)) list = list.filter(m => repStartAt(m) <= dayTo(f.to));
+  if (f.q){ const k = noAccent(f.q.toLowerCase()); list = list.filter(m => noAccent(`${m.code} ${m.campaign} ${m.docNo||''} ${m.header||''}`.toLowerCase()).includes(k)); }
   return list;
 }
-function playedMin(m){ const end = m.endedAt || Math.min(now(), m.endAt); return Math.max(0, (end - m.startAt)/60000); }
-function repCellState(m, c){ const v = m.results[c]; return v==='ok' ? ['Thành công','sb-ok'] : v==='fail' ? ['Lỗi','sb-fail'] : ['Chờ phản hồi','sb-pend']; }
-function repCellRows(m){
-  const q = noAccent((window.__cellQ||'').toLowerCase().trim()), f = window.__cellSt || '';
-  const list = m.cells.filter(c => { const cc = S.cells.find(x => x.id===c) || {}; const v = m.results[c] || 'pending';
-    return (!f || v===f) && (!q || noAccent(`${c} ${cc.cellName||''} ${cc.enbName||''} ${cc.enb} ${(XA(cc.xaId)||{}).name||''}`.toLowerCase()).includes(q)); });
-  const rows = list.map((c,i) => { const cc = S.cells.find(x => x.id===c) || {}, ci = (m.cinfo||{})[c] || {}, st = repCellState(m, c);
-    const at = ci.respAt || ci.okAt || (m.results[c]==='fail' ? ci.lastAt : null);
-    return `<tr><td class="num small">${i+1}</td><td class="mono small">${esc(cc.cellName||c)}</td><td class="mono small">${esc(cc.enb||'–')} · ${esc(cc.cid||'–')}</td><td class="small">${esc((XA(cc.xaId)||{}).name||'–')}</td><td class="small">${at && m.results[c]!=='pending' ? fmt(at) : '—'}</td><td><span class="sb ${st[1]}">${st[0]}</span></td></tr>`; }).join('');
-  return {rows: rows || `<tr><td colspan="6" class="empty">Không có cell phù hợp.</td></tr>`, n: list.length};
+function playedMin(m){
+  const start = repStartAt(m);
+  const end = m.status==='broadcasting' ? Math.min(now(), m.endAt||now()) : (m.endedAt || m.endAt || now());
+  return Math.max(0, Math.round((end - start)/60000));
 }
-/* Số liệu báo cáo chiến dịch (CN5, CN6) – dùng chung cho màn hình và file xuất */
+function playedDurText(m){
+  const mins = playedMin(m), h = Math.floor(mins/60), mm = mins % 60;
+  return `${h} giờ ${mm} phút`;
+}
+function repCellState(m, c){
+  const v = m.results[c];
+  if (v==='ok') return ['Thành công','sb-ok'];
+  if (v==='fail') return ['Lỗi','sb-fail'];
+  if (v==='unknown') return ['Không xác định','sb-warn'];
+  return ['Chờ phản hồi','sb-pend'];
+}
+function repResLabel(){
+  const n = repCellSts.length;
+  if (!n) return '— Lọc kết quả —';
+  if (n === 1) return (REP_RES.find(x => x[0]===repCellSts[0])||['',''])[1];
+  return `Đã chọn ${n} kết quả`;
+}
+function repResListHtml(){
+  return REP_RES.map(([k,v]) => `<label class="cbx-it" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-repres="${k}" ${repCellSts.includes(k)?'checked':''}> ${esc(v)}</label>`).join('');
+}
+function repCellRows(m){
+  const q = noAccent((window.__cellQ||'').toLowerCase().trim());
+  const list = m.cells.slice().sort().filter(c => {
+    const cc = S.cells.find(x => x.id===c) || {};
+    const v = m.results[c] || 'pending';
+    const okSt = !repCellSts.length || repCellSts.includes(v);
+    const okQ = !q || noAccent(`${c} ${cc.cellName||''} ${cc.enbName||''} ${cc.enb||''} ${(XA(cc.xaId)||{}).name||''}`.toLowerCase()).includes(q);
+    return okSt && okQ;
+  });
+  const total = list.length, pages = Math.max(1, Math.ceil(total / REP_PG_SIZE));
+  if (repCellPage > pages) repCellPage = 1;
+  const start = (repCellPage - 1) * REP_PG_SIZE, shown = list.slice(start, start + REP_PG_SIZE);
+  const rows = shown.map((c,i) => {
+    const cc = S.cells.find(x => x.id===c) || {}, ci = (m.cinfo||{})[c] || {}, st = repCellState(m, c);
+    const at = ci.respAt || ci.okAt || (m.results[c]==='fail' ? ci.lastAt : null);
+    return `<tr><td class="num small">${start+i+1}</td><td class="mono small">${esc(cc.cellName||c)}</td><td class="mono small">${esc(c)}</td><td class="small">${esc(cc.enbName||cc.enb||'–')}</td><td class="small">${esc((XA(cc.xaId)||{}).name||'–')}</td><td><span class="sb ${st[1]}">${st[0]}</span></td><td class="small mono" style="white-space:nowrap">${at && m.results[c]!=='pending' ? fmt(at) : '–'}</td></tr>`;
+  }).join('');
+  return {rows: rows || `<tr><td colspan="7" class="empty">Không có cell phù hợp.</td></tr>`, n: total, pages, page: repCellPage};
+}
+/* Số liệu báo cáo chiến dịch (SRS 4.3.2 & 4.3.3) – dùng chung cho màn hình và file xuất */
 function repData(m){
   const s = resStats(m), cs = S.cells.filter(c => m.cells.includes(c.id));
-  return {s, enbAll:new Set(cs.map(c => c.enb)).size, enbOk:new Set(cs.filter(c => m.results[c.id]==='ok').map(c => c.enb)).size,
-    info:[['Tên chiến dịch', m.campaign],['Mã chiến dịch', m.code],['Thời gian khởi tạo', fmt(m.createdAt)],['Tiêu đề bản tin', m.header||'–'],['Đơn vị duyệt', m.approverUnit||'–'],['Số công văn', m.docNo||'–'],
-      ['Vùng phát', areaText(m.areas, 99)],['Thời lượng phát', `${fmt(m.startAt)} – ${fmt(m.endedAt||m.endAt)} (${dur(m.endedAt ? playedMin(m) : m.duration)})`],['Trạng thái', ST[m.status]]]};
+  const startAt = repStartAt(m);
+  const endTxt = m.status==='broadcasting' ? 'Đang phát' : fmtHM(m.endedAt || m.endAt);
+  const areasFull = (m.areas||[]).map(a => { const x = XA(a); return x ? `${x.name}, ${PROV(x.provinceId).name}` : a; }).join('; ') || '–';
+  return {s, startAt, enbAll:new Set(cs.map(c => c.enb)).size, enbOk:new Set(cs.filter(c => m.results[c.id]==='ok').map(c => c.enb)).size,
+    info:[
+      ['Mã bản tin', m.code],
+      ['Tên chiến dịch', m.campaign],
+      ['Số công văn', m.docNo||'–'],
+      ['Thời gian khởi tạo', fmtHM(m.createdAt)],
+      ['Tiêu đề', m.header||'–'],
+      ['Đơn vị duyệt', m.approverUnit||'–'],
+      ['Vùng phát', areasFull],
+      ['Bắt đầu phát', fmtHM(startAt)],
+      ['Kết thúc phát', endTxt],
+      ['Thời lượng phát thực tế', playedDurText(m)],
+      ['Thời điểm hết hạn', fmtHM(m.endAt)],
+      ['Trạng thái', ST[m.status]]
+    ]};
 }
 const pct = v => v.toFixed(2).replace('.', ',') + '%';
 function viewReports(){
-  const id = qs().id, m = id && S.messages.find(x => x.id===id && x.sentAt);
-  return m ? viewReport(m) : viewReportList();
+  const id = qs().id;
+  if (!id) return viewReportList();
+  const m = S.messages.find(x => x.id===id);
+  if (!m) return `<div class="ph"><a href="#/reports" class="btn sm">← Quay lại</a><h1>Báo cáo chi tiết chiến dịch</h1></div><div class="alert err">Không tìm thấy bản tin.</div>`;
+  if (!m.sentAt && !(m.rounds && m.rounds.length)) return `<div class="ph"><a href="#/reports" class="btn sm">← Quay lại</a><h1>${esc(m.campaign)}</h1></div><div class="alert err">Bản tin chưa phát, chưa có báo cáo.</div>`;
+  return viewReport(m);
 }
 function viewReportList(){
   const list = reportRows(), f = repFilter;
-  return `<div class="ph"><h1>Báo cáo chiến dịch</h1><span class="sub">${list.length} chiến dịch đã phát</span></div>
+  const total = list.length, pages = Math.max(1, Math.ceil(total / REP_PG_SIZE));
+  if (!f.page || f.page > pages) f.page = 1;
+  const start = (f.page - 1) * REP_PG_SIZE, shown = list.slice(start, start + REP_PG_SIZE);
+  return `<div class="ph"><h1>Báo cáo chiến dịch</h1><span class="sub">${nf(total)} chiến dịch</span></div>
   <div class="card"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="repFilter">
-    <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Mã, tên chiến dịch, số công văn, tiêu đề"></div>
-    <div style="min-width:160px"><label class="f">Vùng phát</label>${provSel(f.prov)}</div>
-    <div style="min-width:140px"><label class="f">Trạng thái</label><select name="st"><option value="">Tất cả</option><option value="live" ${f.st==='live'?'selected':''}>Đang phát</option><option value="ended" ${f.st==='ended'?'selected':''}>Đã kết thúc</option></select></div>
+    <div style="flex:2;min-width:210px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Mã, tên chiến dịch, số công văn, tiêu đề"></div>
+    <div style="min-width:175px"><label class="f">Trạng thái</label>
+      <div class="cbx" id="repStCbx"><button type="button" class="cbx-btn" id="repStBtn" data-act="repStToggle" aria-haspopup="listbox" aria-expanded="false">${esc(repStLabel())}</button>
+        <div class="cbx-pan" id="repStPan" hidden><div class="cbx-list" id="repStList" role="listbox">${repStListHtml()}</div></div></div></div>
+    <div style="min-width:185px"><label class="f">Vùng phát</label>
+      <div class="cbx" id="repVpCbx"><button type="button" class="cbx-btn" id="repVpBtn" data-act="repVpToggle" aria-haspopup="listbox" aria-expanded="false">${esc(repVpLabel())}</button>
+        <div class="cbx-pan" id="repVpPan" hidden><input type="text" id="repVpQ" autocomplete="off" placeholder="Tìm tỉnh, xã/phường…" value="${esc(f.avq||'')}"><div class="cbx-list" id="repVpList" role="listbox">${repVpListHtml()}</div></div></div></div>
     <div style="min-width:120px;flex:0 0 120px"><label class="f">Từ ngày</label>${dateIn('from', f.from)}</div><div style="min-width:120px;flex:0 0 120px"><label class="f">Đến ngày</label>${dateIn('to', f.to)}</div>
-    <div style="min-width:auto;flex:0 0 auto"><button class="btn pri">Lọc</button> <button class="btn" type="button" data-act="repClear">Xoá lọc</button></div></form></div>
-  ${list.length ? `<div style="overflow:auto"><table class="t"><thead><tr><th>STT</th><th>Mã</th><th>Tên chiến dịch</th><th>Khởi tạo</th><th>Vùng phát</th><th class="num">Trạm thành công</th><th class="num">Cell thành công</th><th class="num">Tỷ lệ kích hoạt</th><th>Trạng thái</th></tr></thead><tbody>
-  ${list.map((x,i) => { const d = repData(x), st = d.s;
-    return `<tr class="click" data-act="repPick" data-id="${x.id}"><td class="num small">${i+1}</td><td class="mono small">${x.code}</td><td><b>${esc(x.campaign)}</b><div class="small muted">${esc(x.docNo)}</div></td><td class="small">${fmt(x.createdAt)}</td><td class="small">${esc(areaText(x.areas,2))}</td>
+    <div style="min-width:auto;flex:0 0 auto"><button class="btn pri">Lọc</button> <button class="btn" type="button" data-act="repClear">Xoá lọc</button></div></form>
+    ${f.errs && f.errs.length ? `<div class="alert err mb">${f.errs.map(e=>`<div>${esc(e)}</div>`).join('')}</div>` : ''}</div>
+  ${shown.length ? `<div style="overflow:auto"><table class="t"><thead><tr><th class="num">STT</th><th>Mã</th><th>Tên chiến dịch</th><th style="white-space:nowrap">Bắt đầu phát</th><th>Vùng phát</th><th class="num" style="white-space:nowrap">Trạm thành công</th><th class="num" style="white-space:nowrap">Cell thành công</th><th class="num" style="white-space:nowrap">Tỷ lệ kích hoạt</th><th>Trạng thái</th></tr></thead><tbody>
+  ${shown.map((x,i) => { const d = repData(x), st = d.s;
+    return `<tr class="click" data-act="repPick" data-id="${x.id}"><td class="num small">${start+i+1}</td><td class="mono small">${x.code}</td><td><b>${esc(x.campaign)}</b><div class="small muted">${esc(x.docNo||'–')}</div></td><td class="small" style="white-space:nowrap">${fmtHM(d.startAt)}</td><td class="small">${esc(areaText(x.areas,2))}</td>
     <td class="num small">${nf(d.enbOk)}/${nf(d.enbAll)}</td><td class="num small">${nf(st.ok)}/${nf(st.total)}</td><td class="num"><b>${pct(st.rate)}</b></td><td>${badge(x.status)}</td></tr>`; }).join('')}
-  </tbody></table></div>` : `<div class="empty">Không có chiến dịch phù hợp.</div>`}</div>`;
+  </tbody></table></div>
+  ${total > REP_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · ${nf(total)} chiến dịch</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="repPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="repPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}` : `<div class="empty">Không có chiến dịch phù hợp.</div>`}</div>`;
 }
 function viewReport(m){
-  const live = m.status==='broadcasting', d = repData(m), s = d.s;
+  const d = repData(m), s = d.s;
   window.__repId = m.id;
-  const w = v => s.total ? v/s.total*100 : 0, r0 = (m.rounds||[])[0];
+  const w = v => s.total ? v/s.total*100 : 0;
   const tile = (l, v, sub, color) => `<div class="tile"><div class="l">${l}</div><div class="v ${color||''}">${v}</div><div class="s">${sub}</div></div>`;
-  const kv = (k, v) => `<div><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`, kvh = (k, v) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  const kv = (k, v) => `<div><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`;
   const cr = repCellRows(m);
-  const pill = (t, c) => `<span class="pill ${c}">${t}</span>`;
-  const tileP = (l, v, sub, color, pl) => `<div class="tile"><div class="l">${l}${pl||''}</div><div class="v ${color||''}">${v}</div><div class="s">${sub}</div></div>`;
-  return `<div class="ph"><a href="#/reports" class="btn sm">← Danh sách</a><h1>${esc(m.campaign)}</h1>${badge(m.status)}<div class="sp"></div>
-    <a class="btn" href="#/messages/${m.id}">Xem bản tin</a><button class="btn pri" data-act="exportOne" data-id="${m.id}">Xuất báo cáo</button></div>
-  <div class="row small muted" style="margin:-6px 0 12px">${live ? 'Số liệu tại thời điểm mở báo cáo, bấm Làm mới để xem phản hồi mới' : 'Số liệu chốt lúc kết thúc phát'} · Cập nhật lúc ${fmt(live ? now() : (m.endedAt||m.endAt))}${live ? ' <button class="btn sm" data-act="refresh">Làm mới</button>' : ''}</div>
-  <div class="sec-h"><h2>01 · Tổng quan chiến dịch</h2><div class="sub">Thông tin lệnh phát và kết quả phản hồi theo cell/trạm.</div></div>
+  return `<div class="ph"><a href="#/reports" class="btn sm">← Quay lại</a><h1>${esc(m.campaign)}</h1>${badge(m.status)}<div class="sp"></div>
+    ${hp('BT_XEM_CT')?`<a class="btn" href="#/messages/${m.id}">Xem bản tin</a>`:''}${hp('BC_XUAT')?`<button class="btn pri" data-act="exportOne" data-id="${m.id}">Xuất báo cáo</button>`:''}</div>
+  <div class="row small muted" style="margin:-6px 0 12px;align-items:center;gap:10px"><span>Số liệu tại ${fmt(now())}</span><button class="btn sm" data-act="refresh">Làm mới</button></div>
   <div class="tiles t3">
     ${tile('Tỷ lệ kích hoạt trạm', pct(s.rate), 'Cell thành công / cell chỉ định', 'c-pri')}
-    ${tile('Cell phát thành công', `${nf(s.ok)}/${nf(s.total)}`, `${nf(s.fail)} lỗi · ${nf(s.pending)} chờ phản hồi`)}
-    ${tile('Trạm phát thành công', `${nf(d.enbOk)}/${nf(d.enbAll)}`, 'Trạm có ít nhất 1 cell phát thành công')}
+    ${tile('Cell thành công', `${nf(s.ok)}/${nf(s.total)}`, `${nf(s.fail)} lỗi · ${nf(s.pending)} chờ phản hồi · ${nf(s.unknown)} không xác định`)}
+    ${tile('Trạm thành công', `${nf(d.enbOk)}/${nf(d.enbAll)}`, 'Trạm có ít nhất 1 cell phát thành công')}
   </div>
   <div class="two">
     <div class="card"><div class="hd"><h2>Thông tin chiến dịch</h2></div><div class="bd" style="padding-top:0"><div class="kv2">${d.info.map(([k,v]) => kv(k, v)).join('')}</div></div></div>
     <div class="card"><div class="hd"><h2>Kết quả kích hoạt</h2></div><div class="bd">
       <div class="row" style="margin-bottom:8px"><span class="big">${pct(s.rate)}</span><span class="small muted">cell thành công / cell chỉ định</span></div>
-      <div class="bar2"><i style="width:${w(s.ok)}%;background:#1f9d7a"></i><i style="width:${w(s.pending)}%;background:#f0a63a"></i><i style="width:${w(s.fail)}%;background:#e0534a"></i></div>
-      <div class="legend small"><span><i style="background:#1f9d7a"></i>Thành công ${nf(s.ok)}</span><span><i style="background:#f0a63a"></i>Chờ ${nf(s.pending)}</span><span><i style="background:#e0534a"></i>Lỗi ${nf(s.fail)}</span></div>
-      <div class="note" style="margin-top:12px">Lệnh phát đầu tiên hoàn thành sau <b>${r0 && r0.doneAt ? ((r0.doneAt-r0.at)/1000).toFixed(1).replace('.', ',')+' giây' : '…'}</b>. Từ lúc duyệt đến khi gửi lệnh tới MME mất <b>${((m.sentAt-m.approvedAt)/1000).toFixed(1).replace('.', ',')} giây</b>.</div></div></div>
+      <div class="bar2"><i style="width:${w(s.ok)}%;background:#1f9d7a"></i><i style="width:${w(s.pending)}%;background:#8c98a9"></i><i style="width:${w(s.unknown)}%;background:#d9822b"></i><i style="width:${w(s.fail)}%;background:#e0534a"></i></div>
+      <div class="legend small" style="flex-wrap:wrap;gap:12px"><span><i style="background:#1f9d7a"></i>Thành công ${nf(s.ok)}</span><span><i style="background:#e0534a"></i>Lỗi ${nf(s.fail)}</span><span><i style="background:#8c98a9"></i>Chờ phản hồi ${nf(s.pending)}</span><span><i style="background:#d9822b"></i>Không xác định ${nf(s.unknown)}</span></div></div></div>
   </div>
   <div class="card" style="margin-top:14px" id="cellCard"><div class="hd"><h2>Danh sách cell</h2><span class="small muted" id="cellCnt">${nf(cr.n)}/${nf(s.total)} cell</span><div class="sp"></div>
-      <select id="cellSt" style="width:auto"><option value="">Tất cả trạng thái</option>${[['ok','Thành công'],['fail','Lỗi'],['pending','Chờ phản hồi']].map(([v,t]) => `<option value="${v}" ${window.__cellSt===v?'selected':''}>${t}</option>`).join('')}</select>
-      <input type="text" id="cellQ" autocomplete="off" placeholder="Tìm cell name, trạm, xã…" value="${esc(window.__cellQ||'')}" style="width:220px"></div>
-    <div style="max-height:400px;overflow:auto"><table class="t"><thead><tr><th class="num">STT</th><th>Cell name</th><th>eNodeB ID · Cell ID</th><th>Xã/Phường</th><th>Thời điểm phản hồi</th><th>Trạng thái</th></tr></thead><tbody id="cellTb">${cr.rows}</tbody></table></div></div>
+      <div class="cbx" id="repResCbx" style="min-width:175px"><button type="button" class="cbx-btn" id="repResBtn" data-act="repResToggle" aria-haspopup="listbox" aria-expanded="false">${esc(repResLabel())}</button>
+        <div class="cbx-pan" id="repResPan" hidden><div class="cbx-list" id="repResList" role="listbox">${repResListHtml()}</div></div></div>
+      <input type="text" id="cellQ" autocomplete="off" placeholder="Tìm mã cell, cell name, trạm, xã…" value="${esc(window.__cellQ||'')}" style="width:240px"></div>
+    <div style="overflow:auto"><table class="t"><thead><tr><th class="num">STT</th><th>Cell name</th><th>Mã cell</th><th>Trạm</th><th>Xã/Phường</th><th>Kết quả</th><th style="white-space:nowrap">Thời điểm phản hồi</th></tr></thead><tbody id="cellTb">${cr.rows}</tbody></table></div>
+    <div id="cellPg">${cr.n > REP_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${cr.page}/${cr.pages} · ${nf(cr.n)} cell</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="repCellPage" data-p="${cr.page-1}" ${cr.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="repCellPage" data-p="${cr.page+1}" ${cr.page>=cr.pages?'disabled':''}>Sau</button></div></div>` : ''}</div></div>
 `;
 }
 function csv(rows){ return '﻿' + rows.map(r => r.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n'); }
@@ -1688,13 +1788,13 @@ function download(name, content){
 function exportOne(m){
   const d = repData(m), s = d.s;
   const rows = [['BÁO CÁO CHIẾN DỊCH'], [], ['THÔNG TIN CHIẾN DỊCH'], ...d.info, [],
-    ['KẾT QUẢ KÍCH HOẠT'], ['Tỷ lệ kích hoạt trạm (%)', s.rate.toFixed(2).replace('.', ',')], ['Cell phát thành công / chỉ định', `${s.ok}/${s.total}`], ['Cell lỗi', s.fail], ['Cell chờ phản hồi', s.pending],
-    ['Trạm phát thành công / tổng', `${d.enbOk}/${d.enbAll}`], [],
-    ['DANH SÁCH CELL'], ['STT','Cell name','Loại mạng','eNodeB/gNodeB ID','Cell ID','Tên trạm','MME','Xã/Phường','Thời điểm phản hồi','Trạng thái']];
-  m.cells.forEach((c,i) => { const cc = S.cells.find(x=>x.id===c)||{}, ci = (m.cinfo||{})[c]||{}, at = ci.respAt || ci.okAt || (m.results[c]==='fail' ? ci.lastAt : null);
-    rows.push([i+1, cc.cellName||c, cc.tech, cc.enb, cc.cid, cc.enbName, cc.mme, (XA(cc.xaId)||{}).name, at && m.results[c]!=='pending' ? fmt(at) : '', repCellState(m, c)[0]]); });
+    ['KẾT QUẢ KÍCH HOẠT'], ['Tỷ lệ kích hoạt trạm (%)', s.rate.toFixed(2).replace('.', ',')], ['Cell thành công / chỉ định', `${s.ok}/${s.total}`], ['Cell lỗi', s.fail], ['Cell chờ phản hồi', s.pending], ['Cell không xác định', s.unknown],
+    ['Trạm thành công / tổng', `${d.enbOk}/${d.enbAll}`], [],
+    ['DANH SÁCH CELL'], ['STT','Cell name','Mã cell','Trạm','Xã/Phường','Kết quả','Thời điểm phản hồi']];
+  m.cells.slice().sort().forEach((c,i) => { const cc = S.cells.find(x=>x.id===c)||{}, ci = (m.cinfo||{})[c]||{}, at = ci.respAt || ci.okAt || (m.results[c]==='fail' ? ci.lastAt : null);
+    rows.push([i+1, cc.cellName||c, c, cc.enbName||cc.enb||'', (XA(cc.xaId)||{}).name||'', repCellState(m, c)[0], at && m.results[c]!=='pending' ? fmt(at) : '']); });
   rows.push([], ['Xuất lúc', fmt(now())], ['Người xuất', me.name]);
-  download(`bao-cao-${m.code}.csv`, csv(rows)); log('Báo cáo','Xuất báo cáo chiến dịch', m.code); save(); toast('Đã xuất báo cáo.', 'ok');
+  download(`bao-cao-${m.code}.csv`, csv(rows)); log('Theo dõi và báo cáo','Xuất báo cáo', m.code, 'Thông tin', null, 'Bản tin', m.code); save(); toast('Đã xuất báo cáo.', 'ok');
 }
 
 /* =========================================================================
@@ -2587,9 +2687,14 @@ const A = {
     m.updatedAt = now(); log('Phát tin','Phát lại cho cell lỗi', `${m.code} – ${cells.length} cell – Serial ${m.serial}`, 'Quan trọng'); save(); closeModal(); toast(`Đã gửi lại lệnh cho ${cells.length} cell.`, 'ok'); render(); },
   refresh(){ render(); },
   areaClear(){ window.__areaQ = ''; render(); },
-  repClear(){ repFilter = {q:'', prov:'', st:'', from:'', to:''}; render(); },
-  repShowFail(){ window.__cellSt = 'fail'; window.__cellQ = ''; render(); const c = $('#cellCard'); if (c) c.scrollIntoView({behavior:'smooth'}); },
-  repPick(el){ window.__cellQ = ''; window.__cellSt = ''; go('#/reports?id=' + el.dataset.id); window.scrollTo(0, 0); },
+  repClear(){ repFilter = {q:'', sts:[], areas:[], avq:'', from:'', to:'', errs:[], page:1}; repApplied = {q:'', sts:[], areas:[], from:'', to:''}; render(); },
+  repStToggle(){ const pan = $('#repStPan'), b = $('#repStBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o) repStRender(); },
+  repVpToggle(){ const pan = $('#repVpPan'), b = $('#repVpBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ repVpRender(); $('#repVpQ').focus(); } },
+  repResToggle(){ const pan = $('#repResPan'), b = $('#repResBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); },
+  repPage(el){ const p = Number(el.dataset.p); if (p >= 1){ repFilter.page = p; render(); window.scrollTo(0,0); } },
+  repCellPage(el){ const p = Number(el.dataset.p); if (p >= 1){ repCellPage = p; repCellRefresh(); } },
+  repShowFail(){ repCellSts = ['fail']; repCellPage = 1; window.__cellQ = ''; render(); const c = $('#cellCard'); if (c) c.scrollIntoView({behavior:'smooth'}); },
+  repPick(el){ window.__cellQ = ''; repCellSts = []; repCellPage = 1; go('#/reports?id=' + el.dataset.id); window.scrollTo(0, 0); },
   exportOne(el){ exportOne(S.messages.find(x => x.id===el.dataset.id)); },
   reasonOk(){
     const v = $('#reasonIn').value.trim();
@@ -2730,7 +2835,7 @@ document.addEventListener('click', ev => {
   const m = $('#umenu'); if (m && m.classList.contains('open') && !ev.target.closest('.who')) m.classList.remove('open');
   const tp = $('#tplPan'); if (tp && !tp.hidden && !ev.target.closest('#tplCbx')){ tp.hidden = true; $('#tplBtn').setAttribute('aria-expanded','false'); }
   const vp = $('#vpPan'); if (vp && !vp.hidden && !ev.target.closest('#vpCbx') && !ev.target.closest('[data-act=rmXa]')){ vp.hidden = true; $('#vpBtn').setAttribute('aria-expanded','false'); }
-  for (const [id, bId, cId] of [['#mfStPan','#mfStBtn','#mfStCbx'],['#mfVpPan','#mfVpBtn','#mfVpCbx'],['#mfByPan','#mfByBtn','#mfByCbx'],['#detResPan','#detResBtn','#detResCbx']]){
+  for (const [id, bId, cId] of [['#mfStPan','#mfStBtn','#mfStCbx'],['#mfVpPan','#mfVpBtn','#mfVpCbx'],['#mfByPan','#mfByBtn','#mfByCbx'],['#detResPan','#detResBtn','#detResCbx'],['#repStPan','#repStBtn','#repStCbx'],['#repVpPan','#repVpBtn','#repVpCbx'],['#repResPan','#repResBtn','#repResCbx']]){
     const p = $(id); if (p && !p.hidden && !ev.target.closest(cId)){ p.hidden = true; $(bId).setAttribute('aria-expanded','false'); }
   }
   if (ev.target.closest('[data-stop]')) { ev.stopPropagation(); return; }
@@ -2750,12 +2855,22 @@ document.addEventListener('submit', ev => {
     msgApplied = {sts:[...msgFilter.sts], q:msgFilter.q, areas:[...msgFilter.areas], mi:msgFilter.mi, by:msgFilter.by, from:msgFilter.from, to:msgFilter.to};
     return go('#/messages');
   }
+  if (k==='repFilter'){
+    const fromV = (fd.get('from')||'').trim(), toV = (fd.get('to')||'').trim(), errs = [];
+    if (fromV && !parseD(fromV)) errs.push('Nhập Từ ngày dạng DD/MM/YYYY.');
+    if (toV && !parseD(toV)) errs.push('Nhập Đến ngày dạng DD/MM/YYYY.');
+    if (fromV && toV && parseD(fromV) && parseD(toV) && dayFrom(fromV) > dayTo(toV)) errs.push('Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.');
+    repFilter.q = fd.get('q') || ''; repFilter.from = fromV; repFilter.to = toV;
+    if (errs.length){ repFilter.errs = errs; return render(); }
+    repFilter.errs = []; repFilter.page = 1;
+    repApplied = {sts:[...repFilter.sts], q:repFilter.q, areas:[...repFilter.areas], from:repFilter.from, to:repFilter.to};
+    return render();
+  }
   for (const n of ['from','to']){ const v = (fd.get(n)||'').trim(); if (v && !parseD(v)) return toast('Ngày không hợp lệ. Nhập theo định dạng DD/MM/YYYY, năm 4 chữ số.', 'err'); }
   if (fd.get('from') && fd.get('to') && dayFrom(fd.get('from')) > dayTo(fd.get('to'))) return toast('Từ ngày phải trước hoặc bằng Đến ngày.', 'err');
   if (k==='login') return doLogin(fd);
   if (k==='loginOtp'){ const r = otpCheck(fd.get('otp')||''); if (r.ok) return finishLogin(loginStep.u);
     loginStep.err = r.msg; if (r.locked){ log('Đăng nhập','Nhập sai OTP quá số lần', loginStep.u.username, 'Cảnh báo', loginStep.u.id); save(); loginStep = {u:null, err:r.msg + ' Đăng nhập lại.'}; } return render(); }
-  if (k==='repFilter'){ repFilter = Object.fromEntries(fd); return render(); }
   if (k==='tplFilter'){ tplFilter = {...Object.fromEntries(fd), page:1}; if (!hp('tpl.manage')) tplFilter.st = 'active'; return render(); }
   if (k==='cellFilter'){ cellFilter = {...Object.fromEntries(fd), page:1}; return render(); }
   if (k==='logFilter'){
@@ -2777,7 +2892,7 @@ document.addEventListener('change', ev => {
   }
 });
 document.addEventListener('keydown', ev => { if (ev.key==='Escape'){
-  for (const [id, bId] of [['#vpPan','#vpBtn'],['#tplPan','#tplBtn'],['#mfStPan','#mfStBtn'],['#mfVpPan','#mfVpBtn'],['#mfByPan','#mfByBtn'],['#detResPan','#detResBtn']]){
+  for (const [id, bId] of [['#vpPan','#vpBtn'],['#tplPan','#tplBtn'],['#mfStPan','#mfStBtn'],['#mfVpPan','#mfVpBtn'],['#mfByPan','#mfByBtn'],['#detResPan','#detResBtn'],['#repStPan','#repStBtn'],['#repVpPan','#repVpBtn'],['#repResPan','#repResBtn']]){
     const p = $(id); if (p && !p.hidden){ p.hidden = true; const b = $(bId); b.setAttribute('aria-expanded','false'); b.focus(); }
   }
 } });
@@ -2788,9 +2903,10 @@ document.addEventListener('input', ev => {
   if (t.id === 'areaQ'){ window.__areaQ = t.value; $('#areaList').innerHTML = areaListHtml(); return; }
   if (t.id === 'mfVpQ'){ msgFilter.avq = t.value; mfVpRender(); return; }
   if (t.id === 'mfByQ'){ msgFilter.byq = t.value; mfByRender(); return; }
+  if (t.id === 'repVpQ'){ repFilter.avq = t.value; repVpRender(); return; }
   if (t.id === 'vpQ'){ F.vq = t.value; vpRender(); return; }
   if (t.id === 'tplQ'){ F.tq = t.value; const tl = cbxTplList(), cur = S.templates.find(x => x.id===F.templateId); $('#tplList').innerHTML = tplItems(tl); $('#tplBtn').innerHTML = tplLabel(tl, cur); return; }
-  if (t.id === 'cellQ'){ window.__cellQ = t.value; repCellRefresh(); return; }
+  if (t.id === 'cellQ'){ window.__cellQ = t.value; repCellPage = 1; repCellRefresh(); return; }
   if (!F || route().name !== 'compose') return;
   if (t.dataset.f && ['campaign','docNo','header','body','repetition','duration','schedAt'].includes(t.dataset.f)){
     F[t.dataset.f] = t.value; clearErr(t.dataset.f, t);
@@ -2799,7 +2915,14 @@ document.addEventListener('input', ev => {
   }
   if (t.dataset.var){ F.vars[t.dataset.var] = t.value; clearErr('var_'+t.dataset.var, t); composeRefresh(); }
 });
-function repCellRefresh(){ const m = S.messages.find(x => x.id===window.__repId); if (!m) return; const r = repCellRows(m); $('#cellTb').innerHTML = r.rows; $('#cellCnt').textContent = `${nf(r.n)}/${nf(m.cells.length)} cell`; }
+function repCellRefresh(){
+  const m = S.messages.find(x => x.id===window.__repId); if (!m) return;
+  const r = repCellRows(m);
+  $('#cellTb').innerHTML = r.rows;
+  $('#cellCnt').textContent = `${nf(r.n)}/${nf(m.cells.length)} cell`;
+  const pg = $('#cellPg');
+  if (pg) pg.innerHTML = r.n > REP_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${r.page}/${r.pages} · ${nf(r.n)} cell</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="repCellPage" data-p="${r.page-1}" ${r.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="repCellPage" data-p="${r.page+1}" ${r.page>=r.pages?'disabled':''}>Sau</button></div></div>` : '';
+}
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.id === 'detRoundSel'){ detState.roundNo = t.value; detState.cellPage = 1; render(); return; }
@@ -2807,9 +2930,12 @@ document.addEventListener('change', ev => {
   if (t.dataset.mfst){ const s = t.dataset.mfst; msgFilter.sts = t.checked ? [...new Set([...msgFilter.sts, s])] : msgFilter.sts.filter(x => x !== s); mfStRender(); return; }
   if (t.dataset.mfprov){ const xs = S.xas.filter(x => x.provinceId===t.dataset.mfprov).map(x => x.id); msgFilter.areas = t.checked ? [...new Set([...msgFilter.areas, ...xs])] : msgFilter.areas.filter(a => !xs.includes(a)); mfVpRender(); return; }
   if (t.dataset.mfxa){ msgFilter.areas = t.checked ? [...new Set([...msgFilter.areas, t.dataset.mfxa])] : msgFilter.areas.filter(a => a !== t.dataset.mfxa); mfVpRender(); return; }
+  if (t.dataset.repst){ const s = t.dataset.repst; repFilter.sts = t.checked ? [...new Set([...repFilter.sts, s])] : repFilter.sts.filter(x => x !== s); repStRender(); return; }
+  if (t.dataset.repprov){ const xs = S.xas.filter(x => x.provinceId===t.dataset.repprov).map(x => x.id); repFilter.areas = t.checked ? [...new Set([...repFilter.areas, ...xs])] : repFilter.areas.filter(a => !xs.includes(a)); repVpRender(); return; }
+  if (t.dataset.repxa){ repFilter.areas = t.checked ? [...new Set([...repFilter.areas, t.dataset.repxa])] : repFilter.areas.filter(a => a !== t.dataset.repxa); repVpRender(); return; }
+  if (t.dataset.repres){ const s = t.dataset.repres; repCellSts = t.checked ? [...new Set([...repCellSts, s])] : repCellSts.filter(x => x !== s); repCellPage = 1; const b = $('#repResBtn'); if (b) b.textContent = repResLabel(); repCellRefresh(); return; }
   if (t.name === 'ipLimit'){ const bx = $('#ipBox'); if (bx){ bx.hidden = t.value !== '1'; if (!bx.hidden) bx.querySelector('textarea').focus(); } return; }
-  if (t.id === 'repSel'){ window.__cellQ = ''; window.__cellSt = ''; return go('#/reports?id=' + t.value); }
-  if (t.id === 'cellSt'){ window.__cellSt = t.value; return repCellRefresh(); }
+  if (t.id === 'repSel'){ window.__cellQ = ''; repCellSts = []; repCellPage = 1; return go('#/reports?id=' + t.value); }
   if (t.id === 'areaFile' && t.files[0]){
     const box = $('#areaImportRes'); readRows(t.files[0], (rows, e0) => { t.value = '';
       if (e0) return box.innerHTML = `<div class="alert err" style="margin-top:10px">${esc(e0)}</div>`;
