@@ -543,7 +543,7 @@ function seed(){
   S.logs = [
     {id:uid('L'), at:t0-5*60e3, by:'U5', group:'Quản trị người dùng', action:'Gán quyền cho vai trò', target:'Người soạn thảo (16/38 quyền)', level:'Quan trọng', objType:'Vai trò', objId:'SO', result:'Thành công', failReason:'', ip:'10.10.24.18'},
     {id:uid('L'), at:t0-18*60e3, by:'U2', group:'Quản lý bản tin', action:'Gửi duyệt bản tin', target:'', level:'Thông tin', objType:'Bản tin', objId:S.messages[1]?S.messages[1].code:'CMP-002', result:'Thành công', failReason:'', ip:'10.10.24.22'},
-    {id:uid('L'), at:t0-42*60e3, by:'SYS', group:'Truy cập', action:'Đăng nhập thất bại', target:'soanthao2 · Sai mật khẩu', level:'Cảnh báo', objType:'Tài khoản', objId:'soanthao2', result:'Thất bại', failReason:'Sai mật khẩu', ip:'10.10.24.22'},
+    {id:uid('L'), at:t0-42*60e3, by:'SYS', group:'Truy cập', action:'Đăng nhập thất bại', target:'Tên đăng nhập: soanthao9', level:'Cảnh báo', objType:'Tài khoản', objId:'', result:'Thất bại', failReason:'Tên đăng nhập không tồn tại', ip:'10.10.24.22'},
     {id:uid('L'), at:t0-75*60e3, by:'U5', group:'Quản trị người dùng', action:'Sửa tài khoản', target:'soanthao1 (Nguyễn Văn An)', level:'Thông tin', objType:'Tài khoản', objId:'soanthao1', result:'Thành công', failReason:'', ip:'10.10.24.18'},
     {id:uid('L'), at:t0-140*60e3, by:'U3', group:'Quản lý bản tin', action:'Duyệt và phát bản tin', target:`Gửi lệnh phát tới ${S.messages[0].cells.length} cell`, level:'Quan trọng', objType:'Bản tin', objId:S.messages[0]?S.messages[0].code:'CMP-001', result:'Thành công', failReason:'', ip:'10.10.24.31'},
     {id:uid('L'), at:t0-190*60e3, by:'SYS', group:'Quản trị hệ thống', action:'Khởi tạo dữ liệu demo', target:'CMS Cell Broadcast', level:'Thông tin', objType:'Hệ thống', objId:'SYS', result:'Thành công', failReason:'', ip:'127.0.0.1'}
@@ -661,6 +661,8 @@ function log(group, action, target, level='Thông tin', by, objType='', objId=''
   S.logs.unshift({id:uid('L'), at:now(), by: by || (me && me.id) || 'SYS', group, action, target, level, objType, objId, result, failReason, ip:MY_IP});
   if (S.logs.length > 3000) S.logs.length = 3000;
 }
+/* Nhật ký module Truy cập (SRS 4.1.1). Có why = kết quả Thất bại; u rỗng = tên đăng nhập không tồn tại, người thực hiện là Hệ thống. */
+const alog = (act, u, note='', level='Thông tin', why='') => log('Truy cập', act, note, level, u ? u.id : 'SYS', 'Tài khoản', u ? u.id : '', why ? 'Thất bại' : 'Thành công', why);
 /* Nhật ký của 1 bản tin: ghi vào Nhật ký hệ thống và khung Nhật ký xử lý (4.2.10). Có why = kết quả Thất bại. */
 function mlog(m, act, note='', level='Thông tin', why='', by){
   by = by || me.id;
@@ -1045,29 +1047,36 @@ function doLogin(fd){
   const un = (fd.get('username')||'').trim(), pw = fd.get('password')||'';
   if (!un || !pw){ loginStep.err = 'Nhập tên đăng nhập và mật khẩu.'; return render(); }
   const GEN = 'Tên đăng nhập hoặc mật khẩu không đúng.', ST = S.settings, t = now();
-  const fail = (why, who) => { log('Đăng nhập','Đăng nhập thất bại', `${un} · ${why}`, 'Cảnh báo', who || 'SYS'); save(); };
-  const u = S.users.find(x => x.username === un);
+  const u = S.users.find(x => x.username.toLowerCase() === un.toLowerCase());
+  const fail = why => { alog('Đăng nhập thất bại', u, u ? '' : `Tên đăng nhập: ${un}`, 'Cảnh báo', why); save(); };
   if (!u){ fail('Tên đăng nhập không tồn tại'); loginStep.err = GEN; return render(); }
   const tmpLocked = u.tmpLockUntil && u.tmpLockUntil > t;
-  if (u.tmpLockUntil && !tmpLocked){ u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; log('Đăng nhập','Tự mở tạm khoá', u.username, 'Thông tin', 'SYS'); }
+  if (u.tmpLockUntil && !tmpLocked){ u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; alog('Tự mở khoá tài khoản', u); }
   if (u.password !== pw){
     if (!tmpLocked){
       if (!u.pwFailFirst || t - u.pwFailFirst > ST.pwFailWindow*60000){ u.pwFailFirst = t; u.pwFails = 0; }
       u.pwFails = (u.pwFails||0) + 1;
       if (u.pwFails >= ST.pwMaxFail){ u.tmpLockUntil = t + ST.pwLockMin*60000; u.pwFails = 0; u.pwFailFirst = 0;
-        log('Đăng nhập','Tạm khoá tài khoản', `${u.username} · sai mật khẩu ${ST.pwMaxFail} lần trong ${ST.pwFailWindow} phút, khoá đến ${fmtHM(u.tmpLockUntil)}`, 'Quan trọng', 'SYS'); }
+        alog('Tạm khoá tài khoản', u, '', 'Cảnh báo'); }
     }
-    fail(tmpLocked ? 'Sai mật khẩu trong thời gian tạm khoá (không tính)' : 'Sai mật khẩu', u.id); loginStep.err = GEN; return render(); }
-  if (u.status !== 'active'){ fail('Tài khoản Đã khoá', u.id); loginStep.err = 'Tài khoản đã bị khoá. Liên hệ Quản trị hệ thống.'; return render(); }
-  if (tmpLocked){ fail('Tài khoản đang tạm khoá', u.id); loginStep.err = `Tài khoản tạm khoá do nhập sai mật khẩu nhiều lần. Thử lại sau ${Math.ceil((u.tmpLockUntil - t)/60000)} phút.`; return render(); }
-  if (!u.role || !RO(u.role)){ fail('Chưa được phân quyền', u.id); loginStep.err = 'Tài khoản chưa được phân quyền. Liên hệ Quản trị hệ thống.'; return render(); }
+    fail('Mật khẩu không đúng'); loginStep.err = GEN; return render(); }
+  if (u.status !== 'active'){ fail('Tài khoản đã bị khoá'); loginStep.err = 'Tài khoản đã bị khoá. Liên hệ Quản trị hệ thống.'; return render(); }
+  if (tmpLocked){ fail('Tài khoản đang tạm khoá'); loginStep.err = `Tài khoản tạm khoá do nhập sai mật khẩu nhiều lần. Thử lại sau ${Math.ceil((u.tmpLockUntil - t)/60000)} phút.`; return render(); }
+  if (!u.role || !RO(u.role)){ fail('Tài khoản chưa được phân quyền'); loginStep.err = 'Tài khoản chưa được phân quyền. Liên hệ Quản trị hệ thống.'; return render(); }
   if (!S.settings.loginOtp) return finishLogin(u);
   if (!otpStart(u, 'dang nhap')){ loginStep = {u:null, err:`Đã gửi mã quá số lần cho phép. Thử lại sau ${S.settings.otpSendWindow} phút.`}; return render(); }
   loginStep = {u, err:''}; render();
 }
+/* SRS 4.1.1 Màn hình 2: tài khoản bị khoá khi đang nhập OTP thì huỷ mã, quay về Màn hình 1 */
+function otpLocked(){
+  const u = loginStep.u, fr = u && freshRow('users', u.id);
+  if (!u || !fr || fr.status === 'active') return false;
+  u.status = fr.status; u.lockReason = fr.lockReason; otpCtx = null; smsHide(); alog('Đăng nhập thất bại', u, '', 'Cảnh báo', 'Tài khoản đã bị khoá'); save();
+  loginStep = {u:null, err:'Tài khoản đã bị khoá. Liên hệ Quản trị hệ thống.'}; render(); return true;
+}
 function finishLogin(u){
   u.pwFails = 0; u.pwFailFirst = 0;
-  loginStep = {u:null, err:''}; setSession(u); log('Đăng nhập','Đăng nhập thành công', u.username); save();
+  loginStep = {u:null, err:''}; setSession(u); alog('Đăng nhập thành công', u); save();
   toast(`Xin chào ${u.name}`, 'ok'); location.hash = '#/messages'; render();
 }
 
@@ -1992,12 +2001,14 @@ function saveSettings(fd){
     else { v = Number(r); ok = v >= a && v <= b && (t !== 'int' || Number.isInteger(v)); }
     if (!ok) e[k] = `${l}: giá trị cho phép là ${allow}.`; else nv[k] = v;
   });
-  if (nv.ipLimit === true){
+  if (nv.ipLimit !== true) nv.ipRange = S.settings.ipRange || ''; // trường đang ẩn: không kiểm tra, không lưu
+  else {
     const lines = nv.ipRange.split(/\r?\n/).map((x,i) => [i+1, x.trim()]).filter(x => x[1]);
     const bad = lines.filter(x => !ipParse(x[1]));
     if (!lines.length) e.ipRange = 'Nhập Dải IP được phép đăng nhập khi Giới hạn IP đăng nhập = Có.';
     else if (bad.length) e.ipRange = bad.map(x => `Dòng ${x[0]}: địa chỉ IP không đúng định dạng.`).join(' ');
     else if (!lines.some(x => ipIn(MY_IP, x[1]))) e.ipRange = `Dải IP phải chứa địa chỉ IP đang dùng: ${MY_IP}.`;
+    else nv.ipRange = lines.map(x => x[1]).join('\n');
   }
   if (Object.keys(e).length){ SET_ERR = e; SET_RAW = raw; render(); return; }
   SET_ERR = {}; SET_RAW = {};
@@ -2051,7 +2062,7 @@ function viewAccounts(){
     <div><label class="f">Trạng thái</label><select name="st"><option value="">— Chọn trạng thái —</option><option value="active" ${f.st==='active'?'selected':''}>Hoạt động</option><option value="locked" ${f.st==='locked'?'selected':''}>Đã khoá</option></select></div>
     <div class="row" style="min-width:auto;align-items:flex-end;gap:8px;padding-bottom:14px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="userClear">Xoá lọc</button></div></form></div>
   ${pageRows.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th>Họ tên · Tên đăng nhập</th><th>Đơn vị</th><th>Vai trò</th><th>SĐT nhận OTP</th><th>Trạng thái</th><th style="white-space:nowrap">Thời điểm tạo</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>
-  ${pageRows.map((u,i) => { const rns = userRoleNames(u); return `<tr><td>${start+i+1}</td><td><b>${esc(u.name)}</b><div class="mono small muted">${esc(u.username)}</div></td><td class="small">${esc(u.unit)}</td>
+  ${pageRows.map((u,i) => { const rns = rolesSorted().filter(x => userRoles(u).includes(x.id)).map(x => x.name); return `<tr><td>${start+i+1}</td><td><b>${esc(u.name)}</b><div class="mono small muted">${esc(u.username)}</div></td><td class="small">${esc(u.unit)}</td>
     <td>${rns.length ? rns.map(n=>`<span class="badge b-role" style="margin:1px 3px 1px 0">${esc(n)}</span>`).join('') : '<span class="small" style="color:#c05000">Chưa phân quyền</span>'}</td><td class="small mono">${esc(u.phone)}</td>
     <td>${st(u)}</td><td class="small" style="white-space:nowrap">${fmtHM(u.createdAt)}</td>
     <td class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${hp('QT_TK_SUA')?`<button class="btn sm" data-act="userEdit" data-id="${u.id}">Sửa</button>`:''}${hp('QT_TK_DAT_LAI_MK') && u.id!==me.id?`<button class="btn sm" data-act="userReset" data-id="${u.id}">Đặt lại MK</button>`:''}${hp('QT_TK_KHOA') && u.status==='active' && u.tmpLockUntil > now() ? `<button class="btn sm" data-act="userTmpUnlock" data-id="${u.id}">Mở tạm khoá</button>` : ''}${hp('QT_TK_KHOA') && u.id!==me.id?`<button class="btn sm ${u.status==='active'?'danger':''}" data-act="userToggle" data-id="${u.id}">${u.status==='active'?'Khoá':'Mở khoá'}</button>`:''}</td></tr>`; }).join('')}
@@ -2147,7 +2158,7 @@ function resetSave(id){
   if (id===me.id) return stopWith('Dùng chức năng Đổi mật khẩu để đổi mật khẩu của chính mình.');
   u.password = DEF_PW; u.failLogin = 0; u.pwFails = 0; u.pwFailFirst = 0; u.tmpLockUntil = 0;
   log('Quản trị người dùng','Đặt lại mật khẩu', u.username, 'Quan trọng', null, 'Tài khoản', u.id);
-  save(); closeModal(); toast(`Đã đặt lại mật khẩu tài khoản ${u.username}. Mật khẩu mặc định: ${DEF_PW}`, 'ok');
+  save(); closeModal(); render(); toast(`Đã đặt lại mật khẩu tài khoản ${u.username}. Mật khẩu mặc định: ${DEF_PW}`, 'ok');
 }
 function pwChangeForm(){
   modal('Đổi mật khẩu', `<form novalidate id="pwF"><div id="pwErr"></div>
@@ -2215,7 +2226,7 @@ function viewRoles(){
   ${userTabs('roles')}
   <div class="card mb"><div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th>Vai trò</th><th>Mô tả</th><th>Quyền</th><th class="num">Số tài khoản</th><th>Loại</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>
   ${rolesSorted().map((x,i) => `<tr><td>${i+1}</td><td><b>${esc(x.name)}</b></td><td class="small">${esc(x.desc||'')}</td>
-    <td class="small">${x.perms.length}/${PERM_ALL.length} quyền<div class="muted" style="max-width:320px">${x.perms.map(p => esc(PERM_NAME[p]||p)).slice(0,3).join('; ')}${x.perms.length>3?'; …':''}</div></td>
+    <td class="small">${x.perms.length}/${PERM_ALL.length} quyền<div class="muted" style="max-width:320px">${PERM_ALL.filter(p => x.perms.includes(p)).map(p => esc(PERM_NAME[p])).slice(0,3).join('; ')}${x.perms.length>3?'; …':''}</div></td>
     <td class="num">${cnt(x.id)}</td><td>${x.system?'<span class="badge b-role">Mặc định</span>':'<span class="badge b-draft">Tự tạo</span>'}</td>
     <td class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${hp('QT_VT_GAN_QUYEN')?`<button class="btn sm" data-act="rolePerm" data-id="${x.id}">Gán quyền</button>`:''}${hp('QT_VT_SUA')?`<button class="btn sm" data-act="roleEdit" data-id="${x.id}">Sửa</button>`:''}${hp('QT_VT_XOA') && !x.system?`<button class="btn sm danger" data-act="roleDel" data-id="${x.id}">Xoá</button>`:''}</td></tr>`).join('')}
   </tbody></table></div></div>
@@ -2286,7 +2297,7 @@ function permSync(changedPerm, isChecked){
 function permWarn(){
   const b = $('#permWarn'); if (!b) return; const ps = permChecked();
   document.querySelectorAll('#modal input[data-pg]').forEach(g => { g.checked = [...document.querySelectorAll(`#modal input[data-p][data-gi="${g.dataset.pg}"]`)].every(c => c.checked); });
-  b.innerHTML = ps.some(p => ['BT_TAO','BT_GUI_DUYET'].includes(p)) && ps.includes('BT_DUYET_PHAT') ? '<div class="alert warn">Vai trò có cả quyền soạn/gửi duyệt và quyền phê duyệt bản tin. Hệ thống vẫn chặn người dùng tự duyệt bản tin do chính mình soạn hoặc sửa.</div>' : '';
+  b.innerHTML = ps.some(p => ['BT_TAO','BT_SUA','BT_GUI_DUYET','BT_CAP_NHAT'].includes(p)) && ps.some(p => ['BT_DUYET_PHAT','BT_DUYET_CAP_NHAT'].includes(p)) ? '<div class="alert warn">Vai trò có cả quyền soạn/gửi duyệt và quyền phê duyệt bản tin. Hệ thống vẫn chặn người dùng tự duyệt bản tin do chính mình soạn hoặc sửa.</div>' : '';
 }
 function permSave(id){
   if (!freshRow('roles', id)) return stopWith(NO_ROLE);
@@ -2320,6 +2331,7 @@ let logFilter = {q:'', by:'', group:'', level:'', result:'', from:'', to:'', err
 const LOG_PG_SIZE = 20;
 const LOG_GROUPS = ['Truy cập','Quản lý bản tin','Theo dõi và báo cáo','Quản lý mẫu tin','Quản lý danh mục','Quản trị người dùng','Quản trị hệ thống'];
 function viewLogs(){
+  S.logs.forEach(l => { if (l.group === 'Đăng nhập') l.group = 'Truy cập'; }); // dữ liệu demo cũ
   const f = logFilter; let list = S.logs.slice();
   if (!f.err){
     if (f.by) list = list.filter(l => l.by===f.by);
@@ -2387,10 +2399,10 @@ const A = {
   toggleNav(){ document.querySelector('.side').classList.toggle('open'); },
   fillLogin(el){ const f = document.querySelector('[data-form=login]'); f.username.value = el.dataset.u; f.password.value = 'Demo@123'; f.password.focus(); },
   loginBack(){ loginStep = {u:null, err:''}; otpCtx = null; smsHide(); render(); },
-  loginResend(){ const ok = otpStart(loginStep.u, 'dang nhap'); if (!ok) return; loginStep.err = ''; render(); toast('Đã gửi lại mã OTP.'); },
+  loginResend(){ if (otpLocked()) return; const ok = otpStart(loginStep.u, 'dang nhap'); if (!ok) return; loginStep.err = ''; render(); toast('Đã gửi lại mã OTP.'); },
   toggleMenu(el, ev){ if (ev.target.closest('.menu')) return; $('#umenu').classList.toggle('open'); },
-  switchUser(el){ const u = S.users.find(x => x.id===el.dataset.id); log('Đăng nhập','Đăng xuất', me.username); setSession(u); log('Đăng nhập','Chuyển tài khoản (demo)', u.username); save(); F = null; toast(`Đang dùng tài khoản ${u.name} – ${roleName(u.role)}`, 'ok'); go('#/messages'); },
-  logout(){ log('Đăng nhập','Đăng xuất', me.username); save(); setSession(null); F = null; location.hash = ''; render(); },
+  switchUser(el){ const u = S.users.find(x => x.id===el.dataset.id); alog('Đăng xuất', me); setSession(u); alog('Chuyển tài khoản (demo)', u); save(); F = null; toast(`Đang dùng tài khoản ${u.name} – ${roleName(u.role)}`, 'ok'); go('#/messages'); },
+  logout(){ alog('Đăng xuất', me); save(); setSession(null); F = null; location.hash = ''; render(); },
   resetDemo(){ if (!confirm('Xoá toàn bộ dữ liệu demo và khởi tạo lại?')) return; lsDel(LS_KEY); lsDel(LS_SES); seed(); save(); me = null; F = null; location.hash = ''; render(); toast('Đã khởi tạo lại dữ liệu demo.', 'ok'); },
   open(el){ go(`#/messages/${el.dataset.id}`); },
   clearFilter(){ msgFilter = defaultMsgFilter(); msgApplied = {sts:[...MSG_ST_DEFAULT], q:'', areas:[], mi:'', by:'', from:'', to:''}; render(); },
@@ -2689,7 +2701,7 @@ const A = {
       if (p.mi == 4370){ toast('Không thể ngừng hoạt động mức ưu tiên 4370.', 'err'); return; }
     }
     modal(isAct ? `Ngừng hoạt động mức ưu tiên ${p.mi}` : `Kích hoạt mức ưu tiên ${p.mi}`,
-      `<div class="alert info">${isAct ? `Mức ưu tiên ${p.mi} – ${esc(p.vi)} sẽ chuyển sang Ngừng hoạt động và không hiển thị khi tạo bản tin. Bản tin Nháp, Chờ duyệt đang dùng mức này phải chọn mức khác.` : `Mức ưu tiên ${p.mi} – ${esc(p.vi)} sẽ chuyển sang Hoạt động và hiển thị lại khi tạo bản tin.`}</div>`,
+      `<div class="alert info">${isAct ? `Mức ưu tiên ${p.mi} – ${esc(p.vi)} sẽ chuyển sang Ngừng hoạt động và không hiển thị khi tạo bản tin. Bản tin Nháp, Chờ duyệt, Bị từ chối đang dùng mức này phải chọn mức khác.` : `Mức ưu tiên ${p.mi} – ${esc(p.vi)} sẽ chuyển sang Hoạt động và hiển thị lại khi tạo bản tin.`}</div>`,
       `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn ${isAct?'dangerfill':'pri'}" data-act="priToggleOk" data-id="${p.mi}" data-was="${isAct?1:0}">Xác nhận</button>`);
   },
   priToggleOk(el){
@@ -2777,8 +2789,8 @@ document.addEventListener('submit', ev => {
   for (const n of ['from','to']){ const v = (fd.get(n)||'').trim(); if (v && !parseD(v)) return toast('Ngày không hợp lệ. Nhập theo định dạng DD/MM/YYYY, năm 4 chữ số.', 'err'); }
   if (fd.get('from') && fd.get('to') && dayFrom(fd.get('from')) > dayTo(fd.get('to'))) return toast('Từ ngày phải trước hoặc bằng Đến ngày.', 'err');
   if (k==='login') return doLogin(fd);
-  if (k==='loginOtp'){ const r = otpCheck(fd.get('otp')||''); if (r.ok) return finishLogin(loginStep.u);
-    loginStep.err = r.msg; if (r.locked){ log('Đăng nhập','Nhập sai OTP quá số lần', loginStep.u.username, 'Cảnh báo', loginStep.u.id); save(); loginStep = {u:null, err:r.msg + ' Đăng nhập lại.'}; } return render(); }
+  if (k==='loginOtp'){ if (otpLocked()) return; const r = otpCheck(fd.get('otp')||''); if (r.ok) return finishLogin(loginStep.u);
+    loginStep.err = r.msg; if (r.locked){ alog('Nhập sai OTP quá số lần', loginStep.u, '', 'Cảnh báo', 'Nhập sai OTP quá số lần cho phép'); save(); loginStep = {u:null, err:r.msg + ' Đăng nhập lại.'}; } return render(); }
   if (k==='tplFilter'){ tplFilter = {...Object.fromEntries(fd), page:1}; if (!hp('tpl.manage')) tplFilter.st = 'active'; return render(); }
   if (k==='cellFilter'){ cellFilter = {...Object.fromEntries(fd), page:1}; return render(); }
   if (k==='logFilter'){
@@ -2894,7 +2906,7 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#moda
 /* hết phiên khi không thao tác (NF11) */
 let lastAct = now();
 ['click','keydown'].forEach(e => document.addEventListener(e, () => lastAct = now(), true));
-setInterval(() => { if (me && now() - lastAct > S.settings.sessionTimeout*60e3){ log('Đăng nhập','Hết phiên do không thao tác', me.username); save(); setSession(null); render(); toast('Phiên làm việc đã hết. Đăng nhập lại.', 'warn'); } }, 15000);
+setInterval(() => { if (me && now() - lastAct > S.settings.sessionTimeout*60e3){ alog('Hết phiên do không thao tác', me); save(); setSession(null); render(); toast('Phiên làm việc đã hết. Đăng nhập lại.', 'warn'); } }, 15000);
 
 /* ---------- khởi động ---------- */
 (function init(){
