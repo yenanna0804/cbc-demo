@@ -701,10 +701,17 @@ function smsHide(){ $('#sms').style.display = 'none'; }
 /* OTP dùng chung (đăng nhập, duyệt và phát, duyệt cập nhật, phát lại). Số lần gửi đếm riêng theo mục đích. */
 const OTP_SMS = {'dang nhap':'dang nhap', 'Duyệt và phát':'duyet phat', 'Duyệt cập nhật nội dung':'duyet cap nhat', 'Phát lại bản tin':'phat lai'};
 const otpSendLog = {};
+let otpErr = ''; // lỗi của lần gửi mã gần nhất
 function otpStart(user, purpose, code){
   const win = S.settings.otpSendWindow*60000, t = now(), k = user.id + '|' + purpose;
   const hist = (otpSendLog[k] = (otpSendLog[k]||[]).filter(x => t - x < win));
-  if (hist.length >= S.settings.otpSendMax){ toast(`Đã gửi mã quá số lần cho phép. Thử lại sau ${S.settings.otpSendWindow} phút.`, 'err'); return null; }
+  if (hist.length >= S.settings.otpSendMax){
+    // số phút còn lại đến khi được gửi tiếp: lần gửi thứ N tính từ mới nhất ra khỏi khung thời gian giới hạn
+    const wait = Math.max(1, Math.ceil((hist[hist.length - S.settings.otpSendMax] + win - t)/60000));
+    otpErr = `Đã gửi mã quá số lần cho phép. Thử lại sau ${wait} phút.`;
+    if (purpose !== 'dang nhap') toast(otpErr, 'err'); // màn Xác thực OTP hiện lỗi ngay trên màn hình
+    return null; }
+  otpErr = '';
   hist.push(t);
   const otp = String(Math.floor(100000 + Math.random()*900000));
   const fails = (otpCtx && otpCtx.user.id===user.id && otpCtx.purpose===purpose) ? otpCtx.fails : 0; // gửi lại mã: giữ số lần sai
@@ -713,10 +720,9 @@ function otpStart(user, purpose, code){
   return otpCtx;
 }
 function otpCheck(input){
-  if (!otpCtx) return {ok:false, msg:'Phiên OTP không tồn tại.'};
   if (!input.trim()) return {ok:false, msg:'Nhập mã OTP.', empty:true};
   if (input.trim().length < 6) return {ok:false, msg:'Nhập đủ 6 chữ số của mã OTP.'};
-  if (now() >= otpCtx.exp) return {ok:false, msg:'Mã OTP đã hết hiệu lực. Bấm “Gửi lại mã”.', expired:true};
+  if (!otpCtx || now() >= otpCtx.exp) return {ok:false, msg:'Mã OTP đã hết hiệu lực. Bấm “Gửi lại mã”.', expired:true};
   if (input.trim() === otpCtx.code){ const c = otpCtx; otpCtx = null; smsHide(); return {ok:true, ctx:c}; }
   otpCtx.fails++;
   const remain = S.settings.otpMaxFail - otpCtx.fails;
@@ -1002,7 +1008,7 @@ function viewLogin(){
   const acc = S.users.filter(u => u.status==='active' && u.role);
   if (loginStep.u) return `<div class="login"><div class="l">${loginLeft()}</div><div class="r"><div class="box card"><div class="bd">
     <h1 style="margin-bottom:6px">Xác thực OTP</h1>
-    <p class="muted">Mã OTP đã gửi qua SMS tới số ${esc(maskPhone(loginStep.u.phone))}.</p>
+    <p class="muted">${loginStep.sent ? 'Mã OTP đã gửi qua SMS tới số' : 'Số điện thoại nhận mã:'} ${esc(maskPhone(loginStep.u.phone))}.</p>
     ${loginStep.err?`<div class="alert err">${esc(loginStep.err)}</div>`:''}
     <form novalidate data-form="loginOtp"><label class="f">Mã OTP <span class="req">*</span></label><input class="otp" name="otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" autofocus>
     <div class="row acts" style="margin-top:14px"><button class="btn" type="button" data-act="loginBack">Quay lại</button><button class="btn link" type="button" data-act="loginResend">Gửi lại mã</button><div class="sp"></div><button class="btn pri">Xác nhận</button></div></form>
@@ -1066,8 +1072,9 @@ function doLogin(fd){
   if (tmpLocked){ fail('Tài khoản đang tạm khoá'); loginStep.err = `Tài khoản tạm khoá do nhập sai mật khẩu nhiều lần. Thử lại sau ${Math.ceil((u.tmpLockUntil - t)/60000)} phút.`; return render(); }
   if (!userRoles(u).some(id => RO(id).perms.length)){ fail('Tài khoản chưa được phân quyền'); loginStep.err = 'Tài khoản chưa được phân quyền. Liên hệ Quản trị hệ thống.'; return render(); }
   if (!S.settings.loginOtp) return finishLogin(u);
-  if (!otpStart(u, 'dang nhap')){ loginStep = {u:null, err:`Đã gửi mã quá số lần cho phép. Thử lại sau ${S.settings.otpSendWindow} phút.`}; return render(); }
-  loginStep = {u, err:''}; render();
+  // SRS 4.1.1: luôn sang Màn hình 2, gửi mã khi mở màn hình, lỗi gửi mã hiện tại Màn hình 2
+  const sent = !!otpStart(u, 'dang nhap');
+  loginStep = {u, err:otpErr, sent}; render();
 }
 /* SRS 4.1.1 Màn hình 2: tài khoản bị khoá khi đang nhập OTP thì huỷ mã, quay về Màn hình 1 */
 function otpLocked(){
@@ -2403,7 +2410,7 @@ const A = {
   toggleNav(){ document.querySelector('.side').classList.toggle('open'); },
   fillLogin(el){ const f = document.querySelector('[data-form=login]'); f.username.value = el.dataset.u; f.password.value = 'Demo@123'; f.password.focus(); },
   loginBack(){ loginStep = {u:null, err:''}; otpCtx = null; smsHide(); render(); },
-  loginResend(){ if (otpLocked()) return; const ok = otpStart(loginStep.u, 'dang nhap'); if (!ok) return; loginStep.err = ''; render(); toast('Đã gửi lại mã OTP.'); },
+  loginResend(){ if (otpLocked()) return; if (!otpStart(loginStep.u, 'dang nhap')){ loginStep.err = otpErr; return render(); } loginStep.err = ''; loginStep.sent = true; render(); toast('Đã gửi lại mã OTP.'); },
   toggleMenu(el, ev){ if (ev.target.closest('.menu')) return; $('#umenu').classList.toggle('open'); },
   switchUser(el){ const u = S.users.find(x => x.id===el.dataset.id); alog('Đăng xuất', me); setSession(u); alog('Chuyển tài khoản (demo)', u); save(); F = null; toast(`Đang dùng tài khoản ${u.name} – ${roleName(u.role)}`, 'ok'); go(homeHash()); },
   logout(){ alog('Đăng xuất', me); save(); setSession(null); F = null; location.hash = ''; render(); },
