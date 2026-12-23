@@ -1059,9 +1059,9 @@ function doLogin(fd){
   const fail = why => { alog('Đăng nhập thất bại', u, u ? '' : `Tên đăng nhập: ${un}`, 'Cảnh báo', why); save(); };
   if (!u){ fail('Tên đăng nhập không tồn tại'); loginStep.err = GEN; return render(); }
   const tmpLocked = u.tmpLockUntil && u.tmpLockUntil > t;
-  if (u.tmpLockUntil && !tmpLocked){ u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; alog('Tự mở khoá tài khoản', u); }
+  if (u.tmpLockUntil && !tmpLocked && u.status === 'active'){ u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; alog('Tự mở khoá tài khoản', u); }
   if (u.password !== pw){
-    if (!tmpLocked){
+    if (!tmpLocked && u.status === 'active'){
       if (!u.pwFailFirst || t - u.pwFailFirst > ST.pwFailWindow*60000){ u.pwFailFirst = t; u.pwFails = 0; }
       u.pwFails = (u.pwFails||0) + 1;
       if (u.pwFails >= ST.pwMaxFail){ u.tmpLockUntil = t + ST.pwLockMin*60000; u.pwFails = 0; u.pwFailFirst = 0;
