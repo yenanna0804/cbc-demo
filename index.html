@@ -277,13 +277,6 @@ input[type=text],input[type=password],input[type=number],input[type=date],input[
 .btn.link{border-color:transparent;background:none;color:var(--pri);text-decoration:underline;text-underline-offset:3px;padding-left:8px;padding-right:8px}
 .btn.link:hover{background:none;color:var(--pri-d)}
 .btn[aria-busy=true]{opacity:.6;cursor:progress}
-.tipw{position:relative;display:inline-flex;align-items:center;margin-left:6px;vertical-align:middle}
-.tipb{width:22px;height:22px;border-radius:50%;border:1px solid var(--input);background:#fff;color:var(--pri);font:700 13px/1 Georgia,serif;font-style:italic;cursor:help;padding:0;display:inline-grid;place-items:center}
-.tipb:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.tipt{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);background:#1b2330;color:#fff;font-size:14px;font-weight:400;line-height:1.4;padding:8px 10px;border-radius:3px;white-space:nowrap;z-index:60;display:none;box-shadow:0 4px 12px rgba(0,0,0,.2)}
-.tipt::before{content:"";position:absolute;left:50%;top:-5px;transform:translateX(-50%) rotate(45deg);width:10px;height:10px;background:#1b2330}
-.tipw:hover .tipt,.tipw:focus-within .tipt,.tipw.open .tipt{display:block}
-@media (max-width:800px){.tipt{white-space:normal;width:220px}}
 </style>
 </head>
 <body>
@@ -2859,7 +2852,7 @@ setInterval(() => { if (me && now() - lastAct > S.settings.sessionTimeout*60e3){
   setInterval(() => document.querySelectorAll('[data-cd]').forEach(e => { e.textContent = cdText(Number(e.dataset.cd)); }), 1000);
 })();
 
-/* ===== Bố cục theo chuẩn (13/11): sắp xếp cụm nút, ⓘ chú thích dấu *, khoá nút khi đang gửi ===== */
+/* ===== Bố cục theo chuẩn (13/11): sắp xếp cụm nút, khoá nút khi đang gửi ===== */
 (function(){
   const PRIMARY = b => b.matches('.pri,.ok,.dangerfill') || (b.matches('.danger') && !b.matches('.sm'));
   const CANCEL = b => b.dataset.act==='closeModal' || /^(Huỷ|Đóng|Quay lại)$/.test(b.textContent.trim());
@@ -2873,29 +2866,14 @@ setInterval(() => { if (me && now() - lastAct > S.settings.sessionTimeout*60e3){
     const lnk = items.filter(b => !pri.includes(b) && !sec.includes(b));
     [...pri, ...sec, ...lnk].forEach(b => box.appendChild(b));
   }
-  const REQ_TIP = 'Dấu <span style="color:#ff8a7a">*</span> đỏ là trường bắt buộc';
-  function tip(){ return `<span class="tipw"><button type="button" class="tipb" aria-label="Chú thích: dấu * đỏ là trường bắt buộc" aria-expanded="false" data-tip>i</button><span class="tipt" role="tooltip">${REQ_TIP}</span></span>`; }
-  function addTips(){
-    const r = document.getElementById('root'), mo = document.getElementById('modal');
-    const h1 = r && r.querySelector('.ph h1');
-    if (h1 && r.querySelector('.req') && !h1.parentElement.querySelector('.tipw')) h1.insertAdjacentHTML('afterend', tip());
-    const card = r && [...r.querySelectorAll('.login form, .login .card')].find(c => c.querySelector('.req'));
-    if (card){ const h = card.querySelector('h1,h2'); if (h && !h.querySelector('.tipw') && !(h.nextElementSibling||{}).classList?.contains('tipw')) h.insertAdjacentHTML('beforeend', tip()); }
-    const mh = mo && mo.querySelector('.modal .hd h2');
-    if (mh && mo.querySelector('.req') && !mh.querySelector('.tipw')) mh.insertAdjacentHTML('beforeend', tip());
-  }
-  function sweep(){ document.querySelectorAll('.modal .ft, .acts').forEach(arrange); addTips(); }
+  function sweep(){ document.querySelectorAll('.modal .ft, .acts').forEach(arrange); }
   new MutationObserver(sweep).observe(document.body, {childList:true, subtree:true});
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-tip]');
-    document.querySelectorAll('.tipw.open').forEach(w => { if (!t || w !== t.parentElement){ w.classList.remove('open'); w.querySelector('[data-tip]').setAttribute('aria-expanded','false'); } });
-    if (t){ e.preventDefault(); e.stopPropagation(); const w = t.parentElement; const o = w.classList.toggle('open'); t.setAttribute('aria-expanded', o); return; }
     const b = e.target.closest('button.btn.pri, button.btn.ok, button.btn.dangerfill');
     if (!b) return;
     if (b.getAttribute('aria-busy') === 'true'){ e.preventDefault(); e.stopImmediatePropagation(); return; }
     setTimeout(() => { if (!b.isConnected) return; b.setAttribute('aria-busy','true'); b.disabled = true; setTimeout(() => { b.removeAttribute('aria-busy'); b.disabled = false; }, 1200); }, 0);
   }, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.tipw.open').forEach(w => w.classList.remove('open')); });
   sweep();
 })();
 </script>

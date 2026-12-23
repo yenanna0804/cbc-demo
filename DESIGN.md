@@ -147,7 +147,7 @@ Always use `<StatusBadge status="..." />`. Do not build a status badge by hand.
 | `PageHeader` | Page title + description + action buttons on the right. |
 | `StatTile` | Figure tile for reports and dashboards (`tone`: default, success, warning, destructive). |
 | `FormActions` | Button group at the end of a form or dialog: left-aligned, primary first, Huỷ as a link (§5.5). |
-| `RequiredHint` | ⓘ icon with the "Dấu * đỏ là trường bắt buộc" tooltip on hover, focus and tap (§5.4). |
+| `RequiredHint` | ⓘ icon with the "Dấu * đỏ là trường bắt buộc" tooltip on hover, focus and tap. Not used in the CMS since 23/12 (§5.4). |
 | `SidebarNav` | Light left menu: group headings with a primary-colour left bar, the selected item on a #4767a4 background with white text, and a red counter badge. |
 
 ### 4.3 Usage example
@@ -155,7 +155,7 @@ Always use `<StatusBadge status="..." />`. Do not build a status badge by hand.
 ```tsx
 import { Button, Input, FormField, FormActions, StatusBadge, PageHeader } from "@/components/index"
 
-<PageHeader title="Soạn bản tin" requiredHint />
+<PageHeader title="Soạn bản tin" />
 <FormField id="title" label="Tiêu đề" required hint="Hiển thị trên dòng đầu bản tin">
   <Input placeholder="Nhập tiêu đề" />
 </FormField>
@@ -189,7 +189,7 @@ Settled by anna on 13/11/2026, based on [USWDS Form](https://designsystem.digita
    - On a failed submit, also show a summary alert at the top of the form naming the fields with errors.
 4. **Required fields:**
    - Mark each one with a red `*` after the label (USWDS).
-   - Do not write the explanation as a line of text in the form. Put an **ⓘ icon next to the form title** (`<RequiredHint />`, or `<PageHeader requiredHint />`). It shows "Dấu * đỏ là trường bắt buộc" on mouse hover, on keyboard focus (Tab) and on tap (phones have no hover). Esc closes it.
+   - The CMS does not show an ⓘ icon next to page, form or dialog titles (23/12). Do not write the explanation as a line of text in the form either.
 5. **Buttons at the end of a form or dialog** (`<FormActions>`, `CardFooter`, `DialogFooter`):
    - Put them **below the last field, aligned left** with the edge of the inputs ("Align the primary action button to the left edge of your form" – GOV.UK; "Do not place buttons to the right of the form" – UK Parliament).
    - Order them as: **primary button first**, then the secondary button (`outline`), then **Huỷ / Quay lại as a `link`**. Example: `[Gửi duyệt] [Lưu nháp] Huỷ`.
