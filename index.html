@@ -1960,7 +1960,7 @@ function viewSettings(){
     ${fld('sessionTimeout','Thời gian hết phiên (phút)','min=1')}</div></div>
   <div class="card mb"><div class="hd"><h2>Giới hạn IP đăng nhập</h2></div><div class="bd">
     <div class="${E.ipLimit?'has-err':''}">${lab('ipLimit','Giới hạn IP đăng nhập')}<div class="row" style="gap:24px;min-height:40px;align-items:center">${[['0','Không'],['1','Có']].map(([v,t]) => `<label class="row" style="gap:6px;cursor:pointer"><input type="radio" name="ipLimit" value="${v}" ${String(val('ipLimit')||'0')===v?'checked':''}> ${t}</label>`).join('')}</div>${er('ipLimit')}</div>
-    <div id="ipBox" ${String(val('ipLimit')||'0')==='1' ? '' : 'hidden'} class="${E.ipRange?'has-err':''}" style="margin-top:8px;padding-left:16px;border-left:4px solid var(--line);max-width:560px"><label class="f">Dải IP được phép đăng nhập <span class="req">*</span>${tip('ipRange')}</label><textarea name="ipRange" rows="4" placeholder="VD: 10.10.0.0/16">${esc(String(val('ipRange')||''))}</textarea>${er('ipRange')}<div class="hint">Mỗi dòng 1 địa chỉ IP hoặc 1 dải IP.</div></div>
+    <div id="ipBox" ${String(val('ipLimit')||'0')==='1' ? '' : 'hidden'} class="${E.ipRange?'has-err':''}" style="margin-top:8px;padding-left:16px;border-left:4px solid var(--line);max-width:560px"><label class="f">Dải IP được phép đăng nhập <span class="req">*</span>${tip('ipRange')}</label><textarea name="ipRange" rows="4" placeholder="VD: 10.10.0.0/16 hoặc 2001:db8::/32">${esc(String(val('ipRange')||''))}</textarea>${er('ipRange')}<div class="hint">Mỗi dòng 1 địa chỉ IP hoặc 1 dải IP.</div></div>
   </div></div>
   <div class="card mb" style="border-style:dashed"><div class="hd"><h2>Mô phỏng mạng</h2><span class="small muted">chỉ có trong bản demo</span></div><div class="bd grid g3">${fld('simFail','Tỷ lệ cell lỗi giả lập khi phát (%)','min=0 max=20 step=0.5')}</div></div>
   <div class="row"><button class="btn pri">Lưu</button><button type="button" class="btn" data-act="settingsReset">Huỷ</button></div></form>`;
@@ -1969,10 +1969,15 @@ function viewSettings(){
 const setHint = k => /^(int|num)$/.test(SET_RULES[k][2]) ? 'Giới hạn: ' + SET_RULES[k][1].replace(/^Số/, 'số') : SET_RULES[k][1];
 const SET_RULES = {repetition:['Chu kỳ lặp','5–300','int',5,300], duration:['Thời lượng phát mặc định','15–2.880','int',15,2880], priority:['Mức ưu tiên mặc định','Message ID chính của 1 Mức ưu tiên (CMAS) đang dùng','pri'], cmdWait:['Thời gian chờ phản hồi lệnh','1–60','int',1,60], cmdResend:['Số lần gửi lại lệnh tối đa','0–5','int',0,5], loginOtp:['OTP khi đăng nhập','Bật / Tắt','bool'], otpBroadcast:['OTP khi phát','Bật / Tắt','bool'], otpTtl:['Thời hạn OTP','60–600','int',60,600], otpMaxFail:['Số lần nhập sai OTP tối đa','Số nguyên ≥ 1','int',1,Infinity], otpSendMax:['Số lần gửi OTP tối đa','Số nguyên ≥ 1','int',1,Infinity], otpSendWindow:['Khoảng thời gian giới hạn gửi OTP','Số nguyên ≥ 1','int',1,Infinity], pwMaxFail:['Số lần nhập sai mật khẩu tối đa','Số nguyên ≥ 1','int',1,Infinity], pwFailWindow:['Khoảng thời gian tính số lần nhập sai','Số nguyên ≥ 1','int',1,Infinity], pwLockMin:['Thời gian tạm khoá','Số nguyên ≥ 1','int',1,Infinity], sessionTimeout:['Thời gian hết phiên','Số nguyên ≥ 1','int',1,Infinity], ipLimit:['Giới hạn IP đăng nhập','Có / Không','yn'], ipRange:['Dải IP được phép đăng nhập','Danh sách địa chỉ IP hoặc dải IP. Bắt buộc nhập khi Giới hạn IP đăng nhập = Có.','text'], simFail:['Tỷ lệ cell lỗi giả lập','0–20','num',0,20]};
 let SET_ERR = {}, SET_RAW = {};
-/* Dải IP (SRS 4.7.1): mỗi dòng 1 địa chỉ IPv4 hoặc 1 dải CIDR */
+/* Dải IP (SRS 4.7.1): mỗi dòng 1 địa chỉ IPv4, IPv6 hoặc 1 dải CIDR */
 const MY_IP = '10.10.24.18'; // bản demo không đọc được IP thật của máy
-const ipParse = t => { const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?$/.exec(t); if (!m) return null; const o = m.slice(1,5).map(Number), bits = m[5] === undefined ? 32 : Number(m[5]); return o.some(x => x > 255) || bits > 32 ? null : {n:o.reduce((a,x) => a*256 + x, 0), size:2 ** (32 - bits)}; };
-const ipIn = (ip, range) => { const a = ipParse(ip), b = ipParse(range); return Math.floor(a.n / b.size) === Math.floor(b.n / b.size); };
+const ip4 = t => { const o = t.split('.'); return o.length === 4 && o.every(x => /^\d{1,3}$/.test(x) && x <= 255) ? o.map(x => Number(x).toString(2).padStart(8,'0')).join('') : null; };
+const ip6 = t => { if (!/^[0-9a-f:]+$/i.test(t)) return null; const h = t.split('::'); if (h.length > 2) return null;
+  const [a, b] = h.map(x => x ? x.split(':') : []), n = a.length + (b||[]).length; if (b ? n > 7 : n !== 8) return null;
+  const g = b ? [...a, ...Array(8 - n).fill('0'), ...b] : a; return g.every(x => /^[0-9a-f]{1,4}$/i.test(x)) ? g.map(x => parseInt(x,16).toString(2).padStart(16,'0')).join('') : null; };
+/* Trả về chuỗi bit của địa chỉ và số bit phải khớp */
+const ipParse = t => { const [ad, len, more] = t.split('/'), bits = ip4(ad) || ip6(ad); if (!bits || more !== undefined || (len !== undefined && !/^\d{1,3}$/.test(len))) return null; const n = len === undefined ? bits.length : Number(len); return n > bits.length ? null : {bits, n}; };
+const ipIn = (ip, range) => { const a = ipParse(ip), b = ipParse(range); return a.bits.length === b.bits.length && a.bits.slice(0, b.n) === b.bits.slice(0, b.n); };
 /* Đọc trạng thái mới nhất: người khác có thể vừa ngừng dùng mức này */
 const priOn = mi => { let c = null; try{ c = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){} return ((c && c.priorities) || S.priorities).some(x => x.active && x.mi == mi); };
 function saveSettings(fd){
