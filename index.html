@@ -919,13 +919,13 @@ function liveRefresh(){
    ĐIỀU HƯỚNG & KHUNG
    ========================================================================= */
 function route(){
-  const h = (location.hash || '#/messages').split('?')[0].slice(2).split('/');
+  const h = (location.hash.length > 2 ? location.hash : homeHash()).split('?')[0].slice(2).split('/');
   if (h[0]==='messages' && h[1]==='new') return {name:'compose'};
   if (h[0]==='messages' && h[1] && h[2]==='edit') return {name:'compose', id:h[1]};
   if (h[0]==='messages' && h[1]) return {name:'msg', id:h[1]};
   if (h[0]==='catalog') return {name:'catalog', tab:h[1]||'priorities'};
   if (h[0]==='users') return {name:'users', tab:h[1]||''};
-  return {name: h[0] || 'messages'};
+  return {name: h[0]};
 }
 const go = h => { if (location.hash === h) render(); else location.hash = h; };
 
@@ -937,14 +937,15 @@ const NAV = [
   {g:'Quản lý mẫu tin', roles:['SO','PD','QT']},
   {p:['tpl.view'], h:'#/templates', n:'templates', t:'Thư viện mẫu tin', ic:'☰', roles:['SO','PD','QT']},
   {g:'Quản lý danh mục', roles:['QT']},
-  {p:['cat.manage'], h:'#/catalog/priorities', n:'catalog', tab:'priorities', t:'Mức độ ưu tiên (CMAS)', ic:'!', roles:['QT']},
-  {p:['cat.manage'], h:'#/catalog/cells', n:'catalog', tab:'cells', t:'Danh sách Cell', ic:'⇄', roles:['QT'], also:['areas']},
+  {p:['DM_CMAS_XEM_DS'], h:'#/catalog/priorities', n:'catalog', tab:'priorities', t:'Mức độ ưu tiên (CMAS)', ic:'!', roles:['QT']},
+  {p:['DM_CELL_TRA_CUU'], h:'#/catalog/cells', n:'catalog', tab:'cells', t:'Danh sách Cell', ic:'⇄', roles:['QT'], also:['areas']},
   {g:'Quản trị người dùng', roles:['QT']},
   {p:['user.manage','role.manage'], h:'#/users', n:'users', t:'Tài khoản & vai trò', ic:'👤', roles:['QT']},
   {g:'Quản trị hệ thống', roles:['QT']},
   {p:['set.manage'], h:'#/settings', n:'settings', t:'Tham số hệ thống', ic:'⚙', roles:['QT']},
   {p:['log.view'], h:'#/logs', n:'logs', t:'Nhật ký hệ thống', ic:'≡', roles:['QT']}];
 const navOk = i => !i.p || hpAny(i.p);
+const homeHash = () => (NAV.find(i => i.h && navOk(i)) || {h:'#/messages'}).h;   // SRS 4.1.1: màn hình đầu tiên theo quyền của tài khoản
 function navList(){ const v = NAV.filter(i => i.g || navOk(i)); return v.filter((i,k) => !i.g || (v[k+1] && !v[k+1].g)); }
 const navOn = (i, r) => r.name===i.n ? (!i.tab || i.tab===r.tab) : (i.also||[]).includes(r.name);
 function crumb(r){ let g = ''; for (const i of NAV){ if (i.g) g = i.g; else if (navOn(i, r)) return g ? `<div class="small muted" style="margin-bottom:6px">${esc(g)} › ${esc(i.t)}</div>` : ''; } return ''; }
@@ -982,9 +983,9 @@ function render(){
   const r = route();
   const views = {messages:viewMessages, compose:viewCompose, msg:viewMsg, reports:viewReports,
     templates:viewTemplates, catalog:viewCatalog, settings:viewSettings, users:viewUsers, logs:viewLogs};
-  const allowed = NAV.find(n => n.n===r.name || (n.also||[]).includes(r.name));
+  const allowed = NAV.find(n => n.h && navOn(n, r));
   let html;
-  if (!views[r.name]) html = `<div class="card"><div class="empty">Trang không tồn tại. <a href="#/messages">Về Danh sách bản tin</a></div></div>`;
+  if (!views[r.name]) html = `<div class="card"><div class="empty">Trang không tồn tại. <a href="${homeHash()}">Về trang đầu</a></div></div>`;
   else if (allowed && !navOk(allowed)) html = noPermCard();
   else html = views[r.name](r);
   $('#root').innerHTML = shell(html);
@@ -1062,7 +1063,7 @@ function doLogin(fd){
     fail('Mật khẩu không đúng'); loginStep.err = GEN; return render(); }
   if (u.status !== 'active'){ fail('Tài khoản đã bị khoá'); loginStep.err = 'Tài khoản đã bị khoá. Liên hệ Quản trị hệ thống.'; return render(); }
   if (tmpLocked){ fail('Tài khoản đang tạm khoá'); loginStep.err = `Tài khoản tạm khoá do nhập sai mật khẩu nhiều lần. Thử lại sau ${Math.ceil((u.tmpLockUntil - t)/60000)} phút.`; return render(); }
-  if (!u.role || !RO(u.role)){ fail('Tài khoản chưa được phân quyền'); loginStep.err = 'Tài khoản chưa được phân quyền. Liên hệ Quản trị hệ thống.'; return render(); }
+  if (!userRoles(u).some(id => RO(id).perms.length)){ fail('Tài khoản chưa được phân quyền'); loginStep.err = 'Tài khoản chưa được phân quyền. Liên hệ Quản trị hệ thống.'; return render(); }
   if (!S.settings.loginOtp) return finishLogin(u);
   if (!otpStart(u, 'dang nhap')){ loginStep = {u:null, err:`Đã gửi mã quá số lần cho phép. Thử lại sau ${S.settings.otpSendWindow} phút.`}; return render(); }
   loginStep = {u, err:''}; render();
@@ -1077,7 +1078,7 @@ function otpLocked(){
 function finishLogin(u){
   u.pwFails = 0; u.pwFailFirst = 0;
   loginStep = {u:null, err:''}; setSession(u); alog('Đăng nhập thành công', u); save();
-  toast(`Xin chào ${u.name}`, 'ok'); location.hash = '#/messages'; render();
+  toast(`Xin chào ${u.name}`, 'ok'); location.hash = homeHash(); render();
 }
 
 const badge = st => `<span class="badge b-${st}">${ST[st]}</span>`;
@@ -2401,7 +2402,7 @@ const A = {
   loginBack(){ loginStep = {u:null, err:''}; otpCtx = null; smsHide(); render(); },
   loginResend(){ if (otpLocked()) return; const ok = otpStart(loginStep.u, 'dang nhap'); if (!ok) return; loginStep.err = ''; render(); toast('Đã gửi lại mã OTP.'); },
   toggleMenu(el, ev){ if (ev.target.closest('.menu')) return; $('#umenu').classList.toggle('open'); },
-  switchUser(el){ const u = S.users.find(x => x.id===el.dataset.id); alog('Đăng xuất', me); setSession(u); alog('Chuyển tài khoản (demo)', u); save(); F = null; toast(`Đang dùng tài khoản ${u.name} – ${roleName(u.role)}`, 'ok'); go('#/messages'); },
+  switchUser(el){ const u = S.users.find(x => x.id===el.dataset.id); alog('Đăng xuất', me); setSession(u); alog('Chuyển tài khoản (demo)', u); save(); F = null; toast(`Đang dùng tài khoản ${u.name} – ${roleName(u.role)}`, 'ok'); go(homeHash()); },
   logout(){ alog('Đăng xuất', me); save(); setSession(null); F = null; location.hash = ''; render(); },
   resetDemo(){ if (!confirm('Xoá toàn bộ dữ liệu demo và khởi tạo lại?')) return; lsDel(LS_KEY); lsDel(LS_SES); seed(); save(); me = null; F = null; location.hash = ''; render(); toast('Đã khởi tạo lại dữ liệu demo.', 'ok'); },
   open(el){ go(`#/messages/${el.dataset.id}`); },
