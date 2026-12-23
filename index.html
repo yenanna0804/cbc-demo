@@ -2305,10 +2305,12 @@ function permSave(id){
   const x = RO(id); let ps = permChecked();
   if (!ps.length) return errBox('#permErr', ['Chọn ít nhất 1 quyền.']);
   ps.forEach(p => (PERM_DEP[p]||[]).forEach(d => { if (!ps.includes(d)) ps.push(d); }));
-  if (id==='QT') ADMIN_LOCK.forEach(p => { if (!ps.includes(p)) ps.push(p); });
+  if (id==='QT' && ADMIN_LOCK.some(p => !ps.includes(p))) return errBox('#permErr', [`Vai trò Quản trị hệ thống phải có đủ các quyền: ${ADMIN_LOCK.map(p => PERM_NAME[p]).join(', ')}.`]);
   ps = PERM_ALL.filter(p => ps.includes(p));
-  const add = ps.filter(p => !x.perms.includes(p)), del = x.perms.filter(p => !ps.includes(p)); x.perms = ps;
-  log('Quản trị người dùng','Gán quyền cho vai trò', `${x.name} – thêm ${add.length}, bỏ ${del.length}${add.length+del.length ? ` (${[...add.map(p => '+' + PERM_NAME[p]), ...del.map(p => '−' + PERM_NAME[p])].join(', ')})` : ''}`, 'Quan trọng', null, 'Vai trò', x.id);
+  const add = ps.filter(p => !x.perms.includes(p)), del = x.perms.filter(p => !ps.includes(p));
+  if (!add.length && !del.length){ $('#permErr').innerHTML = ''; return toast('Không có thay đổi để lưu.'); }
+  x.perms = ps;
+  log('Quản trị người dùng','Gán quyền cho vai trò', `${x.name} – thêm ${add.length}, bỏ ${del.length} (${[...add.map(p => '+' + PERM_NAME[p]), ...del.map(p => '−' + PERM_NAME[p])].join(', ')})`, 'Quan trọng', null, 'Vai trò', x.id);
   save(); closeModal(); toast(`Đã lưu quyền cho vai trò ${x.name}.`, 'ok'); render();
 }
 function roleDelForm(x){
