@@ -223,6 +223,8 @@ MODULES = [
             ('tham-so-ip/2-co-dang-focus.svg', 'Khung IP – Có (focus)'),
             ('tham-so-ip/3-co-loi-de-trong.svg', 'Khung IP – lỗi để trống dải IP'),
             ('tham-so-ip/4-co-da-nhap.svg', 'Khung IP – đã nhập dải IP'),
+            ('tham-so-ip/4b-co-loi-dinh-dang.svg', 'Khung IP – lỗi sai định dạng'),
+            ('tham-so-ip/4c-co-loi-thieu-ip-dang-dung.svg', 'Khung IP – lỗi không chứa IP đang dùng'),
             ('tham-so-ip/5-muc-uu-tien-dropdown-mo.svg', 'Dropdown Mức ưu tiên mặc định mở'),
             ('tham-so-ip/6-muc-uu-tien-da-doi.svg', 'Đã đổi Mức ưu tiên mặc định'),
             ('tham-so-ip/7-otp-mac-dinh.svg', 'Khung OTP – mặc định (Bật)'),

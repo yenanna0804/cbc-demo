@@ -16,7 +16,7 @@ const galleries = [
   ['4.2.11 – 4.2.15', 'Cập nhật / Dừng phát / Duyệt & thu hồi cập nhật / Phát lại', 'hau-phat/index.html', 'hau-phat/svg-hau-phat.zip', '12 SVG'],
   ['4.3.1 – 4.3.3', 'Module Theo dõi và báo cáo: Danh sách, Báo cáo chi tiết, Xuất báo cáo', 'bao-cao/index.html', 'bao-cao/svg-bao-cao.zip', '6 SVG'],
   ['4.4.1 – 4.5.3', 'Module Quản lý mẫu tin (4.4) & CMAS 6 cột, Tra cứu Cell (4.5.1–4.5.3)', 'danh-muc/index.html', 'danh-muc/svg-danh-muc.zip', '10 SVG'],
-  ['4.5.4', 'Cấu hình tham số hệ thống (IP, Mức ưu tiên, OTP)', 'tham-so-ip/index.html', 'tham-so-ip/svg-tham-so-ip.zip', '12 SVG'],
+  ['4.5.4', 'Cấu hình tham số hệ thống (IP, Mức ưu tiên, OTP)', 'tham-so-ip/index.html', 'tham-so-ip/svg-tham-so-ip.zip', '14 SVG'],
   ['4.6.1 – 4.6.12', 'Module Quản trị người dùng: Tài khoản, Vai trò & 38 quyền, Nhật ký hệ thống', 'nguoi-dung/index.html', 'nguoi-dung/svg-nguoi-dung.zip', '15 SVG']
 ];
 const gRows = galleries.map(g => `<tr><td><b>${g[0]}</b></td><td>${g[1]} <span class="n">(${g[4]})</span></td><td><a href="${g[2]}">Xem gallery</a></td><td><a class="dl sm" href="${g[3]}" download>⬇ Tải .zip</a></td></tr>`).join('');
