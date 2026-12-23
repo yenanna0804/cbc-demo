@@ -78,10 +78,19 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
 
   // 1-02: 4.6.2 Thêm tài khoản
   await p.click('[data-act=userEdit]:not([data-id])'); await p.waitForTimeout(200);
-  await full('1-02-them-tai-khoan', 'Hộp thoại Thêm tài khoản (chọn nhiều vai trò dạng checkbox, nút Lưu bên trái và Huỷ)', G1, { alsoRoot: '61-popup-them-sua-tai-khoan.svg', png: '/tmp/verify_462_user_add.png' });
+  await full('1-02-them-tai-khoan', 'Hộp thoại Thêm tài khoản (Vai trò là danh sách chọn, chưa mở)', G1, { alsoRoot: '61-popup-them-sua-tai-khoan.svg', png: '/tmp/verify_462_user_add.png' });
+
+  // 1-02b: danh sách Vai trò đang mở, đã chọn 2 vai trò
+  await p.fill('#userF [name=username]', 'soanthao3'); await p.fill('#userF [name=name]', 'Nguyễn Thị Lan'); await p.fill('#userF [name=phone]', '0912345201');
+  await p.click('#roleBtn'); await p.click('#rolePan [value=SO]'); await p.click('#rolePan [value=PD]'); await p.waitForTimeout(150);
+  await full('1-02b-them-tai-khoan-chon-vai-tro', 'Hộp thoại Thêm tài khoản – danh sách Vai trò đang mở, đã chọn 2 vai trò', G1);
+  await p.click('#modal [data-act=userSave]'); await p.waitForTimeout(250);
+  await full('1-02c-them-tai-khoan-thanh-cong', 'Thêm tài khoản thành công – thông báo kèm mật khẩu mặc định', G1);
+
+  await boot('U5', seedRichUsers);
+  await goHash('#/users/accounts');
 
   // 1-03: 4.6.3 Sửa tài khoản (tài khoản đa vai trò U6)
-  await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=userEdit][data-id="U6"]'); await p.waitForTimeout(200);
   await full('1-03-sua-tai-khoan', 'Hộp thoại Sửa tài khoản (Tên đăng nhập chỉ đọc, nạp sẵn nhiều vai trò)', G1);
 
@@ -103,7 +112,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   // 1-07: 4.6.5 Đặt lại mật khẩu (U1)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=userReset][data-id="U1"]'); await p.waitForTimeout(200);
-  await full('1-07-dat-lai-mat-khau', 'Hộp thoại Đặt lại mật khẩu (gửi mật khẩu tạm thời qua SMS tới SĐT đã đăng ký)', G1);
+  await full('1-07-dat-lai-mat-khau', 'Hộp thoại Đặt lại mật khẩu (đưa về mật khẩu mặc định 123456aA@)', G1);
 
   // 1-08: 4.6.6 Import tài khoản (có bảng xem trước kết quả kiểm tra)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
@@ -113,7 +122,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
     'soanthao3,Nguyễn Thị Lan,VNPT-VinaPhone,0912345201,Người soạn thảo',
     'vanhanh2,Lê Văn Hùng,TT Điều hành mạng,0912345202,Người soạn thảo; Người phê duyệt',
     'soanthao1,Trùng tên đăng nhập,VNPT-VinaPhone,0912345203,Người soạn thảo',
-    'loi_sdt,Phạm Thị Mai,VNPT-VinaPhone,09123,Vai trò lạ'
+    'loi_sdt,Phạm Thị Mai,VNPT-VinaPhone,09123,Trực ban'
   ].join('\n');
   await p.setInputFiles('#userFile', { name: 'tai-khoan-import.csv', mimeType: 'text/csv', buffer: Buffer.from(csvSample, 'utf8') });
   await p.waitForTimeout(300);

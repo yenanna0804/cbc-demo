@@ -181,6 +181,8 @@ MODULES = [
         ]),
         ('4.6.2', 'Thêm tài khoản', 'them-tai-khoan', [
             ('nguoi-dung/1-02-them-tai-khoan.svg', 'Hộp thoại Thêm tài khoản'),
+            ('nguoi-dung/1-02b-them-tai-khoan-chon-vai-tro.svg', 'Thêm tài khoản – danh sách Vai trò đang mở'),
+            ('nguoi-dung/1-02c-them-tai-khoan-thanh-cong.svg', 'Thêm tài khoản thành công – thông báo mật khẩu mặc định'),
         ]),
         ('4.6.3', 'Sửa tài khoản', 'sua-tai-khoan', [
             ('nguoi-dung/1-03-sua-tai-khoan.svg', 'Hộp thoại Sửa tài khoản (đa vai trò)'),
