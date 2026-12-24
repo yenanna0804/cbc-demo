@@ -703,7 +703,7 @@ function smsHide(){ $('#sms').style.display = 'none'; }
 /* OTP dùng chung (đăng nhập, duyệt và phát, duyệt cập nhật, phát lại). Số lần gửi đếm riêng theo mục đích. */
 const OTP_SMS = {'dang nhap':'dang nhap', 'Duyệt và phát':'duyet phat', 'Duyệt cập nhật nội dung':'duyet cap nhat', 'Phát lại bản tin':'phat lai'};
 const otpSendLog = {};
-let otpErr = ''; // lỗi của lần gửi mã gần nhất
+let otpErr = ''; // lỗi của lần gửi mã gần nhất, hiện tại màn hình hoặc hộp thoại nhập mã
 function otpStart(user, purpose, code){
   const win = S.settings.otpSendWindow*60000, t = now(), k = user.id + '|' + purpose;
   const hist = (otpSendLog[k] = (otpSendLog[k]||[]).filter(x => t - x < win));
@@ -711,8 +711,8 @@ function otpStart(user, purpose, code){
     // số phút còn lại đến khi được gửi tiếp: lần gửi thứ N tính từ mới nhất ra khỏi khung thời gian giới hạn
     const wait = Math.max(1, Math.ceil((hist[hist.length - S.settings.otpSendMax] + win - t)/60000));
     otpErr = `Đã gửi mã quá số lần cho phép. Thử lại sau ${wait} phút.`;
-    if (purpose !== 'dang nhap') toast(otpErr, 'err'); // màn Xác thực OTP hiện lỗi ngay trên màn hình
     return null; }
+  if (!user.phone){ otpErr = 'Không gửi được mã OTP. Thử lại sau ít phút.'; return null; }
   otpErr = '';
   hist.push(t);
   const otp = String(Math.floor(100000 + Math.random()*900000));
@@ -1574,10 +1574,9 @@ let otpDlg = null;
 function otpModal(title, intro, o){
   otpDlg = o;
   if (S.settings.otpBroadcast === false) return modal(title, intro, `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn ok" data-act="otpConfirm">Xác nhận</button>`);
-  if (!me.phone) return toast('Tài khoản chưa có số điện thoại nhận OTP.', 'err');
-  otpCtx = null; if (!otpStart(me, o.purpose, o.msg.code)) return;
-  modal(title, `${intro}<div class="alert info" style="margin-top:12px">Mã OTP đã gửi qua SMS tới ${esc(maskPhone(me.phone))}. Hiệu lực ${Math.floor(S.settings.otpTtl/60)} phút.</div>
-    <div id="otpErr"></div><label class="f">Mã OTP <span class="req">*</span></label><input class="otp" id="otpIn" maxlength="6" inputmode="numeric" autocomplete="one-time-code">`,
+  otpCtx = null; const sent = otpStart(me, o.purpose, o.msg.code);
+  modal(title, `${intro}<div class="alert info" id="otpSent" style="margin-top:12px"${sent ? '' : ' hidden'}>Mã OTP đã gửi qua SMS tới ${esc(maskPhone(me.phone))}. Hiệu lực ${Math.floor(S.settings.otpTtl/60)} phút.</div>
+    <div id="otpErr"${sent ? '' : ' style="margin-top:12px"'}>${sent ? '' : `<div class="alert err">${esc(otpErr)}</div>`}</div><label class="f">Mã OTP <span class="req">*</span></label><input class="otp" id="otpIn" maxlength="6" inputmode="numeric" autocomplete="one-time-code">`,
     `<button class="btn link" data-act="otpResend">Gửi lại mã</button><div class="sp"></div><button class="btn" data-act="closeModal">Huỷ</button><button class="btn ok" data-act="otpConfirm">Xác nhận</button>`);
 }
 
@@ -2656,7 +2655,10 @@ const A = {
     if (v.length > 500){ $('#reasonErr').innerHTML = `<div class="ferr">${esc(window.__reasonCap || 'Lý do')} không vượt quá 500 ký tự.</div>`; return; }
     const f = window.__reasonOk; closeModal(); f(v);
   },
-  otpResend(){ if (otpStart(me, otpDlg.purpose, otpDlg.msg.code)){ $('#otpErr').innerHTML = ''; toast('Đã gửi lại mã OTP.'); } },
+  otpResend(){
+    if (!otpStart(me, otpDlg.purpose, otpDlg.msg.code)){ $('#otpErr').innerHTML = `<div class="alert err">${esc(otpErr)}</div>`; return; }
+    $('#otpErr').innerHTML = ''; $('#otpSent').hidden = false; toast('Đã gửi lại mã OTP.');
+  },
   otpConfirm(){
     const o = otpDlg, inp = $('#otpIn');
     if (!o.pre()) return A.closeModal();
