@@ -2411,7 +2411,7 @@ const deny = txt => { toast(txt, 'err'); render(); return false; };          // 
 const done = txt => { save(); toast(txt, 'ok'); render(); };
 const MAX_UPD_MSG = 'Bản tin đã đạt giới hạn tối đa 15 lần cập nhật/phát lại. Tạo bản tin mới.';
 const NO_UPD = 'Yêu cầu cập nhật nội dung không còn hiệu lực.';
-const recallPre = (m, st) => need('BT_THU_HOI') && (!!m && (st ? m.status===st : ['pending','scheduled'].includes(m.status)) || deny('Bản tin đã đổi trạng thái, không thu hồi được.'));
+const recallPre = m => need('BT_THU_HOI') && (!!m && ['pending','scheduled'].includes(m.status) || deny('Bản tin đã đổi trạng thái, không thu hồi được.'));
 const updPre = m => need('BT_CAP_NHAT')
   && (!m || m.status !== 'expired' || deny('Bản tin đã hết hạn, không thể cập nhật nội dung.'))
   && (!!m && ['broadcasting','stopped'].includes(m.status) || deny('Bản tin đã đổi trạng thái, không thể cập nhật nội dung.'))
@@ -2504,10 +2504,10 @@ const A = {
     modal(`Thu hồi bản tin ${m.code}`, m.status==='pending'
       ? `<div class="alert info">Bản tin đang chờ duyệt sẽ chuyển về Nháp để sửa và gửi duyệt lại.</div>`
       : `<div class="alert warn">Bản tin đang chờ phát sẽ chuyển về Nháp và không tự động phát theo lịch hẹn. Sau khi sửa phải gửi duyệt và phê duyệt lại.</div>`,
-      `<button class="btn pri" data-act="recallSave" data-id="${m.id}" data-st="${m.status}">Thu hồi</button><button class="btn" data-act="closeModal">Huỷ</button>`);
+      `<button class="btn pri" data-act="recallSave" data-id="${m.id}">Thu hồi</button><button class="btn" data-act="closeModal">Huỷ</button>`);
   },
   recallSave(el){
-    const m = msgOf(el); closeModal(); if (!recallPre(m, el.dataset.st)) return;
+    const m = msgOf(el); closeModal(); if (!recallPre(m)) return;
     const pend = m.status==='pending';
     if (pend) Object.assign(lastV(m), {st:'draft', subAt:null, upBy:me.id});   // Chờ phát: phiên bản Đã duyệt giữ nguyên
     m.status = 'draft'; m.cells = []; syncText(m);
