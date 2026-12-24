@@ -2425,7 +2425,7 @@ function noTime(m, act){
   deny('Thời gian phát còn lại không đủ để phát ít nhất 1 lần.');
 }
 function reasonModal(title, label, btn, cls, onOk, extra='', cancelLbl='Huỷ'){
-  modal(title, `${extra}<label class="f">${label} <span class="req">*</span></label><textarea id="reasonIn" rows="3" maxlength="500"></textarea><div class="hint">Tối đa 500 ký tự.</div><div id="reasonErr"></div>`,
+  modal(title, `${extra}<label class="f">${label} <span class="req">*</span></label><textarea id="reasonIn" rows="3"></textarea><div class="hint">Tối đa 500 ký tự.</div><div id="reasonErr"></div>`,
     `<button class="btn" data-act="closeModal">${esc(cancelLbl)}</button><button class="btn ${cls}" data-act="reasonOk">${btn}</button>`, !!extra);
   window.__reasonOk = onOk;
   window.__reasonLbl = label.toLowerCase();
@@ -2489,7 +2489,7 @@ const A = {
     const m = msgOf(el), pre = () => need('BT_HUY') && (!!m && ['draft','pending','rejected','scheduled'].includes(m.status) || deny('Bản tin đã đổi trạng thái, không huỷ được.'));
     if (!pre()) return;
     const tip = m.status==='scheduled'
-      ? 'Bản tin đã duyệt lịch hẹn sẽ bị huỷ vĩnh viễn và không tự động phát. Sau khi huỷ không thể khôi phục.'
+      ? 'Bản tin đang chờ phát sẽ chuyển sang trạng thái Đã huỷ, không tự động phát theo lịch hẹn và không thể khôi phục.'
       : 'Bản tin sẽ chuyển sang trạng thái Đã huỷ và không thể khôi phục.';
     reasonModal(`Huỷ bản tin ${m.code}`, 'Lý do huỷ', 'Huỷ bản tin', 'dangerfill', r => {
       if (!pre()) return;
@@ -2653,7 +2653,7 @@ const A = {
   reasonOk(){
     const v = $('#reasonIn').value.trim();
     if (!v){ $('#reasonErr').innerHTML = `<div class="ferr">Nhập ${esc(window.__reasonLbl)}.</div>`; return; }
-    if (v.length > 500){ $('#reasonErr').innerHTML = `<div class="ferr">${esc(window.__reasonCap || 'Lý do')} không quá 500 ký tự.</div>`; return; }
+    if (v.length > 500){ $('#reasonErr').innerHTML = `<div class="ferr">${esc(window.__reasonCap || 'Lý do')} không vượt quá 500 ký tự.</div>`; return; }
     const f = window.__reasonOk; closeModal(); f(v);
   },
   otpResend(){ if (otpStart(me, otpDlg.purpose, otpDlg.msg.code)){ $('#otpErr').innerHTML = ''; toast('Đã gửi lại mã OTP.'); } },
