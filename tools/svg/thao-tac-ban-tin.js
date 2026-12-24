@@ -94,7 +94,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   });
   await goHash('#/messages/' + schedId2);
   await p.click('[data-act=cancelMsg]'); await p.waitForTimeout(200);
-  await full('2-02-huy-ban-tin-cho-phat', 'Hộp thoại Huỷ bản tin đang Chờ phát: Alert cảnh báo huỷ vĩnh viễn lịch hẹn', G2);
+  await full('2-02-huy-ban-tin-cho-phat', 'Hộp thoại Huỷ bản tin đang Chờ phát: Alert cảnh báo không tự động phát theo lịch hẹn và không thể khôi phục', G2);
 
   // 6. 4.2.8 Duyệt và phát bản tin – Bật OTP (mặc định)
   ids = await boot('U3');
