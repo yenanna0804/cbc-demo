@@ -1211,7 +1211,25 @@ function formOf(m){
   return {...base, id:m.id, sendMode:m.schedAt ? 'schedule' : 'now', schedAt:fmtHM(m.schedAt), endAt:fmtHM(m.endAt), campaign:m.campaign, docNo:m.docNo, mode:m.templateId ? 'template' : 'free', templateId:m.templateId || '',
     header:v.header, body:v.body, areas:[...m.areas], priority:m.priority || '', repetition:m.repetition};
 }
-const formSnap = f => JSON.stringify([f.campaign, f.docNo, f.mode, f.templateId, f.header, f.body, f.vars, f.areas, String(f.priority), String(f.repetition), f.sendMode, f.schedAt, f.endAt]);
+const formSnap = f => JSON.stringify([f.campaign, f.docNo, f.mode, f.templateId, f.header, f.body, f.vars, f.areas, String(f.priority), String(f.repetition), f.sendMode, f.schedAt, f.endAt, ...altText(f)]);
+/* SRS 4.2.2 Cách soạn nội dung: mỗi cách soạn giữ dữ liệu riêng khi đổi qua lại */
+const MODE_KEYS = ['templateId','header','body','vars','hdrOpt'];
+const altText = f => f.alt ? [f.alt.templateId, f.alt.header, f.alt.body, ...Object.values(f.alt.vars)].filter(Boolean) : [];
+function switchMode(mode){
+  if (mode === F.mode) return;
+  const keep = Object.fromEntries(MODE_KEYS.map(k => [k, F[k]]));
+  Object.assign(F, {templateId:'', header:'', body:'', vars:{}, hdrOpt:undefined}, F.alt || {}, {alt:keep, mode, errors:{}});
+}
+/* SRS 4.2.2 Thời điểm hết hạn: giá trị mặc định tính lại theo Thời điểm phát, Giờ hẹn tới khi người soạn tự sửa */
+function endDefault(){
+  if (F.id || F.endAt !== F.endDef) return;
+  const sched = F.sendMode === 'schedule' ? parseDT(F.schedAt) : null;
+  F.endAt = F.endDef = fmtHM((sched || now()) + S.settings.duration*60e3); clearErr('endAt', document.querySelector('[data-f=endAt]'));
+  const i = document.querySelector('[data-f=endAt]'); if (i) i.value = F.endAt;
+}
+/* Nút Chuyển sang không dấu: bỏ dấu và đổi dấu câu kiểu Word về ký tự GSM 7-bit */
+const toPlain = s => noAccent(s).replace(/[“”„]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/…/g,'...');
+const badBraces = s => /[{}]/.test((s||'').replace(/\{[^{}]*[^{}\s][^{}]*\}/g,''));
 const composeBack = id => id ? `#/messages/${id}` : '#/messages';
 const HEADERS = ['[CẢNH BÁO KHẨN CẤP QUỐC GIA]','[BAN CHỈ ĐẠO QUỐC GIA PCTT]','[CẢNH BÁO THIÊN TAI - UBND TỈNH/THÀNH PHỐ]','[TÌM KIẾM CỨU NẠN KHẨN CẤP]','[CỤC CẢNH SÁT PCCC]'];
 function composeHtml(){
@@ -1225,7 +1243,7 @@ function viewCompose(r){
   if (!hp(r.id ? 'BT_SUA' : 'BT_TAO')) return noPermCard();
   if (!F || F.route !== location.hash){
     if (cur && !['draft','rejected'].includes(cur.status)){ setTimeout(() => { toast('Bản tin đã đổi trạng thái, không sửa được.', 'err'); go(composeBack(cur.id)); }, 0); return ''; }
-    F = formOf(cur); F.route = location.hash; F.snap = formSnap(F);
+    F = formOf(cur); F.route = location.hash; F.endDef = cur ? null : F.endAt; F.snap = formSnap(F);
   }
   const m = r.id ? S.messages.find(x => x.id===r.id) : null;
   const e = F.errors, er = k => e[k] ? `<div class="ferr">${esc(e[k])}</div>` : '';
@@ -1278,7 +1296,7 @@ function tplLabel(tl, t){ return t ? `${t.code} - ${esc(t.header)}` : `— Chọ
 function tplItems(tl){
   if (!tl.length) return '<div class="cbx-empty">Không có mẫu phù hợp.</div>';
   const gs = [...TPL_GROUPS, ...new Set(tl.map(x=>x.group).filter(g=>!TPL_GROUPS.includes(g)))];
-  return gs.map(g => { const xs = tl.filter(x=>x.group===g); return xs.length ? `<div class="cbx-grp" role="presentation">${esc(g)}</div>` + xs.map(x=>`<div class="cbx-it${F.templateId===x.id?' sel':''}" role="option" data-act="cbxPick" data-id="${x.id}">${x.code} - ${esc(x.header)}</div>`).join('') : ''; }).join('');
+  return gs.map(g => { const xs = tl.filter(x=>x.group===g).sort((a,b) => a.code.localeCompare(b.code)); return xs.length ? `<div class="cbx-grp" role="presentation">${esc(g)}</div>` + xs.map(x=>`<div class="cbx-it${F.templateId===x.id?' sel':''}" role="option" data-act="cbxPick" data-id="${x.id}">${x.code} - ${esc(x.header)}</div>`).join('') : ''; }).join('');
 }
 function tplCombo(tl, t){
   return `<div class="cbx" id="tplCbx"><button type="button" class="cbx-btn" id="tplBtn" data-act="cbxToggle" aria-haspopup="listbox" aria-expanded="false">${tplLabel(tl, t)}</button>
@@ -1289,7 +1307,7 @@ function composeContent(){
   // SRS 4.2.2: mục a – Tiêu đề = Text input, giá trị nạp từ Mẫu tin[tiêu đề], sửa được; mục b – Dropdown (Tự nhập + 5 tiêu đề cố định), mặc định Tự nhập.
   const header = F.mode==='template'
     ? `<div class="mb ${e.header?'has-err':''}"><label class="f">Tiêu đề <span class="req">*</span></label>
-    <input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" maxlength="60">${er('header')}</div>`
+    <input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" maxlength="60" ${F.templateId?'':'disabled'}>${er('header')}</div>`
     : hdrField(er);
   if (F.mode === 'template'){
     const tl = cbxTplList();
@@ -1309,7 +1327,7 @@ function hdrField(er){
 }
 function bodyEditor(){
   const e = F.errors, tpl = F.mode==='template';
-  return `<div class="${e.body?'has-err':''}"><label class="f">Nội dung <span class="req">*</span></label><textarea data-f="body" rows="6" placeholder="Nhập nội dung cảnh báo, có thể kèm số hotline hoặc đường link https://…">${esc(F.body)}</textarea>${e.body?`<div class="ferr">${esc(e.body)}</div>`:''}
+  return `<div class="${e.body?'has-err':''}"><label class="f">Nội dung <span class="req">*</span></label><textarea data-f="body" rows="6" ${tpl && !F.templateId ? 'disabled' : ''} placeholder="Nhập nội dung cảnh báo, có thể kèm số hotline hoặc đường link https://…">${esc(F.body)}</textarea>${e.body?`<div class="ferr">${esc(e.body)}</div>`:''}
     ${tpl?'<div class="hint">Nội dung nạp từ mẫu, được sửa trực tiếp. Phần {…} là biến, nhập giá trị ở bên dưới.</div>':''}
     <div class="row" style="margin-top:6px;gap:6px"><button class="btn sm" type="button" data-act="toNoAccent">Chuyển sang không dấu</button><div class="sp"></div><span id="cnt"></span></div></div>
     ${tpl?`<div id="varBox" style="margin-top:10px">${varBox()}</div>`:''}`;
@@ -1376,7 +1394,8 @@ function validate(forSubmit){
   if (tpl && !S.templates.some(x => x.id===F.templateId)) e.templateId = 'Chọn mẫu tin.';
   if (!F.header.trim()) e.header = 'Nhập tiêu đề.';
   if (!F.body.trim()) e.body = 'Nhập nội dung.';
-  else if (!tpl && vars(F.body).length) e.body = 'Nội dung còn biến {…} chưa thay giá trị.';
+  else if (tpl && badBraces(F.body)) e.body = 'Trường biến không hợp lệ, mỗi biến phải có dạng {tên biến}.';
+  else if (!tpl && /[{}]/.test(F.body)) e.body = 'Nội dung còn biến {…} chưa thay giá trị.';
   else if (ms.len > ms.max) e.body = `Nội dung vượt ${nf(ms.max)} ký tự (tối đa ${MAX_PAGES} trang CB).`;
   if (tpl) vars(F.body).forEach(v => { if (!(F.vars[v]||'').trim()) e['var_'+v] = 'Nhập giá trị biến.'; });
   const off = F.areas.filter(a => (XA(a)||{}).active === false);
@@ -2442,14 +2461,15 @@ const A = {
     }
     F.endAt = fmtHM(base + Number(el.dataset.v)*60e3); const i = document.querySelector('[data-f=endAt]'); if (i) i.value = F.endAt; clearErr('endAt', i);
   },
-  leaveCompose(){
+  leaveCompose(to){
+    window.__leaveTo = typeof to === 'string' ? to : null;
     if (F && formSnap(F) !== F.snap) return modal('Rời màn hình', '<div>Dữ liệu chưa lưu sẽ bị mất. Rời màn hình?</div>', `<button class="btn" data-act="closeModal">Ở lại</button><button class="btn pri" data-act="leaveOk">Rời đi</button>`);
     A.leaveOk();
   },
-  leaveOk(){ const id = F && F.id; closeModal(); F = null; go(composeBack(id)); },
+  leaveOk(){ const id = F && F.id, to = window.__leaveTo; window.__leaveTo = null; closeModal(); F = null; go(to || composeBack(id)); },
   cbxToggle(){ const pan = $('#tplPan'), b = $('#tplBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ const q = $('#tplQ'); q.focus(); const sel = pan.querySelector('.sel'); if (sel) sel.scrollIntoView({block:'nearest'}); } },
   cbxPick(el){ F.templateId = el.dataset.id; F.tq = ''; const tm = S.templates.find(x => x.id===F.templateId); if (tm){ F.header = tm.header; F.body = tm.body; } F.vars = {}; ['templateId','header','body'].forEach(k => clearErr(k)); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
-  toNoAccent(){ if (F.mode!=='template' && hdrOptOf()!=='self') F.hdrOpt = 'self'; F.header = noAccent(F.header); F.body = noAccent(F.body); F.vars = Object.fromEntries(Object.entries(F.vars).map(([k,v]) => [noAccent(k), noAccent(v)])); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
+  toNoAccent(){ if (F.mode!=='template' && hdrOptOf()!=='self') F.hdrOpt = 'self'; F.header = toPlain(F.header); F.body = toPlain(F.body); F.vars = Object.fromEntries(Object.entries(F.vars).map(([k,v]) => [toPlain(k), toPlain(v)])); $('#secContent').innerHTML = composeContent(); composeRefresh(); },
   vpToggle(){ const pan = $('#vpPan'), b = $('#vpBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ vpRender(); $('#vpQ').focus(); } },
   rmXa(el){ F.areas = F.areas.filter(a => a !== el.dataset.id); areaSoftRefresh(); },
   saveDraft(){ saveCompose(false); },
@@ -2854,6 +2874,7 @@ document.addEventListener('input', ev => {
   if (!F || route().name !== 'compose') return;
   if (t.dataset.f && ['campaign','docNo','header','body','repetition','schedAt','endAt'].includes(t.dataset.f)){
     F[t.dataset.f] = t.value; clearErr(t.dataset.f, t);
+    if (t.dataset.f === 'schedAt') endDefault();
     if (t.dataset.f === 'body' && F.mode==='template'){ const vb = $('#varBox'), k = vars(F.body).join('|'); if (vb && vb.dataset.k !== k){ vb.dataset.k = k; vb.innerHTML = varBox(); } }
     composeRefresh();
   }
@@ -2912,13 +2933,19 @@ document.addEventListener('change', ev => {
     rd.readAsText(t.files[0]); return;
   }
   if (!F || route().name !== 'compose') return;
-  if (t.dataset.f === 'sendMode'){ F.sendMode = t.value; const i = document.querySelector('[data-f=schedAt]'); clearErr('schedAt', i); $('#schedBox').hidden = t.value !== 'schedule'; if (t.value==='schedule') i.focus(); }
+  if (t.dataset.f === 'sendMode'){ F.sendMode = t.value; const i = document.querySelector('[data-f=schedAt]'); clearErr('schedAt', i); $('#schedBox').hidden = t.value !== 'schedule'; if (t.value==='schedule') i.focus(); endDefault(); }
   if (t.dataset.hdr !== undefined && t.name === 'hdrOpt'){ const v = t.value; if (v === 'self'){ if (F.hdrOpt !== 'self') F.header = ''; } else F.header = v; F.hdrOpt = v; clearErr('header'); $('#secContent').innerHTML = composeContent(); composeRefresh(); if (v === 'self') { const i = $('#secContent [data-f=header]'); if (i) i.focus(); } }
-  if (t.dataset.f === 'mode'){ F.mode = t.value; F.hdrOpt = undefined; F.errors = {}; $('#errBox').innerHTML = ''; $('#secContent').innerHTML = composeContent(); composeRefresh(); }
+  if (t.dataset.f === 'mode'){ switchMode(t.value); $('#errBox').innerHTML = ''; $('#secContent').innerHTML = composeContent(); composeRefresh(); }
   if (t.dataset.f === 'priority'){ F.priority = Number(t.value); clearErr('priority', t); composeRefresh(); }
   if (t.dataset.vprov){ const xs = xasOf(t.dataset.vprov, true).map(x => x.id); F.areas = t.checked ? [...new Set([...F.areas, ...xs])] : F.areas.filter(a => !xs.includes(a)); clearErr('areas'); areaSoftRefresh(); }
   if (t.dataset.xa){ F.areas = t.checked ? [...new Set([...F.areas, t.dataset.xa])] : F.areas.filter(a => a !== t.dataset.xa); clearErr('areas'); areaSoftRefresh(); }
 });
+/* SRS 4.2.2 Rời màn hình: bấm mục khác trên menu khi có dữ liệu chưa lưu thì hỏi trước */
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('.nav a[href^="#"]');
+  if (!a || !F || F.route !== location.hash || formSnap(F) === F.snap || a.getAttribute('href') === location.hash) return;
+  ev.preventDefault(); ev.stopPropagation(); A.leaveCompose(a.getAttribute('href'));
+}, true);
 document.addEventListener('toggle', ev => { if (ev.target.id === 'cellDet') window.__detOpen = ev.target.open; }, true);
 window.addEventListener('hashchange', () => { if (route().name !== 'compose') F = null; if (route().name === 'reports' && qs().id !== window.__repId){ window.__repId = null; window.__cellQ = ''; repCellSts = []; repCellPage = 1; } render(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#modal').innerHTML && !$('#pwF')) A.closeModal(); if (ev.key === 'Enter' && ev.target.id === 'otpIn'){ ev.preventDefault(); A.otpConfirm(); } });

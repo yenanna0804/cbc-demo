@@ -47,6 +47,7 @@ MODULES = [
             ('bien-the/2-08-vuot-so-ky-tu.svg', 'Nội dung – lỗi vượt số ký tự'),
             ('bien-the/2-09-tieu-de-tu-nhap.svg', 'Nội dung – tiêu đề tự nhập'),
             ('bien-the/2-10-tieu-de-co-dinh.svg', 'Nội dung – tiêu đề cố định'),
+            ('bien-the/2-11-bien-sai-dang.svg', 'Nội dung – lỗi biến sai dạng'),
             ('bien-the/3-01-chua-chon.svg', 'Vùng phát – chưa chọn'),
             ('bien-the/3-02-dropdown-mo.svg', 'Vùng phát – dropdown cây mở'),
             ('bien-the/3-03-chon-mot-phan-tinh.svg', 'Vùng phát – chọn một phần tỉnh'),

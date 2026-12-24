@@ -9,7 +9,7 @@ const done = items.filter(i => i.ok).length;
 const galleries = [
   ['4.1.1 – 4.1.3', 'Module Truy cập: Đăng nhập & OTP, Đổi mật khẩu, Đăng xuất', 'truy-cap/index.html', 'truy-cap/svg-truy-cap.zip', '20 SVG'],
   ['4.2.1', 'Danh sách bản tin', 'danh-sach-ban-tin/index.html', 'danh-sach-ban-tin/svg-danh-sach-ban-tin.zip', '7 SVG'],
-  ['4.2.2', 'Tạo bản tin (từng khung, dropdown, hẹn giờ, lỗi…)', 'bien-the/index.html', 'bien-the/svg-bien-the.zip', '31 SVG'],
+  ['4.2.2', 'Tạo bản tin (từng khung, dropdown, hẹn giờ, lỗi…)', 'bien-the/index.html', 'bien-the/svg-bien-the.zip', '35 SVG'],
   ['4.2.3 – 4.2.5', 'Lưu nháp, Sửa bản tin & Gửi duyệt', 'luu-nhap/index.html', 'luu-nhap/svg-luu-nhap.zip', '9 SVG'],
   ['4.2.6 – 4.2.9', 'Thu hồi / Huỷ / Duyệt & phát / Từ chối bản tin', 'thao-tac-ban-tin/index.html', 'thao-tac-ban-tin/svg-thao-tac-ban-tin.zip', '10 SVG'],
   ['4.2.10', 'Xem chi tiết bản tin', 'chi-tiet-ban-tin/index.html', 'chi-tiet-ban-tin/svg-chi-tiet-ban-tin.zip', '9 SVG'],
