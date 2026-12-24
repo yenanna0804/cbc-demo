@@ -71,6 +71,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   const free = async () => { await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(250); };
   await free(); await p.fill('[data-f=header]', '[CẢNH BÁO NẮNG NÓNG - UBND TỈNH NGHỆ AN]'); await p.waitForTimeout(150); await shot('2-09-tieu-de-tu-nhap', 'Soạn tự do – Tiêu đề chọn Tự nhập (mặc định), đã nhập (tối đa 60 ký tự)', G2, 'k2');
   await free(); await p.check('input[name=hdrOpt][value="[TÌM KIẾM CỨU NẠN KHẨN CẤP]"]'); await p.waitForTimeout(150); await shot('2-10-tieu-de-co-dinh', 'Soạn tự do – Tiêu đề chọn 1 tiêu đề cố định (ẩn ô nhập)', G2, 'k2');
+  await open(); await pickTpl(); await p.fill('[data-f=body]', 'SIÊU BÃO {Ten_Bao dự kiến đổ bộ {Tinh} vào {Time 1}. Người dân không ra ngoài.'); await p.click('[data-act=saveDraft]'); await p.waitForTimeout(250); await shot('2-11-bien-sai-dang', 'Theo mẫu – lỗi biến thiếu dấu đóng ngoặc', G2, 'k2');
   // Khung 3
   await open(); await shot('3-01-chua-chon', 'Vùng phát – chưa chọn xã/phường', G3, 'k3');
   await open(); await p.click('#vpBtn'); await p.waitForTimeout(150); await shot('3-02-dropdown-mo', 'Vùng phát – dropdown cây mở', G3, 'k3',
