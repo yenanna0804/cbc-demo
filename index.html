@@ -1252,8 +1252,8 @@ function viewCompose(r){
   <div id="errBox"></div>
   <div class="compose"><div>
     <div class="card mb"><div class="hd"><span class="secno">1</span><h2>Thông tin chiến dịch</h2></div><div class="bd grid g2">
-      <div class="${e.campaign?'has-err':''}"><label class="f">Tên chiến dịch <span class="req">*</span></label><input type="text" autocomplete="off" data-f="campaign" value="${esc(F.campaign)}" maxlength="150" placeholder="VD: Bão số 7 – sơ tán ven biển">${er('campaign')}</div>
-      <div class="${e.docNo?'has-err':''}"><label class="f">Số công văn <span class="req">*</span></label><input type="text" autocomplete="off" data-f="docNo" value="${esc(F.docNo)}" maxlength="60" placeholder="VD: 125/BCĐ-PCTT">${er('docNo')}<div class="hint">Số công văn của cơ quan chức năng yêu cầu phát tin.</div></div>
+      <div class="${e.campaign?'has-err':''}"><label class="f">Tên chiến dịch <span class="req">*</span></label><input type="text" autocomplete="off" data-f="campaign" value="${esc(F.campaign)}" placeholder="VD: Bão số 7 – sơ tán ven biển">${er('campaign')}</div>
+      <div class="${e.docNo?'has-err':''}"><label class="f">Số công văn <span class="req">*</span></label><input type="text" autocomplete="off" data-f="docNo" value="${esc(F.docNo)}" placeholder="VD: 125/BCĐ-PCTT">${er('docNo')}<div class="hint">Số công văn của cơ quan chức năng yêu cầu phát tin.</div></div>
     </div></div>
     <div class="card mb"><div class="hd"><span class="secno">2</span><h2>Nội dung bản tin</h2></div><div class="ctabs">
         <label><input type="radio" name="mode" value="template" data-f="mode" ${F.mode==='template'?'checked':''}><span>Theo mẫu trong thư viện</span></label>
@@ -1307,7 +1307,7 @@ function composeContent(){
   // SRS 4.2.2: mục a – Tiêu đề = Text input, giá trị nạp từ Mẫu tin[tiêu đề], sửa được; mục b – Dropdown (Tự nhập + 5 tiêu đề cố định), mặc định Tự nhập.
   const header = F.mode==='template'
     ? `<div class="mb ${e.header?'has-err':''}"><label class="f">Tiêu đề <span class="req">*</span></label>
-    <input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" maxlength="60" ${F.templateId?'':'disabled'}>${er('header')}</div>`
+    <input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" ${F.templateId?'':'disabled'}>${er('header')}</div>`
     : hdrField(er);
   if (F.mode === 'template'){
     const tl = cbxTplList();
@@ -1323,7 +1323,7 @@ function hdrField(er){
   const rb = (v, l) => `<label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="hdrOpt" value="${esc(v)}" data-hdr ${o===v?'checked':''}> ${esc(l)}</label>`;
   return `<div class="mb ${e.header?'has-err':''}" role="radiogroup" aria-label="Tiêu đề"><label class="f">Tiêu đề <span class="req">*</span></label>
     ${HEADERS.map(h => rb(h, h)).join('')}${rb('self','Tự nhập')}
-    ${o==='self'?`<div style="margin:2px 0 0 26px;padding-left:12px;border-left:4px solid var(--line)"><input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" maxlength="60" aria-label="Nhập tiêu đề"></div>`:''}${er('header')}</div>`;
+    ${o==='self'?`<div style="margin:2px 0 0 26px;padding-left:12px;border-left:4px solid var(--line)"><input type="text" autocomplete="off" data-f="header" value="${esc(F.header)}" aria-label="Nhập tiêu đề"></div>`:''}${er('header')}</div>`;
 }
 function bodyEditor(){
   const e = F.errors, tpl = F.mode==='template';
@@ -1365,7 +1365,7 @@ function areaResult(){
   const s = areaStats(F.areas);
   return `${F.errors.areas ? `<div class="ferr" style="margin:0 0 8px">${esc(F.errors.areas)}</div>` : ''}${s.cells ? `<div class="alert ok" style="margin:0 0 8px"><b>${nf(s.enbs)} trạm · ${nf(s.cells)} cell</b> thuộc vùng</div>`
     : `<div class="alert err" style="margin:0 0 8px">Không xác định được cell nào trong vùng đã chọn. Chọn lại vùng phát.</div>`}
-    ${s.empty.length ? `<div class="alert warn" style="margin:0">Chưa có dữ liệu cell: ${s.empty.map(a=>esc(XA(a).name)).join(', ')}. Các xã này sẽ không được phát.</div>`:''}`;
+    ${s.cells && s.empty.length ? `<div class="alert warn" style="margin:0">Chưa có dữ liệu cell: ${s.empty.map(a=>esc(XA(a).name)).join(', ')}. Các xã này sẽ không được phát.</div>`:''}`;
 }
 const linkify = h => h.replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, u => `<span class="plink">${u}</span>`);
 function previewHtml(text, mi, html){
@@ -1390,9 +1390,12 @@ function validate(forSubmit){
   // SRS 4.2.2: Số công văn, chưa chọn xã, vùng không có cell, chưa chọn mức ưu tiên chỉ kiểm tra khi Gửi duyệt; các điều kiện khác kiểm tra cả khi Lưu nháp.
   const e = {}, tpl = F.mode==='template', ms = measure(composeText());
   if (!F.campaign.trim()) e.campaign = 'Nhập tên chiến dịch.';
-  if (forSubmit && !F.docNo.trim()) e.docNo = 'Nhập số công văn.';
+  else if (F.campaign.trim().length > 150) e.campaign = 'Tên chiến dịch không vượt quá 150 ký tự.';
+  if (F.docNo.trim().length > 60) e.docNo = 'Số công văn không vượt quá 60 ký tự.';
+  else if (forSubmit && !F.docNo.trim()) e.docNo = 'Nhập số công văn.';
   if (tpl && !S.templates.some(x => x.id===F.templateId)) e.templateId = 'Chọn mẫu tin.';
   if (!F.header.trim()) e.header = 'Nhập tiêu đề.';
+  else if (F.header.trim().length > 60) e.header = 'Tiêu đề không vượt quá 60 ký tự.';
   if (!F.body.trim()) e.body = 'Nhập nội dung.';
   else if (tpl && badBraces(F.body)) e.body = 'Trường biến không hợp lệ, mỗi biến phải có dạng {tên biến}.';
   else if (!tpl && /[{}]/.test(F.body)) e.body = 'Nội dung còn biến {…} chưa thay giá trị.';
