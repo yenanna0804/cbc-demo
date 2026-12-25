@@ -2522,13 +2522,13 @@ const A = {
   },
   rebroadcastMsg(el){
     const m = msgOf(el), pre = () => need('BT_PHAT_LAI')
-      && (!!m && m.status==='stopped' || deny('Bản tin đã đổi trạng thái, không thể phát lại.'))
-      && (now() < m.endAt || deny('Bản tin đã hết hạn, không thể phát lại.'))
+      && (!m || (m.status!=='expired' && now() < m.endAt) || deny('Bản tin đã hết hạn, không phát lại được.'))
+      && (!!m && m.status==='stopped' || deny('Bản tin đã đổi trạng thái, không phát lại được.'))
       && (!roundPending(m) || deny('Bản tin đang có lượt gửi lệnh chờ phản hồi. Thử lại sau.'))
       && (updCount(m) < MAX_UPD || deny(MAX_UPD_MSG));
     if (!pre()) return;
-    otpModal(`Phát lại bản tin ${m.code}`, `<div class="kv small"><div>Tên chiến dịch</div><div><b>${esc(m.campaign)}</b></div><div>Mức ưu tiên</div><div>${m.priority} – ${esc(PRI(m.priority).vi)}</div><div>Phạm vi phát</div><div>${esc(areaText(m.areas,5))} · ${nf(m.cells.length)} cell</div><div>Thời điểm hết hạn</div><div>${fmtHM(m.endAt)} (không đổi)</div><div>Tiêu đề phát</div><div><b>${esc(m.header)}</b></div></div>
-      <div class="alert warn" style="margin:12px 0 0">Bản tin sẽ được phát lại với Serial Number mới trên toàn bộ cell của bản tin cho đến thời điểm hết hạn (không đổi). Không cần phê duyệt lại.</div>`,
+    otpModal(`Phát lại bản tin ${m.code}`, `<div class="kv small"><div>Tên chiến dịch</div><div><b>${esc(m.campaign)}</b></div><div>Mức ưu tiên</div><div>${m.priority} – ${esc(PRI(m.priority).vi)}</div><div>Vùng phát và số cell</div><div>${esc(areaText(m.areas,5))} · ${nf(m.cells.length)} cell</div><div>Thời điểm hết hạn</div><div>${fmtHM(m.endAt)} (không đổi)</div><div>Tiêu đề phát</div><div><b>${esc(m.header)}</b></div></div>
+      <div class="alert warn" style="margin:12px 0 0">Bản tin sẽ được phát lại với Serial Number mới trên toàn bộ cell của bản tin cho đến thời điểm hết hạn (không đổi). Không cần phê duyệt lại.${pendUpd(m) ? ' Bản tin đang có nội dung cập nhật chờ duyệt. Lần phát lại này vẫn dùng nội dung đã duyệt gần nhất.' : ''}</div>`,
       {purpose:'Phát lại bản tin', msg:m, pre, lockTxt:'Nhập sai OTP quá số lần cho phép. Thao tác phát lại bị huỷ.', ok(){
         if (repCount(m) < 1) return noTime(m, 'Phát lại bản tin sau khi dừng');
         rebroadcast(m); done(`Đã gửi lệnh phát lại bản tin ${m.code}.`);
@@ -2541,7 +2541,7 @@ const A = {
       const off = m.areas.filter(a => (XA(a)||{}).active === false).map(a => XA(a).name);
       return (m.status==='pending' || deny('Bản tin đã đổi trạng thái, không duyệt được.'))
         && (!isAuthor(lastV(m)) || deny('Bạn không được duyệt bản tin do chính mình soạn hoặc sửa.'))
-        && (now() < m.endAt || deny('Bản tin đã quá thời điểm hết hạn, không thể duyệt phát.'))
+        && (now() < m.endAt || deny('Bản tin đã quá thời điểm hết hạn, không duyệt được.'))
         && (!off.length || deny(`Xã/phường đã ngừng dùng: ${off.join(', ')}. Từ chối để người soạn chọn lại vùng phát.`))
         && (PRI(m.priority).active || deny('Mức ưu tiên đã ngừng dùng. Từ chối để người soạn chọn mức khác.'));
     };
