@@ -1679,7 +1679,7 @@ function repData(m){
       ['Thời gian khởi tạo', fmtHM(m.vers[0].at)],
       ['Tiêu đề', v.header],
       ['Đơn vị duyệt', U(v.appBy).unit||'–'],
-      ['Vùng phát', m.areas.map(xaName).join('; ') || '–'],
+      ['Vùng phát', sortAreas(m.areas).map(xaName).join('; ') || '–'],
       ['Bắt đầu phát', fmtHM(startAt)],
       ['Kết thúc phát', endAt ? fmtHM(endAt) : 'Đang phát'],
       ['Thời lượng phát', playedDurText(m)],
@@ -2964,7 +2964,7 @@ document.addEventListener('click', ev => {
   ev.preventDefault(); ev.stopPropagation(); A.leaveCompose(a.getAttribute('href'));
 }, true);
 document.addEventListener('toggle', ev => { if (ev.target.id === 'cellDet') window.__detOpen = ev.target.open; }, true);
-window.addEventListener('hashchange', () => { if (route().name !== 'compose') F = null; if (route().name === 'reports' && qs().id !== window.__repId){ window.__repId = null; window.__cellQ = ''; repCellSts = []; repCellPage = 1; } render(); });
+window.addEventListener('hashchange', () => { if (route().name !== 'compose') F = null; if (route().name === 'reports'){ window.__repId = null; window.__cellQ = ''; repCellSts = []; repCellPage = 1; } render(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#modal').innerHTML && !$('#pwF')) A.closeModal(); if (ev.key === 'Enter' && ev.target.id === 'otpIn'){ ev.preventDefault(); A.otpConfirm(); } });
 
 /* hết phiên khi không thao tác (NF11) */
