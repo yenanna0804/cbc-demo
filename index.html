@@ -1493,7 +1493,7 @@ function viewMsg(r){
   ${m.status==='scheduled' && m.schedAt && m.schedAt > t ? `<div class="alert info">Bản tin đã duyệt, dự kiến phát lúc <b>${fmtHM(m.schedAt)}</b>.</div>`:''}
   ${rejectAlert(m)}
   ${pa ? `<div class="card mb" style="border-color:#f0d9a8"><div class="hd" style="background:var(--warn-l)"><h2>Yêu cầu cập nhật nội dung đang chờ duyệt</h2><div class="sp"></div>
-      ${can('cancelAction',m)?`<button class="btn sm" data-act="cancelAction" data-id="${m.id}">Thu hồi cập nhật</button>`:''}
+      ${can('cancelAction',m)?`<button class="btn sm" data-act="cancelAction" data-id="${m.id}" data-v="${pa.no}">Thu hồi cập nhật</button>`:''}
       ${can('approveAction',m)?`<button class="btn sm danger" data-act="rejectAction" data-id="${m.id}">Từ chối cập nhật</button><button class="btn sm ok" data-act="approveAction" data-id="${m.id}">Duyệt cập nhật</button>`:''}</div>
       <div class="bd"><div class="kv"><div>Phiên bản</div><div>Phiên bản ${pa.no}</div><div>Người cập nhật</div><div>${esc(U(pa.upBy).name)}</div><div>Thời điểm gửi duyệt</div><div>${fmtHM(pa.subAt)}</div><div>Tiêu đề mới</div><div><b>${esc(pa.header)}</b></div><div>Nội dung mới</div><div style="white-space:pre-wrap">${esc(pa.body)}</div></div></div></div>`:''}
   <div class="compose"><div>
@@ -2421,6 +2421,9 @@ const updPre = m => need('BT_CAP_NHAT')
   && (!!m && ['broadcasting','stopped'].includes(m.status) && now() < m.endAt || deny('Bản tin đã hết hạn, không cập nhật nội dung được.'))
   && (!pendUpd(m) || deny('Bản tin đang có yêu cầu cập nhật nội dung chờ duyệt.'))
   && (updCount(m) < MAX_UPD || deny(MAX_UPD_MSG));
+const updRecallPre = (m, v) => need('BT_THU_HOI_CAP_NHAT')
+  && (!!m && m.status !== 'expired' && now() < m.endAt || deny('Bản tin đã hết hạn, không thu hồi cập nhật được.'))
+  && (!!v && pendUpd(m) === v || deny(NO_UPD));
 const updDecidePre = (m, a) => need('BT_DUYET_CAP_NHAT') && (!!a && pendUpd(m) === a || deny(NO_UPD))
   && (!isAuthor(a) || deny('Bạn không được duyệt hoặc từ chối yêu cầu cập nhật do chính mình tạo hoặc sửa.'));
 function noTime(m, act){
@@ -2610,13 +2613,13 @@ const A = {
     }, `<div class="alert warn">Lệnh dừng sẽ gửi ngay xuống mạng để trạm ngừng phát. Các điện thoại đã nhận bản tin trước đó vẫn giữ bản tin đã hiển thị.${pendUpd(m) || verOf(m, 'draft') ? ' Nội dung cập nhật chưa được duyệt sẽ tự động bị huỷ.' : ''}</div>`);
   },
   cancelAction(el){
-    const m = msgOf(el); if (!need('BT_THU_HOI_CAP_NHAT') || !(m && pendUpd(m) || deny(NO_UPD))) return;
-    modal(`Thu hồi cập nhật nội dung bản tin ${m.code}`, `<div class="alert info">Yêu cầu cập nhật nội dung đang chờ duyệt sẽ được rút về Nháp để chỉnh sửa lại. Bản tin vẫn giữ nguyên trạng thái hiện tại.</div>`,
-      `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="cancelActionOk" data-id="${m.id}">Thu hồi cập nhật</button>`);
+    const m = msgOf(el), v = m && m.vers.find(x => x.no === Number(el.dataset.v)); if (!updRecallPre(m, v)) return;
+    modal(`Thu hồi cập nhật nội dung bản tin ${m.code}`, `<div class="alert info">Yêu cầu cập nhật nội dung đang chờ duyệt sẽ chuyển về Nháp để sửa và gửi duyệt lại. ${m.status==='stopped' ? 'Bản tin vẫn dừng phát.' : 'Bản tin vẫn phát nội dung hiện tại.'}</div>`,
+      `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="cancelActionOk" data-id="${m.id}" data-v="${v.no}">Thu hồi cập nhật</button>`);
   },
   cancelActionOk(el){
-    const m = msgOf(el); closeModal(); if (!need('BT_THU_HOI_CAP_NHAT') || !(m && pendUpd(m) || deny(NO_UPD))) return;
-    const v = pendUpd(m); Object.assign(v, {st:'draft', subAt:null, upBy:me.id});
+    const m = msgOf(el), v = m && m.vers.find(x => x.no === Number(el.dataset.v)); closeModal(); if (!updRecallPre(m, v)) return;
+    Object.assign(v, {st:'draft', subAt:null, upBy:me.id});
     mlog(m, 'Thu hồi cập nhật nội dung', `Phiên bản ${v.no}`); done(`Đã thu hồi yêu cầu cập nhật nội dung bản tin ${m.code}.`);
   },
   approveAction(el){
