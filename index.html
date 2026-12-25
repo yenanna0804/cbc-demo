@@ -1829,16 +1829,16 @@ function tplViewModal(t){
 function tplForm(t){
   t = t || {code:'', group:'', header:'', body:''};
   modal(t.id?`Sửa mẫu tin ${esc(t.code)}`:'Thêm mẫu tin', `<form novalidate id="tplF" class="grid g2">
-    <div><label class="f">Mã mẫu <span class="req">*</span></label><input type="text" name="code" maxlength="20" value="${esc(t.code)}" ${t.id?'readonly':''} placeholder="TMP-51"><div class="hint">Tối đa 20 ký tự (chữ không dấu, số, - hoặc _).</div></div>
+    <div><label class="f">Mã mẫu <span class="req">*</span></label><input type="text" name="code" value="${esc(t.code)}" ${t.id?'readonly':''} placeholder="TMP-51"><div class="hint">Tối đa 20 ký tự (chữ không dấu, số, - hoặc _).</div></div>
     <div><label class="f">Nhóm tình huống <span class="req">*</span></label><select name="group">${t.id?'':'<option value="">— Chọn nhóm tình huống —</option>'}${TPL_GROUPS.map(g=>`<option ${t.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
-    <div style="grid-column:1/-1"><label class="f">Tiêu đề <span class="req">*</span></label><input type="text" name="header" maxlength="60" value="${esc(t.header)}" placeholder="[TIÊU ĐỀ]"><div class="hint" id="tplHCnt"></div></div>
+    <div style="grid-column:1/-1"><label class="f">Tiêu đề <span class="req">*</span></label><input type="text" name="header" value="${esc(t.header)}" placeholder="[TIÊU ĐỀ]"><div class="hint" id="tplHCnt"></div></div>
     <div style="grid-column:1/-1"><label class="f">Nội dung <span class="req">*</span></label><textarea name="body" rows="5">${esc(t.body)}</textarea><div class="row" style="margin-top:6px"><span class="hint" style="margin:0">Trường biến có dạng {tên biến}, VD {Khu_vuc}.</span><div class="sp"></div><span id="tplCnt"></span></div></div>
     <div style="grid-column:1/-1" id="tplErr"></div></form>`,
     `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="tplSave" data-id="${t.id||''}">Lưu</button>`, true);
   const upd = () => {
     const h = $('#tplF [name=header]').value.trim(), b = $('#tplF [name=body]').value;
     $('#tplHCnt').textContent = `${h.length}/60 ký tự`;
-    $('#tplCnt').innerHTML = cntHtml([h, b.trim()].join(' '));
+    $('#tplCnt').innerHTML = cntHtml([h, b.trim()].filter(Boolean).join(' '));
   };
   $('#tplF [name=header]').addEventListener('input', upd);
   $('#tplF [name=body]').addEventListener('input', upd);
@@ -1859,12 +1859,12 @@ function tplSave(id){
   if (!d.body) errs.push('Nhập nội dung.');
   // Bỏ các biến {tên biến} hợp lệ; còn sót dấu { hoặc } là không khớp cặp, lồng nhau hoặc tên biến để trống
   else if (/[{}]/.test(d.body.replace(/\{[^{}]*[^{}\s][^{}]*\}/g, ''))) errs.push('Trường biến không hợp lệ, mỗi biến phải có dạng {tên biến}.');
-  const ms = measure([d.header, d.body].join(' '));
+  const ms = measure([d.header, d.body].filter(Boolean).join(' '));
   if (d.body && ms.len > ms.max) errs.push(`Nội dung vượt ${nf(ms.max)} ký tự (tối đa ${MAX_PAGES} trang CB).`);
   if (errs.length){ $('#tplErr').innerHTML = `<div class="alert err"><ul>${errs.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`; return; }
   const rec = {code:d.code, name:d.header.replace(/[\[\]]/g,''), group:d.group, header:d.header, body:d.body};
   if (id){ Object.assign(S.templates.find(t => t.id===id), rec); log('Quản lý mẫu tin','Sửa mẫu tin', `${d.code} – ${d.header}`); toast(`Đã cập nhật mẫu tin ${d.code}.`, 'ok'); }
-  else { S.templates.push({...rec, id:d.code, active:true, createdAt:now()}); S.templates.sort((a,b) => a.code.localeCompare(b.code)); log('Quản lý mẫu tin','Thêm mẫu tin', `${d.code} – ${d.header}`); toast(`Đã thêm mẫu tin ${d.code}.`, 'ok'); }
+  else { S.templates.push({...rec, id:d.code, active:true, createdAt:now()}); S.templates.sort((a,b) => a.code.localeCompare(b.code)); log('Quản lý mẫu tin','Thêm mẫu tin', d.header, 'Thông tin', null, 'Mẫu tin', d.code); toast(`Đã thêm mẫu tin ${d.code}.`, 'ok'); }
   save(); closeModal(); render();
 }
 
