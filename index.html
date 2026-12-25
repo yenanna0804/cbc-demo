@@ -1597,7 +1597,7 @@ const defaultRepFilter = () => ({q:'', sts:[], areas:[], avq:'', from:'', to:'',
 const defaultRepApplied = () => ({q:'', sts:[], areas:[], from:'', to:''});
 let repFilter = defaultRepFilter();
 let repApplied = defaultRepApplied();
-function resetListFilters(){ msgFilter = defaultMsgFilter(); msgApplied = defaultMsgApplied(); repFilter = defaultRepFilter(); repApplied = defaultRepApplied(); }
+function resetListFilters(){ msgFilter = defaultMsgFilter(); msgApplied = defaultMsgApplied(); repFilter = defaultRepFilter(); repApplied = defaultRepApplied(); tplFilter = defaultTplFilter(); }
 let repCellSts = [], repCellPage = 1;
 
 const repStartAt = m => { const r0 = m.rounds.find(r => r.type==='initial') || m.rounds[0]; return r0 ? r0.at : 0; };
@@ -1783,7 +1783,8 @@ function exportOne(m){
 /* =========================================================================
    MODULE 4.4 – QUẢN LÝ MẪU TIN (SRS 4.4.1 – 4.4.5)
    ========================================================================= */
-let tplFilter = {g:'', q:'', st:'active', page:1};
+const defaultTplFilter = () => ({g:'', q:'', st:'active', page:1});
+let tplFilter = defaultTplFilter();
 const TPL_PG_SIZE = 20;
 function viewTemplates(){
   const admin = hp('tpl.manage'), canAdd = hp('DM_MAU_TIN_THEM'), canEdit = hp('DM_MAU_TIN_SUA'), canSt = hp('DM_MAU_TIN_TRANG_THAI'), canView = hp('DM_MAU_TIN_XEM_CT');
@@ -1802,7 +1803,7 @@ function viewTemplates(){
   if (!tplFilter.page || tplFilter.page > pages) tplFilter.page = 1;
   const start = (tplFilter.page - 1) * TPL_PG_SIZE;
   const pageRows = list.slice(start, start + TPL_PG_SIZE);
-  return `<div class="ph"><h1>Thư viện mẫu tin</h1><span class="sub">${total} mẫu phù hợp · ${TPL_GROUPS.length} nhóm tình huống</span><div class="sp"></div>${canAdd?`<button class="btn pri" data-act="tplEdit">+ Thêm mẫu tin</button>`:''}</div>
+  return `<div class="ph"><h1>Thư viện mẫu tin</h1><span class="sub">${total} mẫu tin</span><div class="sp"></div>${canAdd?`<button class="btn pri" data-act="tplEdit">+ Thêm mẫu tin</button>`:''}</div>
   <div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="tplFilter">
     <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(tplFilter.q||'')}" placeholder="Mã mẫu, tiêu đề, nội dung"></div>
     <div><label class="f">Nhóm tình huống</label><select name="g"><option value="">Tất cả</option>${groups.map(g=>`<option ${tplFilter.g===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
@@ -2711,7 +2712,7 @@ const A = {
     save(); closeModal(); toast(`Đã cập nhật trạng thái mẫu tin ${t.code}.`, 'ok'); render();
   },
   tplPage(el){ const p = Number(el.dataset.p); if (p >= 1){ tplFilter.page = p; render(); window.scrollTo(0,0); } },
-  tplClear(){ tplFilter = {g:'', q:'', st:'active', page:1}; render(); },
+  tplClear(){ tplFilter = defaultTplFilter(); render(); },
   cellPage(el){ const p = Number(el.dataset.p); if (p >= 1){ cellFilter.page = p; render(); window.scrollTo(0,0); } },
   cellClear(){ cellFilter = {q:'', prov:'', xa:'', tech:'', mme:'', st:'all', page:1}; render(); },
   provEdit(el){ const p = el.dataset.id ? PROV(el.dataset.id) : {code:'', name:''};
