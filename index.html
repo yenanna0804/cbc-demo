@@ -2422,7 +2422,7 @@ const updPre = m => need('BT_CAP_NHAT')
   && (!pendUpd(m) || deny('Bản tin đang có yêu cầu cập nhật nội dung chờ duyệt.'))
   && (updCount(m) < MAX_UPD || deny(MAX_UPD_MSG));
 const updDecidePre = (m, a) => need('BT_DUYET_CAP_NHAT') && (!!a && pendUpd(m) === a || deny(NO_UPD))
-  && (!isAuthor(a) || deny('Bạn không được duyệt yêu cầu cập nhật do chính mình tạo hoặc sửa.'));
+  && (!isAuthor(a) || deny('Bạn không được duyệt hoặc từ chối yêu cầu cập nhật do chính mình tạo hoặc sửa.'));
 function noTime(m, act){
   mlog(m, act, '', 'Cảnh báo', 'Thời gian phát còn lại nhỏ hơn 1 chu kỳ lặp'); save();
   deny('Thời gian phát còn lại không đủ để phát ít nhất 1 lần.');
@@ -2620,8 +2620,9 @@ const A = {
     mlog(m, 'Thu hồi cập nhật nội dung', `Phiên bản ${v.no}`); done(`Đã thu hồi yêu cầu cập nhật nội dung bản tin ${m.code}.`);
   },
   approveAction(el){
-    const m = msgOf(el), a = m && pendUpd(m), pre = () => updDecidePre(m, a)
-      && (now() < m.endAt || deny('Bản tin đã hết hạn, không thể duyệt cập nhật.'))
+    const m = msgOf(el), a = m && pendUpd(m), pre = () => need('BT_DUYET_CAP_NHAT')
+      && (!!m && m.status !== 'expired' && now() < m.endAt || deny('Bản tin đã hết hạn, không duyệt cập nhật được.'))
+      && updDecidePre(m, a)
       && (updCount(m) < MAX_UPD || deny(MAX_UPD_MSG));
     if (!pre()) return;
     const warnTxt = m.status==='broadcasting'
