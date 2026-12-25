@@ -2602,12 +2602,12 @@ const A = {
     mlog(m, 'Gửi duyệt cập nhật nội dung bản tin', `Phiên bản ${v.no}`); done(`Đã gửi duyệt cập nhật nội dung bản tin ${m.code}.`);
   },
   stopMsg(el){
-    const m = msgOf(el), pre = () => need('BT_DUNG_PHAT') && (!!m && m.status==='broadcasting' || deny('Bản tin đã đổi trạng thái, không thể dừng phát.'));
+    const m = msgOf(el), pre = () => need('BT_DUNG_PHAT') && (!!m && m.status==='broadcasting' || deny('Bản tin đã đổi trạng thái, không dừng phát được.'));
     if (!pre()) return;
     reasonModal(`Dừng phát bản tin ${m.code}`, 'Lý do dừng', 'Dừng phát', 'dangerfill', r => {
       if (!pre()) return;
       applyStop(m, r); done(`Đã gửi lệnh dừng phát bản tin ${m.code}.`);
-    }, `<div class="alert warn">Lệnh dừng sẽ gửi ngay xuống mạng để trạm ngừng phát. Các điện thoại đã nhận bản tin trước đó vẫn giữ bản tin đã hiển thị.${pendUpd(m) ? ' Yêu cầu cập nhật nội dung đang chờ duyệt sẽ tự động bị huỷ.' : ''}</div>`);
+    }, `<div class="alert warn">Lệnh dừng sẽ gửi ngay xuống mạng để trạm ngừng phát. Các điện thoại đã nhận bản tin trước đó vẫn giữ bản tin đã hiển thị.${pendUpd(m) || verOf(m, 'draft') ? ' Nội dung cập nhật chưa được duyệt sẽ tự động bị huỷ.' : ''}</div>`);
   },
   cancelAction(el){
     const m = msgOf(el); if (!need('BT_THU_HOI_CAP_NHAT') || !(m && pendUpd(m) || deny(NO_UPD))) return;
