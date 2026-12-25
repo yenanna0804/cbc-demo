@@ -115,7 +115,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   mid = await boot('U1', mutateLive, { status: 'broadcasting', pendingUpdate: true });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=stopMsg]'); await p.waitForTimeout(200);
-  await full('2-02-dung-phat-co-cap-nhat-cho-duyet', 'Hộp thoại Dừng phát khi đang có yêu cầu cập nhật nội dung chờ duyệt (Alert cảnh báo tự động huỷ yêu cầu cập nhật)', G2);
+  await full('2-02-dung-phat-co-cap-nhat-cho-duyet', 'Hộp thoại Dừng phát khi có nội dung cập nhật chưa được duyệt (Alert báo nội dung cập nhật sẽ tự động bị huỷ)', G2);
 
   // 3-01: 4.2.13 Duyệt cập nhật khi Đang phát (Bật OTP)
   mid = await boot('U3', mutateLive, { status: 'broadcasting', pendingUpdate: true, otpBroadcast: true });
