@@ -1846,7 +1846,6 @@ function tplForm(t){
 }
 function tplSave(id){
   if (!hp(id ? 'DM_MAU_TIN_SUA' : 'DM_MAU_TIN_THEM')){ closeModal(); toast('Bạn không có quyền thực hiện chức năng này.', 'err'); return render(); }
-  if (id && !S.templates.some(t => t.id===id)){ closeModal(); toast('Mẫu tin không tồn tại.', 'err'); return render(); }
   const d = Object.fromEntries(new FormData($('#tplF'))); const errs = [];
   ['code','header','body'].forEach(k => { d[k] = (d[k]||'').trim(); });
   if (!d.code) errs.push('Nhập mã mẫu.');
@@ -1862,8 +1861,9 @@ function tplSave(id){
   const ms = measure([d.header, d.body].filter(Boolean).join(' '));
   if (d.body && ms.len > ms.max) errs.push(`Nội dung vượt ${nf(ms.max)} ký tự (tối đa ${MAX_PAGES} trang CB).`);
   if (errs.length){ $('#tplErr').innerHTML = `<div class="alert err"><ul>${errs.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`; return; }
+  if (id && !S.templates.some(t => t.id===id)){ closeModal(); toast('Mẫu tin không tồn tại.', 'err'); return render(); }
   const rec = {code:d.code, name:d.header.replace(/[\[\]]/g,''), group:d.group, header:d.header, body:d.body};
-  if (id){ Object.assign(S.templates.find(t => t.id===id), rec); log('Quản lý mẫu tin','Sửa mẫu tin', `${d.code} – ${d.header}`); toast(`Đã cập nhật mẫu tin ${d.code}.`, 'ok'); }
+  if (id){ Object.assign(S.templates.find(t => t.id===id), rec); log('Quản lý mẫu tin','Sửa mẫu tin', d.header, 'Thông tin', null, 'Mẫu tin', d.code); toast(`Đã cập nhật mẫu tin ${d.code}.`, 'ok'); }
   else { S.templates.push({...rec, id:d.code, active:true, createdAt:now()}); S.templates.sort((a,b) => a.code.localeCompare(b.code)); log('Quản lý mẫu tin','Thêm mẫu tin', d.header, 'Thông tin', null, 'Mẫu tin', d.code); toast(`Đã thêm mẫu tin ${d.code}.`, 'ok'); }
   save(); closeModal(); render();
 }
