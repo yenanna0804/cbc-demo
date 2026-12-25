@@ -2418,9 +2418,7 @@ const MAX_UPD_MSG = 'Bản tin đã đạt giới hạn tối đa 15 lần cập
 const NO_UPD = 'Yêu cầu cập nhật nội dung không còn hiệu lực.';
 const recallPre = m => need('BT_THU_HOI') && (!!m && ['pending','scheduled'].includes(m.status) || deny('Bản tin đã đổi trạng thái, không thu hồi được.'));
 const updPre = m => need('BT_CAP_NHAT')
-  && (!m || m.status !== 'expired' || deny('Bản tin đã hết hạn, không thể cập nhật nội dung.'))
-  && (!!m && ['broadcasting','stopped'].includes(m.status) || deny('Bản tin đã đổi trạng thái, không thể cập nhật nội dung.'))
-  && (now() < m.endAt || deny('Bản tin đã hết hạn, không thể cập nhật nội dung.'))
+  && (!!m && ['broadcasting','stopped'].includes(m.status) && now() < m.endAt || deny('Bản tin đã hết hạn, không cập nhật nội dung được.'))
   && (!pendUpd(m) || deny('Bản tin đang có yêu cầu cập nhật nội dung chờ duyệt.'))
   && (updCount(m) < MAX_UPD || deny(MAX_UPD_MSG));
 const updDecidePre = (m, a) => need('BT_DUYET_CAP_NHAT') && (!!a && pendUpd(m) === a || deny(NO_UPD))
@@ -2573,20 +2571,20 @@ const A = {
   updateMsg(el){
     const m = msgOf(el); if (!updPre(m)) return;
     const cur = apprV(m), init = verOf(m, 'draft') || cur;
-    modal(`Cập nhật nội dung bản tin ${m.code}`, `<div class="alert info">Yêu cầu cập nhật nội dung cần Người phê duyệt duyệt trước khi gửi xuống mạng. Trong lúc chờ duyệt, trạng thái bản tin không thay đổi.</div>
+    modal(`Cập nhật nội dung bản tin ${m.code}`, `<div class="alert info">${m.status==='stopped' ? 'Nội dung mới chỉ được phát sau khi được duyệt, khi đó bản tin chuyển sang Đang phát. Trong lúc chờ duyệt, bản tin vẫn dừng phát.' : 'Nội dung mới chỉ được phát sau khi được duyệt. Trong lúc chờ duyệt, bản tin vẫn phát nội dung hiện tại.'}</div>
       <div class="diff">
         <div>
           <label class="f">Tiêu đề hiện tại</label><input type="text" value="${esc(cur.header)}" disabled>
           <label class="f" style="margin-top:8px">Nội dung hiện tại</label><pre>${esc(cur.body)}</pre>
         </div>
         <div>
-          <label class="f">Tiêu đề mới <span class="req">*</span></label><input type="text" id="updHeader" maxlength="60" value="${esc(init.header)}" placeholder="Tối đa 60 ký tự"><div id="updHErr"></div><div id="updHCnt" class="hint"></div>
+          <label class="f">Tiêu đề mới <span class="req">*</span></label><input type="text" id="updHeader" value="${esc(init.header)}" placeholder="Tối đa 60 ký tự"><div id="updHErr"></div><div id="updHCnt" class="hint"></div>
           <label class="f" style="margin-top:8px">Nội dung mới <span class="req">*</span></label><textarea id="updBody" rows="7">${esc(init.body)}</textarea><div id="updBErr"></div><div id="updCnt" class="hint"></div>
         </div>
       </div>`,
       `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="updateOk" data-id="${m.id}">Gửi duyệt</button>`, true);
     const cnt = () => {
-      const h = $('#updHeader').value.trim(), ms = measure([h, $('#updBody').value.trim()].join(' '));
+      const h = $('#updHeader').value.trim(), ms = measure([h, $('#updBody').value.trim()].filter(Boolean).join(' '));
       $('#updHCnt').textContent = `${h.length}/60 ký tự`;
       $('#updCnt').innerHTML = `<span style="color:${ms.len>ms.max?'var(--err)':'var(--muted)'}"><b>${nf(ms.len)}</b>/${nf(ms.max)} ký tự · <b>${ms.pages}</b>/${MAX_PAGES} trang CB · ${ms.cs}</span>`;
     };
@@ -2594,9 +2592,9 @@ const A = {
   },
   updateOk(el){
     if (!need('BT_CAP_NHAT')) return;
-    const m = msgOf(el), header = $('#updHeader').value.trim(), body = $('#updBody').value.trim(), cur = m && apprV(m), ms = measure([header, body].join(' '));
-    const eh = !header ? 'Nhập tiêu đề mới.' : header.length > 60 ? 'Tiêu đề mới không quá 60 ký tự.' : '';
-    const eb = !body ? 'Nhập nội dung mới.' : vars(body).length ? 'Nội dung còn biến {…} chưa thay giá trị.' : cur && header===cur.header && body===cur.body ? 'Tiêu đề hoặc nội dung mới phải khác phiên bản hiện tại.' : ms.len > ms.max ? `Nội dung vượt ${nf(ms.max)} ký tự (tối đa ${MAX_PAGES} trang CB).` : '';
+    const m = msgOf(el), header = $('#updHeader').value.trim(), body = $('#updBody').value.trim(), cur = m && apprV(m), ms = measure([header, body].filter(Boolean).join(' '));
+    const eh = !header ? 'Nhập tiêu đề mới.' : header.length > 60 ? 'Tiêu đề mới không vượt quá 60 ký tự.' : '';
+    const eb = !body ? 'Nhập nội dung mới.' : /[{}]/.test(body) ? 'Nội dung còn biến {…} chưa thay giá trị.' : cur && header===cur.header && body===cur.body ? 'Tiêu đề hoặc nội dung mới phải khác phiên bản hiện tại.' : ms.len > ms.max ? `Nội dung vượt ${nf(ms.max)} ký tự (tối đa ${MAX_PAGES} trang CB).` : '';
     $('#updHErr').innerHTML = eh ? `<div class="ferr">${eh}</div>` : ''; $('#updBErr').innerHTML = eb ? `<div class="ferr">${eb}</div>` : '';
     if (eh || eb) return;
     closeModal(); if (!updPre(m)) return;
