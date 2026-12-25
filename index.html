@@ -677,7 +677,8 @@ function mlog(m, act, note='', level='Thông tin', why='', by){
 
 /* ---------- phiên ---------- */
 function loadSession(){ try{ const s = JSON.parse(lsGet(LS_SES)||'null'); if (s && S.users.find(u => u.id===s.uid && u.status==='active')) { me = S.users.find(u => u.id===s.uid); } }catch(e){} }
-function setSession(u){ me = u; if (u) lsSet(LS_SES, JSON.stringify({uid:u.id, at:now()})); else lsDel(LS_SES); }
+/* Đổi phiên đăng nhập thì bộ lọc danh sách về mặc định (SRS 4.2.1, 4.3.1) */
+function setSession(u){ me = u; resetListFilters(); if (u) lsSet(LS_SES, JSON.stringify({uid:u.id, at:now()})); else lsDel(LS_SES); }
 const isRole = (...r) => me && r.includes(me.role); /* giữ cho tương thích, kiểm tra quyền dùng hp() */
 
 /* ---------- toast, modal, sms ---------- */
@@ -1592,8 +1593,11 @@ function otpModal(title, intro, o){
 const REP_STS = [['broadcasting','Đang phát'],['stopped','Đã dừng'],['expired','Hết hạn']];
 const REP_RES = [['ok','Thành công'],['fail','Lỗi'],['pending','Chờ phản hồi'],['unknown','Không xác định']];
 const REP_PG_SIZE = 20;
-let repFilter = {q:'', sts:[], areas:[], avq:'', from:'', to:'', errs:[], page:1};
-let repApplied = {q:'', sts:[], areas:[], from:'', to:''};
+const defaultRepFilter = () => ({q:'', sts:[], areas:[], avq:'', from:'', to:'', errs:[], page:1});
+const defaultRepApplied = () => ({q:'', sts:[], areas:[], from:'', to:''});
+let repFilter = defaultRepFilter();
+let repApplied = defaultRepApplied();
+function resetListFilters(){ msgFilter = defaultMsgFilter(); msgApplied = defaultMsgApplied(); repFilter = defaultRepFilter(); repApplied = defaultRepApplied(); }
 let repCellSts = [], repCellPage = 1;
 
 const repStartAt = m => { const r0 = m.rounds.find(r => r.type==='initial') || m.rounds[0]; return r0 ? r0.at : 0; };
@@ -1711,7 +1715,7 @@ function viewReportList(){
     ${f.errs && f.errs.length ? `<div class="alert err mb">${f.errs.map(e=>`<div>${esc(e)}</div>`).join('')}</div>` : ''}</div>
   ${shown.length ? `<div style="overflow:auto"><table class="t"><thead><tr><th class="num">STT</th><th style="white-space:nowrap">Mã bản tin</th><th>Tên chiến dịch</th><th style="white-space:nowrap">Bắt đầu phát</th><th>Vùng phát</th><th class="num" style="white-space:nowrap">Trạm thành công</th><th class="num" style="white-space:nowrap">Cell thành công</th><th class="num" style="white-space:nowrap">Tỷ lệ kích hoạt trạm</th><th>Trạng thái</th></tr></thead><tbody>
   ${shown.map((x,i) => { const d = repData(x), st = d.s;
-    return `<tr class="click" data-act="repPick" data-id="${x.id}"><td class="num small">${start+i+1}</td><td class="mono small">${x.code}</td><td><b>${esc(x.campaign)}</b><div class="small muted">${esc(x.docNo||'–')}</div></td><td class="small" style="white-space:nowrap">${fmtHM(d.startAt)}</td><td class="small">${esc(areaText(x.areas))}</td>
+    return `<tr class="click" data-act="repPick" data-id="${x.id}"><td class="num small">${start+i+1}</td><td class="mono small">${x.code}</td><td><b>${esc(x.campaign)}</b><div class="small muted">${esc(x.docNo||'')}</div></td><td class="small" style="white-space:nowrap">${fmtHM(d.startAt)}</td><td class="small">${esc(areaText(x.areas))}</td>
     <td class="num small">${nf(d.enbOk)}/${nf(d.enbAll)}</td><td class="num small">${nf(st.ok)}/${nf(st.total)}</td><td class="num"><b>${pct(st.rate)}</b></td><td>${badge(x.status)}</td></tr>`; }).join('')}
   </tbody></table></div>
   ${total > REP_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · ${nf(total)} chiến dịch</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="repPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="repPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}` : `<div class="empty">Không có chiến dịch phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>`}</div>`;
@@ -2450,7 +2454,7 @@ const A = {
     if (F && F.route===location.hash && formSnap(F) !== F.snap) return modal('Rời màn hình', '<div>Dữ liệu chưa lưu sẽ bị mất. Rời màn hình?</div>', `<button class="btn" data-act="closeModal">Ở lại</button><button class="btn pri" data-act="logoutOk">Rời đi</button>`);
     A.logoutOk();
   },
-  logoutOk(){ closeModal(); alog('Đăng xuất', me); save(); setSession(null); F = null; msgFilter = defaultMsgFilter(); msgApplied = defaultMsgApplied(); location.hash = ''; render(); },
+  logoutOk(){ closeModal(); alog('Đăng xuất', me); save(); setSession(null); F = null; location.hash = ''; render(); },
   resetDemo(){ if (!confirm('Xoá toàn bộ dữ liệu demo và khởi tạo lại?')) return; lsDel(LS_KEY); lsDel(LS_SES); seed(); save(); me = null; F = null; location.hash = ''; render(); toast('Đã khởi tạo lại dữ liệu demo.', 'ok'); },
   open(el){ go(`#/messages/${el.dataset.id}`); },
   clearFilter(){ msgFilter = defaultMsgFilter(); msgApplied = defaultMsgApplied(); render(); },
@@ -2648,7 +2652,7 @@ const A = {
   },
   refresh(){ render(); },
   areaClear(){ window.__areaQ = ''; render(); },
-  repClear(){ repFilter = {q:'', sts:[], areas:[], avq:'', from:'', to:'', errs:[], page:1}; repApplied = {q:'', sts:[], areas:[], from:'', to:''}; render(); },
+  repClear(){ repFilter = defaultRepFilter(); repApplied = defaultRepApplied(); render(); },
   repStToggle(){ const pan = $('#repStPan'), b = $('#repStBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o) repStRender(); },
   repVpToggle(){ const pan = $('#repVpPan'), b = $('#repVpBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); if (o){ repVpRender(); $('#repVpQ').focus(); } },
   repResToggle(){ const pan = $('#repResPan'), b = $('#repResBtn'); const o = pan.hidden; pan.hidden = !o; b.setAttribute('aria-expanded', o); },
