@@ -1598,7 +1598,7 @@ const defaultRepFilter = () => ({q:'', sts:[], areas:[], avq:'', from:'', to:'',
 const defaultRepApplied = () => ({q:'', sts:[], areas:[], from:'', to:''});
 let repFilter = defaultRepFilter();
 let repApplied = defaultRepApplied();
-function resetListFilters(){ msgFilter = defaultMsgFilter(); msgApplied = defaultMsgApplied(); repFilter = defaultRepFilter(); repApplied = defaultRepApplied(); tplFilter = defaultTplFilter(); }
+function resetListFilters(){ msgFilter = defaultMsgFilter(); msgApplied = defaultMsgApplied(); repFilter = defaultRepFilter(); repApplied = defaultRepApplied(); tplFilter = defaultTplFilter(); cellFilter = defaultCellFilter(); cellApplied = defaultCellFilter(); }
 let repCellSts = [], repCellPage = 1;
 
 const repStartAt = m => { const r0 = m.rounds.find(r => r.type==='initial') || m.rounds[0]; return r0 ? r0.at : 0; };
@@ -1894,14 +1894,31 @@ function tplSave(id){
 /* =========================================================================
    MODULE 4.5 – QUẢN LÝ DANH MỤC (SRS 4.5.1 – 4.5.3)
    ========================================================================= */
-let cellFilter = {q:'', prov:'', xa:'', tech:'', mme:'', st:'all', page:1};
+/* cellFilter: giá trị đang nhập trên các trường lọc; cellApplied: lần lọc gần nhất, bảng và chuyển trang theo giá trị này */
+const defaultCellFilter = () => ({q:'', prov:'', xa:'', tech:'', mme:'', st:'all', page:1});
+let cellFilter = defaultCellFilter(), cellApplied = defaultCellFilter();
 const CELL_PG_SIZE = 20;
+const byVi = f => (a,b) => f(a).localeCompare(f(b), 'vi');
+/* 3 trường Dropdown + Ô tìm kiếm của 4.5.3: Tỉnh, Xã, MME */
+const CELL_DD = {
+  prov: {id:'cfProv', hint:'Chọn tỉnh', list:() => S.provinces.slice().sort(byVi(p => p.name)).map(p => [p.id, `${p.code} – ${p.name}`])},
+  xa: {id:'cfXa', hint:'Chọn xã', list:() => S.xas.filter(x => !cellFilter.prov || x.provinceId === cellFilter.prov).sort(byVi(x => x.name)).map(x => [x.id, `${x.code} – ${x.name}`])},
+  mme: {id:'cfMme', hint:'Chọn MME', list:() => (S.mmes||[]).map(m => [m.name, m.name]).sort(byVi(m => m[1]))}};
+function cellDdLabel(k){ const o = cellFilter[k] && CELL_DD[k].list().find(x => x[0] === cellFilter[k]); return o ? esc(o[1]) : `<span class="faint">— ${CELL_DD[k].hint} —</span>`; }
+function cellDdItems(k){
+  const q = noAccent(($('#'+CELL_DD[k].id+'Q')?.value || '').trim().toLowerCase()), list = CELL_DD[k].list().filter(x => !q || noAccent(x[1].toLowerCase()).includes(q));
+  return (cellFilter[k] ? `<div class="cbx-it faint" data-act="cellDdPick" data-k="${k}" data-id="">Bỏ chọn</div>` : '')
+    + (list.length ? list.map(x => `<div class="cbx-it ${cellFilter[k]===x[0]?'sel':''}" data-act="cellDdPick" data-k="${k}" data-id="${esc(x[0])}">${esc(x[1])}</div>`).join('') : '<div class="cbx-empty">Không có lựa chọn phù hợp.</div>');
+}
+function cellDdRender(k){ const d = CELL_DD[k].id, l = $(`#${d}List`), b = $(`#${d}Btn`); if (l) l.innerHTML = cellDdItems(k); if (b) b.innerHTML = cellDdLabel(k); }
+function cellDd(k, label){ const d = CELL_DD[k].id;
+  return `<div style="flex:1 1 190px;min-width:180px"><label class="f">${label}</label><div class="cbx" id="${d}Cbx"><button type="button" class="cbx-btn" id="${d}Btn" data-act="cellDdToggle" data-k="${k}" aria-haspopup="listbox" aria-expanded="false">${cellDdLabel(k)}</button><div class="cbx-pan" id="${d}Pan" hidden><input type="text" id="${d}Q" data-cellq="${k}" autocomplete="off" placeholder="Tìm ${label === 'MME' ? 'MME' : label.toLowerCase()}…"><div class="cbx-list" id="${d}List" role="listbox"></div></div></div></div>`; }
 function viewCatalog(r){
   const tab = r.tab === 'areas' ? 'cells' : r.tab;
   const title = {priorities:'Mức ưu tiên CMAS', cells:'Danh sách Cell'}[tab] || 'Danh sách Cell';
-  let body = '';
+  let body = '', sub = '';
   if (tab === 'cells'){
-    const xaList = cellFilter.prov ? S.xas.filter(x => x.provinceId === cellFilter.prov) : S.xas;
+    const f = cellApplied;
     let rows = S.cells.map(c => {
       const xa = XA(c.xaId) || {code:'–', name:'–', provinceId:''};
       const prov = PROV(xa.provinceId) || {code:'–', name:'–'};
@@ -1909,43 +1926,42 @@ function viewCatalog(r){
       const active = c.active !== false;
       return {c, xa, prov, mmeNames: ms.map(m => m.name), mmeVendor: [...new Set(ms.map(m => m.vendor).filter(Boolean))].join(', '), active};
     });
-    if (cellFilter.prov) rows = rows.filter(x => x.xa.provinceId === cellFilter.prov);
-    if (cellFilter.xa) rows = rows.filter(x => x.c.xaId === cellFilter.xa);
-    if (cellFilter.tech) rows = rows.filter(x => x.c.tech === cellFilter.tech);
-    if (cellFilter.mme) rows = rows.filter(x => x.mmeNames.includes(cellFilter.mme));
-    if (cellFilter.st === 'active') rows = rows.filter(x => x.active);
-    else if (cellFilter.st === 'inactive') rows = rows.filter(x => !x.active);
-    if (cellFilter.q){
-      const k = noAccent(cellFilter.q.trim().toLowerCase());
-      if (k) rows = rows.filter(x => noAccent(`${x.c.cellName} ${x.c.cid} ${x.c.enbName} ${x.c.enb} ${x.mmeNames.join(' ')} ${x.xa.code} ${x.xa.name} ${x.prov.code} ${x.prov.name}`.toLowerCase()).includes(k));
-    }
-    rows.sort((a,b) => a.prov.code.localeCompare(b.prov.code) || a.xa.code.localeCompare(b.xa.code) || a.c.enbName.localeCompare(b.c.enbName) || a.c.cellName.localeCompare(b.c.cellName));
+    if (f.prov) rows = rows.filter(x => x.xa.provinceId === f.prov);
+    if (f.xa) rows = rows.filter(x => x.c.xaId === f.xa);
+    if (f.tech) rows = rows.filter(x => x.c.tech === f.tech);
+    if (f.mme) rows = rows.filter(x => x.mmeNames.includes(f.mme));
+    if (f.st === 'active') rows = rows.filter(x => x.active);
+    else if (f.st === 'inactive') rows = rows.filter(x => !x.active);
+    const k = noAccent(f.q.trim().toLowerCase());
+    if (k) rows = rows.filter(x => [x.c.cellName, x.c.cid, x.c.enbName, x.c.enb, ...x.mmeNames, x.xa.code, x.xa.name, x.prov.code, x.prov.name].some(v => noAccent(String(v ?? '').toLowerCase()).includes(k)));
+    rows.sort((a,b) => a.prov.code.localeCompare(b.prov.code) || a.xa.code.localeCompare(b.xa.code) || a.c.enb - b.c.enb || a.c.cid - b.c.cid);
     const total = rows.length, pages = Math.max(1, Math.ceil(total / CELL_PG_SIZE));
-    if (!cellFilter.page || cellFilter.page > pages) cellFilter.page = 1;
-    const start = (cellFilter.page - 1) * CELL_PG_SIZE;
+    if (!f.page || f.page > pages) f.page = 1;
+    sub = `${nf(total)} cell`;
+    const start = (f.page - 1) * CELL_PG_SIZE;
     const pageRows = rows.slice(start, start + CELL_PG_SIZE);
     body = `<div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="cellFilter">
       <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(cellFilter.q||'')}" placeholder="Cell name, Cell ID, Trạm, MME, Xã, Tỉnh"></div>
-      <div><label class="f">Tỉnh</label><select name="prov" data-act="cellProvChange"><option value="">Tất cả</option>${S.provinces.map(p=>`<option value="${p.id}" ${cellFilter.prov===p.id?'selected':''}>${esc(p.code)} – ${esc(p.name)}</option>`).join('')}</select></div>
-      <div><label class="f">Xã</label><select name="xa"><option value="">Tất cả</option>${xaList.map(x=>`<option value="${x.id}" ${cellFilter.xa===x.id?'selected':''}>${esc(x.code)} – ${esc(x.name)}</option>`).join('')}</select></div>
+      ${cellDd('prov','Tỉnh')}
+      ${cellDd('xa','Xã')}
       <div><label class="f">Loại mạng</label><select name="tech"><option value="">Tất cả</option><option value="4G" ${cellFilter.tech==='4G'?'selected':''}>4G</option><option value="5G" ${cellFilter.tech==='5G'?'selected':''}>5G</option></select></div>
-      <div><label class="f">MME</label><select name="mme"><option value="">Tất cả</option>${(S.mmes||[]).map(m=>`<option value="${esc(m.name)}" ${cellFilter.mme===m.name?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
+      ${cellDd('mme','MME')}
       <div><label class="f">Trạng thái</label><select name="st"><option value="all" ${cellFilter.st==='all'?'selected':''}>Tất cả</option><option value="active" ${cellFilter.st==='active'?'selected':''}>Đang dùng</option><option value="inactive" ${cellFilter.st==='inactive'?'selected':''}>Ngừng dùng</option></select></div>
       <div class="row" style="min-width:auto;align-items:flex-end;gap:8px;padding-bottom:14px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="cellClear">Xoá lọc</button></div>
     </form></div></div>
     <div class="card">${pageRows.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr>
       <th>STT</th><th style="white-space:nowrap">Vendor MME</th><th style="white-space:nowrap">Tên MME</th><th style="white-space:nowrap">Tên eNodeB/gNodeB</th><th style="white-space:nowrap">Cell name</th><th style="white-space:nowrap">Vendor eNodeB/gNodeB</th><th style="white-space:nowrap">eNodeB ID</th><th style="white-space:nowrap">Cell ID</th><th style="white-space:nowrap">Loại mạng</th><th>Long</th><th>Lat</th><th style="white-space:nowrap">Mã xã</th><th style="white-space:nowrap">Mã tỉnh</th><th style="min-width:140px">Tên xã</th><th style="min-width:110px">Tên tỉnh</th><th style="white-space:nowrap">Trạng thái</th>
     </tr></thead><tbody>
-      ${pageRows.map((x,i) => `<tr><td>${start+i+1}</td><td class="small">${esc(x.mmeVendor)}</td><td class="mono small">${esc(x.mmeNames.join(', '))}</td><td class="mono small" style="white-space:nowrap">${esc(x.c.enbName)}</td><td class="mono small" style="white-space:nowrap">${esc(x.c.cellName)}</td><td class="small">${esc(x.c.vendor)}</td><td class="mono small">${x.c.enb}</td><td class="mono small">${x.c.cid}</td><td class="small">${esc(x.c.tech)}</td><td class="mono small">${orDash(x.c.lon)}</td><td class="mono small">${orDash(x.c.lat)}</td><td class="mono small">${esc(x.xa.code)}</td><td class="mono small">${esc(x.prov.code)}</td><td class="small">${esc(x.xa.name)}</td><td class="small">${esc(x.prov.name)}</td><td style="white-space:nowrap">${x.active?'<span class="badge b-broadcasting">Đang dùng</span>':'<span class="badge b-cancelled">Ngừng dùng</span>'}</td></tr>`).join('')}
+      ${pageRows.map((x,i) => `<tr><td>${start+i+1}</td><td class="small">${orDash(x.mmeVendor)}</td><td class="mono small">${orDash(x.mmeNames.join(', '))}</td><td class="mono small" style="white-space:nowrap">${orDash(x.c.enbName)}</td><td class="mono small" style="white-space:nowrap">${orDash(x.c.cellName)}</td><td class="small">${orDash(x.c.vendor)}</td><td class="mono small">${x.c.enb}</td><td class="mono small">${x.c.cid}</td><td class="small">${esc(x.c.tech)}</td><td class="mono small">${orDash(x.c.lon)}</td><td class="mono small">${orDash(x.c.lat)}</td><td class="mono small">${esc(x.xa.code)}</td><td class="mono small">${esc(x.prov.code)}</td><td class="small">${esc(x.xa.name)}</td><td class="small">${esc(x.prov.name)}</td><td style="white-space:nowrap">${x.active?'<span class="badge b-broadcasting">Đang dùng</span>':'<span class="badge b-cancelled">Ngừng dùng</span>'}</td></tr>`).join('')}
     </tbody></table></div>
-    ${total > CELL_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${cellFilter.page}/${pages} · Hiển thị ${pageRows.length}/${nf(total)} cell (20 cell/trang)</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="cellPage" data-p="${cellFilter.page-1}" ${cellFilter.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="cellPage" data-p="${cellFilter.page+1}" ${cellFilter.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}`
-    : `<div class="empty">Không có dữ liệu Cell phù hợp.</div>`}</div>`;
+    ${total > CELL_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · Hiển thị ${pageRows.length}/${nf(total)} cell (20 cell/trang)</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="cellPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="cellPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}`
+    : `<div class="empty">Không có Cell phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>`}</div>`;
   } else {
     body = `<div class="card" style="overflow-x:auto"><table class="t"><thead><tr><th style="width:52px">STT</th><th>Tên mức ưu tiên</th><th style="white-space:nowrap">Message ID chính</th><th style="white-space:nowrap">Message ID phụ</th><th style="white-space:nowrap">Trạng thái</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>
       ${S.priorities.map((p,i) => { const isDef = p.mi == S.settings.priority, noBtn = !hp('DM_CMAS_TRANG_THAI') || (p.active && (isDef || p.mi == 4370)); return `<tr><td>${i+1}</td><td><b>${esc(p.vi)}</b>${isDef?' <span class="badge b-role">Mặc định</span>':''}</td><td class="mono">${p.mi}</td><td class="mono">${p.mi2||'–'}</td><td style="white-space:nowrap">${p.active?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td><td style="text-align:right;white-space:nowrap">${noBtn?'<span class="small muted">–</span>':`<button class="btn sm ${p.active?'danger':''}" data-act="priToggle" data-id="${p.mi}" data-was="${p.active?1:0}">${p.active?'Ngừng hoạt động':'Hoạt động'}</button>`}</td></tr>`; }).join('')}
     </tbody></table></div>`;
   }
-  return `<div class="ph"><h1>${title}</h1>${tab==='cells'?`<span class="sub">Dữ liệu đồng bộ từ VNPT Net · Chỉ tra cứu</span>`:''}</div>${body}`;
+  return `<div class="ph"><h1>${title}</h1>${sub?`<span class="sub">${sub}</span>`:''}</div>${body}`;
 }
 function readRows(file, cb){
   const rd = new FileReader();
@@ -2734,8 +2750,10 @@ const A = {
   },
   tplPage(el){ const p = Number(el.dataset.p); if (p >= 1){ tplFilter.page = p; render(); window.scrollTo(0,0); } },
   tplClear(){ tplFilter = defaultTplFilter(); render(); },
-  cellPage(el){ const p = Number(el.dataset.p); if (p >= 1){ cellFilter.page = p; render(); window.scrollTo(0,0); } },
-  cellClear(){ cellFilter = {q:'', prov:'', xa:'', tech:'', mme:'', st:'all', page:1}; render(); },
+  cellPage(el){ const p = Number(el.dataset.p); if (p >= 1){ cellApplied.page = p; render(); window.scrollTo(0,0); } },
+  cellClear(){ cellFilter = defaultCellFilter(); cellApplied = defaultCellFilter(); render(); },
+  cellDdToggle(el){ const k = el.dataset.k, d = CELL_DD[k].id, pan = $(`#${d}Pan`), o = pan.hidden; pan.hidden = !o; el.setAttribute('aria-expanded', o); if (o){ const q = $(`#${d}Q`); q.value = ''; cellDdRender(k); q.focus(); } },
+  cellDdPick(el){ const k = el.dataset.k, d = CELL_DD[k].id, v = el.dataset.id; if (k === 'prov' && v !== cellFilter.prov){ cellFilter.xa = ''; } cellFilter[k] = v; $(`#${d}Pan`).hidden = true; $(`#${d}Btn`).setAttribute('aria-expanded', 'false'); cellDdRender(k); if (k === 'prov') cellDdRender('xa'); },
   provEdit(el){ const p = el.dataset.id ? PROV(el.dataset.id) : {code:'', name:''};
     modal(p.id?'Sửa tỉnh/thành phố':'Thêm tỉnh/thành phố', `<form novalidate id="provF" class="grid g2"><div><label class="f">Mã hành chính <span class="req">*</span></label><input type="text" name="code" value="${esc(p.code)}"></div><div><label class="f">Tên <span class="req">*</span></label><input type="text" name="name" value="${esc(p.name)}"></div><div id="provErr" style="grid-column:1/-1"></div></form>`,
       `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="provSave" data-id="${p.id||''}">Lưu</button>`); },
@@ -2820,7 +2838,7 @@ document.addEventListener('click', ev => {
   const rp = $('#rolePan'); if (rp && !rp.hidden && !ev.target.closest('#roleCbx')){ rp.hidden = true; $('#roleBtn').setAttribute('aria-expanded','false'); }
   const tp = $('#tplPan'); if (tp && !tp.hidden && !ev.target.closest('#tplCbx')){ tp.hidden = true; $('#tplBtn').setAttribute('aria-expanded','false'); }
   const vp = $('#vpPan'); if (vp && !vp.hidden && !ev.target.closest('#vpCbx') && !ev.target.closest('[data-act=rmXa]')){ vp.hidden = true; $('#vpBtn').setAttribute('aria-expanded','false'); }
-  for (const [id, bId, cId] of [['#mfStPan','#mfStBtn','#mfStCbx'],['#mfVpPan','#mfVpBtn','#mfVpCbx'],['#mfByPan','#mfByBtn','#mfByCbx'],['#detResPan','#detResBtn','#detResCbx'],['#repStPan','#repStBtn','#repStCbx'],['#repVpPan','#repVpBtn','#repVpCbx'],['#repResPan','#repResBtn','#repResCbx']]){
+  for (const [id, bId, cId] of [['#mfStPan','#mfStBtn','#mfStCbx'],['#mfVpPan','#mfVpBtn','#mfVpCbx'],['#mfByPan','#mfByBtn','#mfByCbx'],['#detResPan','#detResBtn','#detResCbx'],['#repStPan','#repStBtn','#repStCbx'],['#repVpPan','#repVpBtn','#repVpCbx'],['#repResPan','#repResBtn','#repResCbx'],['#cfProvPan','#cfProvBtn','#cfProvCbx'],['#cfXaPan','#cfXaBtn','#cfXaCbx'],['#cfMmePan','#cfMmeBtn','#cfMmeCbx']]){
     const p = $(id); if (p && !p.hidden && !ev.target.closest(cId)){ p.hidden = true; $(bId).setAttribute('aria-expanded','false'); }
   }
   if (ev.target.closest('[data-stop]')) { ev.stopPropagation(); return; }
@@ -2857,7 +2875,7 @@ document.addEventListener('submit', ev => {
   if (k==='loginOtp'){ if (otpLocked()) return; const r = otpCheck(fd.get('otp')||''); if (r.ok) return finishLogin(loginStep.u);
     loginStep.err = r.msg; if (r.locked){ alog('Nhập sai OTP quá số lần', loginStep.u, '', 'Cảnh báo', 'Nhập sai OTP quá số lần cho phép'); save(); loginStep = {u:null, err:r.msg + ' Đăng nhập lại.'}; } return render(); }
   if (k==='tplFilter'){ tplFilter = {...Object.fromEntries(fd), page:1}; if (!hp('tpl.manage')) tplFilter.st = 'active'; return render(); }
-  if (k==='cellFilter'){ cellFilter = {...Object.fromEntries(fd), page:1}; return render(); }
+  if (k==='cellFilter'){ cellFilter = {...cellFilter, ...Object.fromEntries(fd), page:1}; cellApplied = {...cellFilter}; return render(); }
   if (k==='logFilter'){
     const d = Object.fromEntries(fd);
     let err = '';
@@ -2870,15 +2888,11 @@ document.addEventListener('submit', ev => {
   if (k==='settings') return saveSettings(fd);
 });
 document.addEventListener('change', ev => {
-  if (ev.target.matches('[data-form=cellFilter] [name=prov]')){
-    const f = ev.target.closest('form');
-    cellFilter = {...Object.fromEntries(new FormData(f)), xa:'', page:1};
-    render();
-  }
+  if (ev.target.name && ev.target.closest('[data-form=cellFilter]')) cellFilter[ev.target.name] = ev.target.value;
 });
 document.addEventListener('keydown', ev => { if (ev.key==='Enter' && ev.target.matches('.cbx-pan input')) ev.preventDefault();   // gõ tìm trong dropdown: Enter không gửi form
   if (ev.key==='Escape'){
-  for (const [id, bId] of [['#vpPan','#vpBtn'],['#tplPan','#tplBtn'],['#mfStPan','#mfStBtn'],['#mfVpPan','#mfVpBtn'],['#mfByPan','#mfByBtn'],['#detResPan','#detResBtn'],['#repStPan','#repStBtn'],['#repVpPan','#repVpBtn'],['#repResPan','#repResBtn'],['#rolePan','#roleBtn']]){
+  for (const [id, bId] of [['#vpPan','#vpBtn'],['#tplPan','#tplBtn'],['#mfStPan','#mfStBtn'],['#mfVpPan','#mfVpBtn'],['#mfByPan','#mfByBtn'],['#detResPan','#detResBtn'],['#repStPan','#repStBtn'],['#repVpPan','#repVpBtn'],['#repResPan','#repResBtn'],['#rolePan','#roleBtn'],['#cfProvPan','#cfProvBtn'],['#cfXaPan','#cfXaBtn'],['#cfMmePan','#cfMmeBtn']]){
     const p = $(id); if (p && !p.hidden){ p.hidden = true; const b = $(bId); b.setAttribute('aria-expanded','false'); b.focus(); }
   }
 } });
@@ -2891,6 +2905,7 @@ document.addEventListener('input', ev => {
   if (t.classList.contains('otp')) t.value = t.value.replace(/\D/g, '');   // Mã OTP chỉ nhận chữ số 0–9
   if (t.id === 'areaQ'){ window.__areaQ = t.value; $('#areaList').innerHTML = areaListHtml(); return; }
   if (t.id === 'mfVpQ'){ msgFilter.avq = t.value; mfVpRender(); return; }
+  if (t.dataset.cellq){ cellDdRender(t.dataset.cellq); return; }
   if (t.id === 'mfByQ'){ msgFilter.byq = t.value; mfByRender(); return; }
   if (t.id === 'repVpQ'){ repFilter.avq = t.value; repVpRender(); return; }
   if (t.id === 'vpQ'){ F.vq = t.value; vpRender(); return; }

@@ -104,13 +104,22 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   // 3-01: 4.5.3 Tra cứu danh sách Cell
   await boot('U5');
   await goHash('#/catalog/cells');
-  await full('3-01-tra-cuu-ds-cell', 'Màn hình Tra cứu danh sách Cell (bảng phẳng 15 cột theo sheet 4. Danh sách nodeB va CellID + Trạng thái, bộ lọc Tỉnh/Xã/Loại mạng/MME/Trạng thái, phân trang 20/trang)', G3, { alsoRoot: '57-anh-xa-xa-cell-id.svg', png: '/tmp/verify_453_cells.png' });
+  await full('3-01-tra-cuu-ds-cell', 'Màn hình Tra cứu danh sách Cell (bảng phẳng 15 cột theo sheet 4. Danh sách nodeB va CellID + Trạng thái, tổng số cell, bộ lọc Tỉnh/Xã/Loại mạng/MME/Trạng thái, phân trang 20/trang)', G3, { alsoRoot: '57-anh-xa-xa-cell-id.svg', png: '/tmp/verify_453_cells.png' });
 
   // 3-02: 4.5.3 Tra cứu danh sách Cell (lọc Tỉnh Đà Nẵng + 4G)
-  await p.selectOption('[data-form=cellFilter] [name=prov]', 'P05'); await p.waitForTimeout(250);
+  await p.click('#cfProvBtn'); await p.click('#cfProvList [data-id=P05]'); await p.waitForTimeout(100);
   await p.selectOption('[data-form=cellFilter] [name=tech]', '4G'); await p.waitForTimeout(100);
   await p.click('[data-form=cellFilter] button.pri'); await p.waitForTimeout(300);
   await full('3-02-tra-cuu-ds-cell-loc-tinh-4g', 'Tra cứu danh sách Cell sau khi lọc Tỉnh Đà Nẵng và Loại mạng 4G', G3);
+
+  // 3-03: 4.5.3 mở dropdown Xã, có ô tìm kiếm
+  await p.click('#cfXaBtn'); await p.fill('#cfXaQ', 'hai'); await p.waitForTimeout(150);
+  await full('3-03-tra-cuu-ds-cell-mo-loc-xa', 'Tra cứu danh sách Cell khi mở dropdown Xã và gõ tìm kiếm (chỉ có xã thuộc tỉnh đã chọn)', G3);
+
+  // 3-04: 4.5.3 không có Cell phù hợp
+  await p.click('[data-act=cellClear]'); await p.fill('[data-form=cellFilter] [name=q]', 'zzz');
+  await p.click('[data-form=cellFilter] button.pri'); await p.waitForTimeout(300);
+  await full('3-04-tra-cuu-ds-cell-khong-ket-qua', 'Tra cứu danh sách Cell khi không có Cell phù hợp', G3);
 
   await b.close();
   if (errs.length) { console.error('PAGE ERRORS:', errs); process.exit(1); }
