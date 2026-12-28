@@ -140,7 +140,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
 
   // 2-02: 4.6.8 Thêm vai trò
   await p.click('[data-act=roleEdit]:not([data-id])'); await p.waitForTimeout(200);
-  await full('2-02-them-vai-tro', 'Hộp thoại Thêm vai trò (Tên vai trò bắt buộc <= 80 ký tự, Mô tả <= 300 ký tự)', G2);
+  await full('2-02-them-vai-tro', 'Hộp thoại Thêm vai trò (Tên vai trò tối đa 50 ký tự, Mô tả tối đa 200 ký tự)', G2);
 
   // 2-03: 4.6.9 Sửa vai trò (R_GIAMSAT)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
