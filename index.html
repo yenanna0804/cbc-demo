@@ -2238,14 +2238,22 @@ function lockSave(id, act){
   log('Quản trị người dùng', ten, act==='lock' ? `${u.username} – ${why}` : u.username, 'Quan trọng', null, 'Tài khoản', u.id);
   save(); closeModal(); toast(`Đã ${ten[0].toLowerCase()}${ten.slice(1)} ${u.username}.`, 'ok'); render();
 }
-function resetForm(u){
-  modal('Đặt lại mật khẩu', `<p>Đặt lại mật khẩu cho tài khoản <b class="mono">${esc(u.username)}</b> – ${esc(u.name)}? Mật khẩu mới là mật khẩu mặc định ${DEF_PW}. Mật khẩu cũ hết hiệu lực ngay và các phiên đăng nhập hiện tại sẽ bị đăng xuất.</p>`,
-    `<button class="btn pri" data-act="userResetSave" data-id="${u.id}">Đặt lại mật khẩu</button><button class="btn" data-act="closeModal">Huỷ</button>`);
+/* Kiểm tra tài khoản trước khi đặt lại mật khẩu (SRS 4.6.5): lúc mở hộp thoại và lúc xác nhận. */
+function resetCheck(id){
+  const u = S.users.find(x => x.id===id), fr = freshRow('users', id);
+  const e = !hp('QT_TK_DAT_LAI_MK') ? 'Bạn không có quyền thực hiện chức năng này.'
+    : !u || !fr ? 'Tài khoản không tồn tại.'
+    : id===me.id ? 'Dùng chức năng Đổi mật khẩu để đổi mật khẩu của chính mình.' : '';
+  if (e) stopWith(e);
+  return e ? null : u;
+}
+function resetForm(id){
+  const u = resetCheck(id); if (!u) return;
+  modal('Đặt lại mật khẩu', `<div class="alert info">Đặt lại mật khẩu cho tài khoản <b class="mono">${esc(u.username)}</b> – ${esc(u.name)}? Mật khẩu mới là mật khẩu mặc định ${DEF_PW}. Mật khẩu cũ hết hiệu lực ngay và các phiên đăng nhập hiện tại của tài khoản sẽ bị đăng xuất.</div>`,
+    `<button class="btn pri" data-act="userResetSave" data-id="${u.id}">Xác nhận</button><button class="btn" data-act="closeModal">Huỷ</button>`);
 }
 function resetSave(id){
-  const u = S.users.find(x => x.id===id);
-  if (!u || !freshRow('users', id)) return stopWith('Tài khoản không tồn tại.');
-  if (id===me.id) return stopWith('Dùng chức năng Đổi mật khẩu để đổi mật khẩu của chính mình.');
+  const u = resetCheck(id); if (!u) return;
   u.password = DEF_PW; u.failLogin = 0; u.pwFails = 0; u.pwFailFirst = 0; u.tmpLockUntil = 0;
   log('Quản trị người dùng','Đặt lại mật khẩu', u.username, 'Quan trọng', null, 'Tài khoản', u.id);
   save(); closeModal(); render(); toast(`Đã đặt lại mật khẩu tài khoản ${u.username}. Mật khẩu mặc định: ${DEF_PW}`, 'ok');
@@ -2824,7 +2832,7 @@ const A = {
   userTmpUnlock(el){ lockForm(el.dataset.id, 'tmp'); },
   logClear(){ logFilter = {q:'', by:'', group:'', level:'', result:'', from:'', to:'', err:'', page:1}; render(); },
   logPage(el){ logFilter.page = Math.max(1, +el.dataset.p || 1); render(); },
-  userReset(el){ resetForm(S.users.find(x => x.id===el.dataset.id)); },
+  userReset(el){ resetForm(el.dataset.id); },
   userResetSave(el){ resetSave(el.dataset.id); },
   userImport(){ importForm(); },
   settingsReset(){ SET_ERR = {}; SET_RAW = {}; render(); },
