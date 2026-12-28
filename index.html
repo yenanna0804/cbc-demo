@@ -1817,6 +1817,19 @@ function viewTemplates(){
     ${total > TPL_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${tplFilter.page}/${pages} · Hiển thị ${pageRows.length}/${total} mẫu (20 mẫu/trang)</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="tplPage" data-p="${tplFilter.page-1}" ${tplFilter.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="tplPage" data-p="${tplFilter.page+1}" ${tplFilter.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}`
     : `<div class="empty">Không có mẫu tin phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>`}</div>`;
 }
+/* Kiểm tra mức ưu tiên (SRS 4.5.2), dùng khi mở hộp thoại và khi xác nhận. data-was = trạng thái lúc hiện nút.
+   Đọc lại dữ liệu đã lưu để thấy thay đổi từ tab khác. */
+function priStCheck(el){
+  const p = S.priorities.find(x => x.mi == el.dataset.id), stop = el.dataset.was === '1';
+  let c = null; try{ c = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){}
+  if (c){ const q = (c.priorities||[]).find(x => x.mi == p.mi); if (q) p.active = q.active; if (c.settings) S.settings.priority = c.settings.priority; }
+  const e = !hp('DM_CMAS_TRANG_THAI') ? 'Bạn không có quyền thực hiện chức năng này.'
+    : (p.active !== false) !== stop ? 'Mức ưu tiên đã đổi trạng thái, không cập nhật được.'
+    : stop && p.mi == 4370 ? 'Mức ưu tiên 4370 luôn hoạt động, không ngừng hoạt động được.'
+    : stop && p.mi == S.settings.priority ? 'Mức ưu tiên đang là mặc định, không ngừng hoạt động được.' : '';
+  if (e){ closeModal(); toast(e, 'err'); render(); }
+  return !e;
+}
 /* Kiểm tra trước khi đổi trạng thái mẫu tin (SRS 4.4.5). data-from = trạng thái lúc hiện nút. */
 function tplStCheck(el){
   const t = S.templates.find(x => x.id===el.dataset.id);
@@ -1929,7 +1942,7 @@ function viewCatalog(r){
     : `<div class="empty">Không có dữ liệu Cell phù hợp.</div>`}</div>`;
   } else {
     body = `<div class="card" style="overflow-x:auto"><table class="t"><thead><tr><th style="width:52px">STT</th><th>Tên mức ưu tiên</th><th style="white-space:nowrap">Message ID chính</th><th style="white-space:nowrap">Message ID phụ</th><th style="white-space:nowrap">Trạng thái</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>
-      ${S.priorities.map((p,i) => { const isDef = p.mi == S.settings.priority, noBtn = !hp('DM_CMAS_TRANG_THAI') || (p.active && (isDef || p.mi == 4370)); return `<tr><td>${i+1}</td><td><b>${esc(p.vi)}</b>${isDef?' <span class="badge b-role">Mặc định</span>':''}</td><td class="mono">${p.mi}</td><td class="mono">${p.mi2||'–'}</td><td style="white-space:nowrap">${p.active?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td><td style="text-align:right;white-space:nowrap">${noBtn?'<span class="small muted">–</span>':`<button class="btn sm ${p.active?'danger':''}" data-act="priToggle" data-id="${p.mi}">${p.active?'Ngừng hoạt động':'Hoạt động'}</button>`}</td></tr>`; }).join('')}
+      ${S.priorities.map((p,i) => { const isDef = p.mi == S.settings.priority, noBtn = !hp('DM_CMAS_TRANG_THAI') || (p.active && (isDef || p.mi == 4370)); return `<tr><td>${i+1}</td><td><b>${esc(p.vi)}</b>${isDef?' <span class="badge b-role">Mặc định</span>':''}</td><td class="mono">${p.mi}</td><td class="mono">${p.mi2||'–'}</td><td style="white-space:nowrap">${p.active?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td><td style="text-align:right;white-space:nowrap">${noBtn?'<span class="small muted">–</span>':`<button class="btn sm ${p.active?'danger':''}" data-act="priToggle" data-id="${p.mi}" data-was="${p.active?1:0}">${p.active?'Ngừng hoạt động':'Hoạt động'}</button>`}</td></tr>`; }).join('')}
     </tbody></table></div>`;
   }
   return `<div class="ph"><h1>${title}</h1>${tab==='cells'?`<span class="sub">Dữ liệu đồng bộ từ VNPT Net · Chỉ tra cứu</span>`:''}</div>${body}`;
@@ -2759,31 +2772,17 @@ const A = {
     if (S.xas.some(x => x.code===d.code && x.id!==id) || S.provinces.some(p => p.code===d.code)) return $('#xaErr').innerHTML = '<div class="ferr">Mã hành chính đã tồn tại.</div>';
     if (id) Object.assign(XA(id), d); else S.xas.push({id:uid('X'), ...d}); log('Danh mục', id?'Sửa xã/phường':'Thêm xã/phường', d.name); save(); closeModal(); render(); },
   priToggle(el){
-    const p = PRI(el.dataset.id);
-    if (!p || !p.mi) return;
-    const isAct = p.active !== false;
-    if (isAct){
-      if (p.mi == S.settings.priority){ toast('Không thể ngừng hoạt động mức ưu tiên mặc định của hệ thống.', 'err'); return; }
-      if (p.mi == 4370){ toast('Không thể ngừng hoạt động mức ưu tiên 4370.', 'err'); return; }
-    }
-    modal(isAct ? `Ngừng hoạt động mức ưu tiên ${p.mi}` : `Kích hoạt mức ưu tiên ${p.mi}`,
+    if (!priStCheck(el)) return;
+    const p = PRI(el.dataset.id), isAct = p.active !== false;
+    modal(isAct ? `Ngừng hoạt động mức ưu tiên ${p.mi}` : `Chuyển mức ưu tiên ${p.mi} sang Hoạt động`,
       `<div class="alert info">${isAct ? `Mức ưu tiên ${p.mi} – ${esc(p.vi)} sẽ chuyển sang Ngừng hoạt động và không hiển thị khi tạo bản tin. Bản tin Nháp, Chờ duyệt, Bị từ chối đang dùng mức này phải chọn mức khác.` : `Mức ưu tiên ${p.mi} – ${esc(p.vi)} sẽ chuyển sang Hoạt động và hiển thị lại khi tạo bản tin.`}</div>`,
       `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn ${isAct?'dangerfill':'pri'}" data-act="priToggleOk" data-id="${p.mi}" data-was="${isAct?1:0}">Xác nhận</button>`);
   },
   priToggleOk(el){
-    const p = PRI(el.dataset.id);
-    if (!p || !p.mi){ closeModal(); return; }
-    /* Người khác (tab khác) vừa đổi trạng thái sau khi mở hộp thoại */
-    let cur = null; try{ cur = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){}
-    const cp = cur && (cur.priorities||[]).find(x => x.mi == p.mi); if (cp) p.active = cp.active;
-    const wasAct = p.active !== false;
-    if (wasAct !== (el.dataset.was === '1')){ closeModal(); toast('Trạng thái mức ưu tiên đã thay đổi, không thể thực hiện thao tác.', 'err'); return render(); }
-    if (wasAct){
-      if (p.mi == 4370){ closeModal(); toast('Không thể ngừng hoạt động mức ưu tiên 4370.', 'err'); return render(); }
-      if (p.mi == S.settings.priority){ closeModal(); toast('Không thể ngừng hoạt động mức ưu tiên mặc định của hệ thống.', 'err'); return render(); }
-    }
+    if (!priStCheck(el)) return;
+    const p = PRI(el.dataset.id), wasAct = p.active !== false;
     p.active = !wasAct;
-    log('Quản lý danh mục', 'Cập nhật trạng thái mức ưu tiên CMAS', `${p.mi} · ${wasAct?'Hoạt động -> Ngừng hoạt động':'Ngừng hoạt động -> Hoạt động'}`, 'Thông tin');
+    log('Quản lý danh mục', 'Cập nhật trạng thái mức ưu tiên CMAS', wasAct ? 'Hoạt động → Ngừng hoạt động' : 'Ngừng hoạt động → Hoạt động', 'Thông tin', null, 'Mức ưu tiên (CMAS)', String(p.mi));
     save(); closeModal(); toast(`Đã cập nhật trạng thái mức ưu tiên ${p.mi}.`, 'ok'); render();
   },
   cellTemplate(){ const rows = [CELL_COLS]; S.cells.filter(c => c.xaId===S.xas[0].id).slice(0,3).forEach((c,i) => { const x = XA(c.xaId), m = (S.mmes||[]).find(z => z.name===c.mme) || {};
