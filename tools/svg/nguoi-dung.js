@@ -136,7 +136,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   // 2-01: 4.6.7 Danh sách vai trò & ma trận 38 quyền
   await boot('U5', seedRichUsers);
   await goHash('#/users/roles');
-  await full('2-01-danh-sach-vai-tro-ma-tran-quyen', 'Danh sách vai trò và Ma trận phân quyền (38 quyền nhóm theo 5 module đúng SRS mục 3.4)', G2, { png: '/tmp/verify_467_roles.png' });
+  await full('2-01-danh-sach-vai-tro-ma-tran-quyen', 'Danh sách vai trò và Ma trận phân quyền (38 quyền, 6 nhóm module)', G2, { png: '/tmp/verify_467_roles.png' });
 
   // 2-02: 4.6.8 Thêm vai trò
   await p.click('[data-act=roleEdit]:not([data-id])'); await p.waitForTimeout(200);
