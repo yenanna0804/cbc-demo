@@ -298,7 +298,7 @@ const ST = {draft:'Nháp',pending:'Chờ duyệt',rejected:'Bị từ chối',ca
 const ROLE = {SO:'Người soạn thảo',PD:'Người phê duyệt',QT:'Quản trị hệ thống'};
 /* Danh mục 38 quyền theo SRS mục 3.4: 1 chức năng = 1 quyền; tài khoản có thể gán nhiều vai trò */
 const PERMS = [
-  {g:'Quản lý bản tin (4.2)', items:[
+  {g:'Quản lý bản tin', items:[
     ['BT_XEM_DS','Xem danh sách bản tin'],['BT_XEM_CT','Xem chi tiết bản tin'],['BT_TAO','Tạo bản tin'],
     ['BT_SUA','Sửa bản tin'],['BT_GUI_DUYET','Gửi duyệt bản tin'],['BT_THU_HOI','Thu hồi bản tin'],
     ['BT_HUY','Huỷ bản tin'],['BT_DUYET_PHAT','Duyệt và phát bản tin'],['BT_TU_CHOI','Từ chối bản tin'],
@@ -306,24 +306,24 @@ const PERMS = [
     ['BT_DUYET_CAP_NHAT','Duyệt/từ chối cập nhật nội dung'],['BT_THU_HOI_CAP_NHAT','Thu hồi cập nhật nội dung'],
     ['BT_PHAT_LAI','Phát lại bản tin sau khi dừng']
   ]},
-  {g:'Theo dõi và báo cáo (4.3)', items:[
+  {g:'Theo dõi và báo cáo', items:[
     ['BC_XEM_DS','Xem danh sách báo cáo chiến dịch'],['BC_XEM_CT','Xem báo cáo chi tiết chiến dịch'],['BC_XUAT','Xuất báo cáo']
   ]},
-  {g:'Quản lý mẫu tin (4.4)', items:[
+  {g:'Quản lý mẫu tin', items:[
     ['DM_MAU_TIN_XEM_DS','Xem danh sách mẫu tin'],['DM_MAU_TIN_XEM_CT','Xem chi tiết mẫu tin'],
     ['DM_MAU_TIN_THEM','Thêm mẫu tin'],['DM_MAU_TIN_SUA','Sửa mẫu tin'],['DM_MAU_TIN_TRANG_THAI','Cập nhật trạng thái mẫu tin']
   ]},
-  {g:'Quản lý danh mục (4.5)', items:[
+  {g:'Quản lý danh mục', items:[
     ['DM_CMAS_XEM_DS','Xem danh sách mức ưu tiên CMAS'],['DM_CMAS_TRANG_THAI','Cập nhật trạng thái mức ưu tiên CMAS'],
     ['DM_CELL_TRA_CUU','Tra cứu danh sách Cell']
   ]},
-  {g:'Quản trị người dùng (4.6)', items:[
+  {g:'Quản trị người dùng', items:[
     ['QT_TK_XEM_DS','Xem danh sách tài khoản'],['QT_TK_THEM','Thêm tài khoản'],['QT_TK_SUA','Sửa tài khoản'],
     ['QT_TK_KHOA','Khoá / Mở khoá tài khoản'],['QT_TK_DAT_LAI_MK','Đặt lại mật khẩu'],['QT_TK_IMPORT','Import tài khoản'],
     ['QT_VT_XEM_DS','Xem danh sách vai trò'],['QT_VT_THEM','Thêm vai trò'],['QT_VT_SUA','Sửa vai trò'],
     ['QT_VT_XOA','Xoá vai trò'],['QT_VT_GAN_QUYEN','Gán quyền cho vai trò']
   ]},
-  {g:'Quản trị hệ thống (4.7)', items:[
+  {g:'Quản trị hệ thống', items:[
     ['DM_THAM_SO_CAU_HINH','Cấu hình tham số hệ thống'],['QT_NK_XEM','Xem nhật ký hệ thống']
   ]}
 ];
@@ -2362,12 +2362,12 @@ function viewRoles(){
   const cnt = id => S.users.filter(u => userRoles(u).includes(id)).length;
   return `<div class="ph"><h1>Danh sách vai trò & Ma trận quyền</h1><div class="sp"></div><div class="acts">${hp('QT_VT_THEM')?`<button class="btn pri" data-act="roleEdit">+ Thêm vai trò</button>`:''}</div></div>
   <div class="card mb"><div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th>Vai trò</th><th>Mô tả</th><th>Quyền</th><th class="num">Số tài khoản</th><th>Loại</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>
-  ${rolesSorted().map((x,i) => `<tr><td>${i+1}</td><td><b>${esc(x.name)}</b></td><td class="small">${esc(x.desc||'')}</td>
+  ${rolesSorted().map((x,i) => `<tr><td>${i+1}</td><td><b>${esc(x.name)}</b></td><td class="small">${esc(x.desc||'–')}</td>
     <td class="small">${x.perms.length}/${PERM_ALL.length} quyền<div class="muted" style="max-width:320px">${PERM_ALL.filter(p => x.perms.includes(p)).map(p => esc(PERM_NAME[p])).slice(0,3).join('; ')}${x.perms.length>3?'; …':''}</div></td>
     <td class="num">${cnt(x.id)}</td><td>${x.system?'<span class="badge b-role">Mặc định</span>':'<span class="badge b-draft">Tự tạo</span>'}</td>
-    <td class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${hp('QT_VT_GAN_QUYEN')?`<button class="btn sm" data-act="rolePerm" data-id="${x.id}">Gán quyền</button>`:''}${hp('QT_VT_SUA')?`<button class="btn sm" data-act="roleEdit" data-id="${x.id}">Sửa</button>`:''}${hp('QT_VT_XOA') && !x.system?`<button class="btn sm danger" data-act="roleDel" data-id="${x.id}">Xoá</button>`:''}</td></tr>`).join('')}
+    <td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${hp('QT_VT_GAN_QUYEN')?`<button class="btn sm" data-act="rolePerm" data-id="${x.id}">Gán quyền</button>`:''}${hp('QT_VT_SUA')?`<button class="btn sm" data-act="roleEdit" data-id="${x.id}">Sửa</button>`:''}${hp('QT_VT_XOA') && !x.system?`<button class="btn sm danger" data-act="roleDel" data-id="${x.id}">Xoá</button>`:''}</div></td></tr>`).join('')}
   </tbody></table></div></div>
-  <div class="card"><div class="hd"><h2>Ma trận quyền (${PERM_ALL.length} quyền theo SRS mục 3.4)</h2></div><div style="overflow-x:auto"><table class="t"><thead><tr><th>Nhóm module</th><th>Quyền</th>${rolesSorted().map(x => `<th style="text-align:center">${esc(x.name)}</th>`).join('')}</tr></thead><tbody>
+  <div class="card"><div class="hd"><h2>Ma trận quyền</h2></div><div style="overflow-x:auto"><table class="t"><thead><tr><th>Nhóm module</th><th>Quyền</th>${rolesSorted().map(x => `<th style="text-align:center">${esc(x.name)}</th>`).join('')}</tr></thead><tbody>
   ${PERMS.map(g => g.items.map((it,k) => `<tr>${k?'':`<td rowspan="${g.items.length}" class="small"><b>${esc(g.g)}</b></td>`}<td class="small">${esc(it[1])}</td>${rolesSorted().map(x => `<td style="text-align:center">${x.perms.includes(it[0])?'<span style="color:var(--ok);font-weight:700" aria-label="Có">✓</span>':'<span class="muted" aria-label="Không">–</span>'}</td>`).join('')}</tr>`).join('')).join('')}
   </tbody></table></div></div>`;
 }
