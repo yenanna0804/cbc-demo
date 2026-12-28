@@ -859,6 +859,7 @@ function migrate(){
     S.priorities.forEach(p => p.active = true);
   }
   S.templates.forEach(t => { delete t.mi; });
+  S.priorities.sort((a,b) => a.mi - b.mi);
   if (!S.seed45){ S.seed45 = 1; const f = S.cells.filter(c => (XA(c.xaId)||{}).code === 'DNG001')[3]; /* 1 trạm chưa có toạ độ (minh hoạ SRS 4.5.3) */
     if (f) S.cells.forEach(c => { if (c.enb === f.enb && c.tech === f.tech) c.lon = c.lat = null; }); }
   const st = S.settings; if (st.cmdWait == null) st.cmdWait = 5; if (st.cmdResend == null) st.cmdResend = 2; delete st.retryMax; delete st.retrySend; if (st.otpBroadcast == null) st.otpBroadcast = true; if (st.simFail == null) st.simFail = 2;
@@ -949,7 +950,7 @@ const NAV = [
   {g:'Quản lý mẫu tin', roles:['SO','PD','QT']},
   {p:['tpl.view'], h:'#/templates', n:'templates', t:'Thư viện mẫu tin', ic:'☰', roles:['SO','PD','QT']},
   {g:'Quản lý danh mục', roles:['QT']},
-  {p:['DM_CMAS_XEM_DS'], h:'#/catalog/priorities', n:'catalog', tab:'priorities', t:'Mức độ ưu tiên (CMAS)', ic:'!', roles:['QT']},
+  {p:['DM_CMAS_XEM_DS'], h:'#/catalog/priorities', n:'catalog', tab:'priorities', t:'Mức ưu tiên CMAS', ic:'!', roles:['QT']},
   {p:['DM_CELL_TRA_CUU'], h:'#/catalog/cells', n:'catalog', tab:'cells', t:'Danh sách Cell', ic:'⇄', roles:['QT'], also:['areas']},
   {g:'Quản trị người dùng', roles:['QT']},
   {p:['user.manage','role.manage'], h:'#/users', n:'users', t:'Tài khoản & vai trò', ic:'👤', roles:['QT']},
@@ -1884,7 +1885,7 @@ let cellFilter = {q:'', prov:'', xa:'', tech:'', mme:'', st:'all', page:1};
 const CELL_PG_SIZE = 20;
 function viewCatalog(r){
   const tab = r.tab === 'areas' ? 'cells' : r.tab;
-  const title = {priorities:'Mức độ ưu tiên (CMAS)', cells:'Danh sách Cell'}[tab] || 'Danh sách Cell';
+  const title = {priorities:'Mức ưu tiên CMAS', cells:'Danh sách Cell'}[tab] || 'Danh sách Cell';
   let body = '';
   if (tab === 'cells'){
     const xaList = cellFilter.prov ? S.xas.filter(x => x.provinceId === cellFilter.prov) : S.xas;
@@ -1928,7 +1929,7 @@ function viewCatalog(r){
     : `<div class="empty">Không có dữ liệu Cell phù hợp.</div>`}</div>`;
   } else {
     body = `<div class="card" style="overflow-x:auto"><table class="t"><thead><tr><th style="width:52px">STT</th><th>Tên mức ưu tiên</th><th style="white-space:nowrap">Message ID chính</th><th style="white-space:nowrap">Message ID phụ</th><th style="white-space:nowrap">Trạng thái</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>
-      ${S.priorities.map((p,i) => { const isDef = p.mi == S.settings.priority, noOff = p.active && (isDef || p.mi == 4370); return `<tr><td>${i+1}</td><td><b>${esc(p.vi)}</b>${isDef?' <span class="badge b-role">Mặc định</span>':''}</td><td class="mono">${p.mi}</td><td class="mono">${p.mi2||'–'}</td><td style="white-space:nowrap">${p.active?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td><td style="text-align:right;white-space:nowrap">${noOff?'<span class="small muted">–</span>':`<button class="btn sm ${p.active?'danger':''}" data-act="priToggle" data-id="${p.mi}">${p.active?'Ngừng hoạt động':'Hoạt động'}</button>`}</td></tr>`; }).join('')}
+      ${S.priorities.map((p,i) => { const isDef = p.mi == S.settings.priority, noBtn = !hp('DM_CMAS_TRANG_THAI') || (p.active && (isDef || p.mi == 4370)); return `<tr><td>${i+1}</td><td><b>${esc(p.vi)}</b>${isDef?' <span class="badge b-role">Mặc định</span>':''}</td><td class="mono">${p.mi}</td><td class="mono">${p.mi2||'–'}</td><td style="white-space:nowrap">${p.active?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td><td style="text-align:right;white-space:nowrap">${noBtn?'<span class="small muted">–</span>':`<button class="btn sm ${p.active?'danger':''}" data-act="priToggle" data-id="${p.mi}">${p.active?'Ngừng hoạt động':'Hoạt động'}</button>`}</td></tr>`; }).join('')}
     </tbody></table></div>`;
   }
   return `<div class="ph"><h1>${title}</h1>${tab==='cells'?`<span class="sub">Dữ liệu đồng bộ từ VNPT Net · Chỉ tra cứu</span>`:''}</div>${body}`;
