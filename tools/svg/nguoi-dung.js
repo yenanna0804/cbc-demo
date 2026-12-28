@@ -76,6 +76,11 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await goHash('#/users/accounts');
   await full('1-01-danh-sach-tai-khoan', 'Danh sách tài khoản (hiển thị nhiều vai trò, trạng thái Hoạt động / Tạm khoá kèm hạn / Đã khoá kèm lý do, bộ lọc & nút Xoá lọc)', G1, { alsoRoot: '60-tai-khoan-va-phan-quyen.svg', png: '/tmp/verify_461_accounts.png' });
 
+  // 1-01b: dropdown Vai trò ở khung lọc đang mở
+  await p.click('#ufRoleBtn'); await p.waitForTimeout(150);
+  await full('1-01b-danh-sach-tai-khoan-loc-vai-tro', 'Danh sách tài khoản khi mở dropdown Vai trò ở khung lọc (Chưa phân quyền và các vai trò)', G1);
+  await p.click('#ufRoleBtn'); await p.waitForTimeout(100);
+
   // 1-02: 4.6.2 Thêm tài khoản
   await p.click('[data-act=userEdit]:not([data-id])'); await p.waitForTimeout(200);
   await full('1-02-them-tai-khoan', 'Hộp thoại Thêm tài khoản (Vai trò là danh sách chọn, chưa mở)', G1, { alsoRoot: '61-popup-them-sua-tai-khoan.svg', png: '/tmp/verify_462_user_add.png' });
