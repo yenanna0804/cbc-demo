@@ -2316,7 +2316,7 @@ function importFile(file){
     const data = rows.slice(1).map((r,i) => ({r, row:i+2})).filter(x => x.r.some(v => String(v).trim()));
     if (!data.length) return bad('File không có dữ liệu.');
     const hdr = rows[0].map(x => String(x).trim().toLowerCase()), miss = USER_COLS.slice(0,4).filter(c => !hdr.includes(c));
-    if (miss.length) return bad(`Thiếu cột bắt buộc: ${miss.join(', ')}. Dùng đúng file mẫu.`);
+    if (miss.length) return bad(`Thiếu cột bắt buộc: ${miss.join(', ')}.`);
     const seen = {};
     IMP = data.map(({r, row}) => {
       const g = c => { const k = hdr.indexOf(c); return k < 0 ? '' : String(r[k]??'').trim(); };
