@@ -2397,11 +2397,15 @@ function roleEditSave(id){
     const x = {id:uid('R'), name, desc, system:false, perms:[]}; S.roles.push(x);
     log('Quản trị người dùng','Thêm vai trò', name, 'Thông tin', null, 'Vai trò', x.id);
     save(); closeModal(); toast(`Đã thêm vai trò ${name}.`, 'ok'); render();
-    if (hp('QT_VT_GAN_QUYEN')) permForm(x);
+    if (hp('QT_VT_GAN_QUYEN')) permForm(x.id);
   }
 }
 let __permRoleId = '';
-function permForm(x){
+// SRS 4.6.11
+function permForm(id){
+  if (!hp('QT_VT_GAN_QUYEN')) return stopWith('Bạn không có quyền thực hiện chức năng này.');
+  const x = RO(id);
+  if (!x || !freshRow('roles', id)) return stopWith(NO_ROLE);
   __permRoleId = x.id;
   const cnt = S.users.filter(u => userRoles(u).includes(x.id)).length;
   modal(`Gán quyền: ${esc(x.name)}`, `<p class="small muted" style="margin-top:0">Vai trò: <b>${esc(x.name)}</b> – áp dụng ngay cho ${cnt} tài khoản đang thuộc vai trò này.</p>
@@ -2441,11 +2445,14 @@ function permWarn(){
   b.innerHTML = ps.some(p => ['BT_TAO','BT_SUA','BT_GUI_DUYET','BT_CAP_NHAT'].includes(p)) && ps.some(p => ['BT_DUYET_PHAT','BT_DUYET_CAP_NHAT'].includes(p)) ? '<div class="alert warn">Vai trò có cả quyền soạn/gửi duyệt và quyền phê duyệt bản tin. Hệ thống vẫn chặn người dùng tự duyệt bản tin do chính mình soạn hoặc sửa.</div>' : '';
 }
 function permSave(id){
-  if (!freshRow('roles', id)) return stopWith(NO_ROLE);
-  const x = RO(id); let ps = permChecked();
+  if (!hp('QT_VT_GAN_QUYEN')) return stopWith('Bạn không có quyền thực hiện chức năng này.');
+  let ps = permChecked();
   if (!ps.length) return errBox('#permErr', ['Chọn ít nhất 1 quyền.']);
-  ps.forEach(p => (PERM_DEP[p]||[]).forEach(d => { if (!ps.includes(d)) ps.push(d); }));
+  const miss = PERM_ALL.filter(d => !ps.includes(d) && ps.some(p => (PERM_DEP[p]||[]).includes(d)));
+  if (miss.length) return errBox('#permErr', [`Thiếu quyền phụ thuộc: ${miss.map(p => PERM_NAME[p]).join(', ')}.`]);
   if (id==='QT' && ADMIN_LOCK.some(p => !ps.includes(p))) return errBox('#permErr', [`Vai trò Quản trị hệ thống phải có đủ các quyền: ${ADMIN_LOCK.map(p => PERM_NAME[p]).join(', ')}.`]);
+  if (!freshRow('roles', id)) return stopWith(NO_ROLE);
+  const x = RO(id);
   ps = PERM_ALL.filter(p => ps.includes(p));
   const add = ps.filter(p => !x.perms.includes(p)), del = x.perms.filter(p => !ps.includes(p));
   if (!add.length && !del.length){ $('#permErr').innerHTML = ''; return toast('Không có thay đổi để lưu.'); }
@@ -2894,7 +2901,7 @@ const A = {
     roleEditForm(x);
   },
   roleEditSave(el){ roleEditSave(el.dataset.id); },
-  rolePerm(el){ permForm(RO(el.dataset.id)); },
+  rolePerm(el){ permForm(el.dataset.id); },
   rolePermSave(el){ permSave(el.dataset.id); },
   roleDel(el){ roleDelForm(el.dataset.id); },
   roleDelSave(el){ roleDelSave(el.dataset.id); },
