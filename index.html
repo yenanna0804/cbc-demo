@@ -1811,10 +1811,19 @@ function viewTemplates(){
     <div class="row" style="min-width:auto;align-items:flex-end;gap:8px;padding-bottom:14px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="tplClear">Xoá lọc</button></div></form></div></div>
   <div class="card">${pageRows.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th style="white-space:nowrap">Mã mẫu</th><th style="min-width:110px">Nhóm tình huống</th><th style="min-width:120px">Tiêu đề</th><th style="min-width:200px">Nội dung</th>${admin?'<th style="white-space:nowrap">Trạng thái</th>':''}<th style="white-space:nowrap;text-align:right">Thao tác</th></tr></thead><tbody>
     ${pageRows.map((t,i) => `<tr><td>${start+i+1}</td><td class="mono small" style="white-space:nowrap">${esc(t.code)}</td><td class="small">${esc(t.group)}</td><td class="small"><b>${esc(t.header)}</b></td><td class="small">${esc(t.body).replace(/\{([^{}]+)\}/g,'<span class="var">{$1}</span>')}</td>${admin?`<td style="white-space:nowrap">${t.active!==false?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td>`:''}
-      <td style="text-align:right;white-space:nowrap"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${canView?`<button class="btn sm" data-act="tplView" data-id="${t.id}">Xem</button>`:''}${canEdit?`<button class="btn sm" data-act="tplEdit" data-id="${t.id}">Sửa</button>`:''}${canSt?`<button class="btn sm ${t.active!==false?'danger':''}" data-act="tplToggle" data-id="${t.id}">${t.active!==false?'Ngừng hoạt động':'Hoạt động'}</button>`:''}</div></td></tr>`).join('')}
+      <td style="text-align:right;white-space:nowrap"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${canView?`<button class="btn sm" data-act="tplView" data-id="${t.id}">Xem</button>`:''}${canEdit?`<button class="btn sm" data-act="tplEdit" data-id="${t.id}">Sửa</button>`:''}${canSt?`<button class="btn sm ${t.active!==false?'danger':''}" data-act="tplToggle" data-id="${t.id}" data-from="${t.active!==false?'ACTIVE':'INACTIVE'}">${t.active!==false?'Ngừng hoạt động':'Hoạt động'}</button>`:''}</div></td></tr>`).join('')}
     </tbody></table></div>
     ${total > TPL_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${tplFilter.page}/${pages} · Hiển thị ${pageRows.length}/${total} mẫu (20 mẫu/trang)</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="tplPage" data-p="${tplFilter.page-1}" ${tplFilter.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="tplPage" data-p="${tplFilter.page+1}" ${tplFilter.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}`
     : `<div class="empty">Không có mẫu tin phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>`}</div>`;
+}
+/* Kiểm tra trước khi đổi trạng thái mẫu tin (SRS 4.4.5). data-from = trạng thái lúc hiện nút. */
+function tplStCheck(el){
+  const t = S.templates.find(x => x.id===el.dataset.id);
+  const e = !hp('DM_MAU_TIN_TRANG_THAI') ? 'Bạn không có quyền thực hiện chức năng này.'
+    : !t ? 'Mẫu tin không tồn tại.'
+    : (t.active !== false ? 'ACTIVE' : 'INACTIVE') !== el.dataset.from ? 'Mẫu tin đã đổi trạng thái, không cập nhật được.' : '';
+  if (e){ closeModal(); toast(e, 'err'); render(); }
+  return !e;
 }
 function tplViewModal(t){
   if (!t){ toast('Mẫu tin không tồn tại.', 'err'); return render(); }
@@ -2696,19 +2705,17 @@ const A = {
     if (!confirm(`Xoá ${x.name}?${n ? `\nDữ liệu ánh xạ ${n} Cell ID của xã này cũng bị xoá.` : ''}`)) return;
     S.xas = S.xas.filter(y => y !== x); S.cells = S.cells.filter(c => c.xaId !== x.id); log('Danh mục','Xoá xã', `${x.name}${n?` · ${n} cell`:''}`); save(); render(); },
   tplToggle(el){
-    const t = S.templates.find(x => x.id===el.dataset.id);
-    if (!t){ toast('Mẫu tin không tồn tại.', 'err'); return render(); }
-    const isAct = t.active !== false;
-    modal(isAct ? `Ngừng hoạt động mẫu tin ${esc(t.code)}` : `Kích hoạt mẫu tin ${esc(t.code)}`,
+    if (!tplStCheck(el)) return;
+    const t = S.templates.find(x => x.id===el.dataset.id), isAct = t.active !== false;
+    modal(isAct ? `Ngừng hoạt động mẫu tin ${esc(t.code)}` : `Chuyển mẫu tin ${esc(t.code)} sang Hoạt động`,
       `<div class="alert info">${isAct ? `Mẫu tin ${esc(t.code)} sẽ chuyển sang trạng thái Ngừng hoạt động và không hiển thị khi tạo bản tin mới. Các bản tin đã tạo từ mẫu này không bị ảnh hưởng.` : `Mẫu tin ${esc(t.code)} sẽ chuyển sang trạng thái Hoạt động và hiển thị lại khi tạo bản tin mới.`}</div>`,
-      `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn ${isAct?'dangerfill':'pri'}" data-act="tplToggleOk" data-id="${t.id}">Xác nhận</button>`);
+      `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn ${isAct?'dangerfill':'pri'}" data-act="tplToggleOk" data-id="${t.id}" data-from="${isAct?'ACTIVE':'INACTIVE'}">Xác nhận</button>`);
   },
   tplToggleOk(el){
-    const t = S.templates.find(x => x.id===el.dataset.id);
-    if (!t){ closeModal(); toast('Mẫu tin không tồn tại.', 'err'); return render(); }
-    const wasAct = t.active !== false;
+    if (!tplStCheck(el)) return;
+    const t = S.templates.find(x => x.id===el.dataset.id), wasAct = t.active !== false;
     t.active = !wasAct;
-    log('Quản lý mẫu tin', 'Cập nhật trạng thái mẫu tin', `${t.code} · ${wasAct?'Hoạt động -> Ngừng hoạt động':'Ngừng hoạt động -> Hoạt động'}`, 'Thông tin');
+    log('Quản lý mẫu tin', 'Cập nhật trạng thái mẫu tin', wasAct ? 'Hoạt động → Ngừng hoạt động' : 'Ngừng hoạt động → Hoạt động', 'Thông tin', null, 'Mẫu tin', t.code);
     save(); closeModal(); toast(`Đã cập nhật trạng thái mẫu tin ${t.code}.`, 'ok'); render();
   },
   tplPage(el){ const p = Number(el.dataset.p); if (p >= 1){ tplFilter.page = p; render(); window.scrollTo(0,0); } },
