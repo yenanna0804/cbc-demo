@@ -2882,7 +2882,12 @@ const A = {
   settingsReset(){ SET_ERR = {}; SET_RAW = {}; render(); },
   userImportTpl(){ importTpl(); },
   userImportSave(){ importSave(); },
-  roleEdit(el){ roleEditForm(el.dataset.id ? RO(el.dataset.id) : null); },
+  roleEdit(el){
+    const id = el.dataset.id; if (!id) return roleEditForm(null);
+    const x = RO(id);
+    if (!x || !freshRow('roles', id)) return stopWith(NO_ROLE);
+    roleEditForm(x);
+  },
   roleEditSave(el){ roleEditSave(el.dataset.id); },
   rolePerm(el){ permForm(RO(el.dataset.id)); },
   rolePermSave(el){ permSave(el.dataset.id); },
