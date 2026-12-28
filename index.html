@@ -675,9 +675,22 @@ function mlog(m, act, note='', level='Thông tin', why='', by){
 }
 
 /* ---------- phiên ---------- */
-function loadSession(){ try{ const s = JSON.parse(lsGet(LS_SES)||'null'); if (s && S.users.find(u => u.id===s.uid && u.status==='active')) { me = S.users.find(u => u.id===s.uid); } }catch(e){} }
+let sesAt = 0; // lúc bắt đầu phiên của thẻ trình duyệt này
+function loadSession(){ try{ const s = JSON.parse(lsGet(LS_SES)||'null'), u = s && S.users.find(u => u.id===s.uid && u.status==='active'); if (u && !(u.sesEndAt > s.at)){ me = u; sesAt = s.at; } }catch(e){} }
 /* Đổi phiên đăng nhập thì bộ lọc danh sách về mặc định (SRS 4.2.1, 4.3.1) */
-function setSession(u){ me = u; resetListFilters(); if (u) lsSet(LS_SES, JSON.stringify({uid:u.id, at:now()})); else lsDel(LS_SES); }
+function setSession(u){ me = u; resetListFilters(); sesAt = u ? now() : 0; if (u) lsSet(LS_SES, JSON.stringify({uid:u.id, at:sesAt})); else lsDel(LS_SES); }
+/* SRS 4.1.1 Thông báo lỗi TH3, TH4: phiên hết hạn hoặc bị hệ thống đăng xuất (khoá, đặt lại mật khẩu, đổi mật khẩu ở nơi khác) thì về màn hình Đăng nhập kèm báo lỗi */
+function sessionCheck(){
+  if (!me) return true;
+  const fr = freshRow('users', me.id), ended = !!fr && (fr.status !== 'active' || fr.sesEndAt > sesAt), idle = now() - lastAct > S.settings.sessionTimeout*60e3;
+  if (!ended && !idle) return true;
+  let own = true; try{ const o = JSON.parse(lsGet(LS_SES)||'null'); own = !o || (o.uid === me.id && o.at <= sesAt); }catch(e){}
+  if (own) setSession(null); else { me = null; resetListFilters(); }   // thẻ khác đang có phiên mới hơn hoặc của tài khoản khác: giữ phiên đó
+  if (ended) Object.assign(S.users.find(u => u.id===fr.id) || {}, fr);
+  F = null; otpCtx = null; smsHide(); closeModal();
+  loginStep = {u:null, err: ended ? 'Phiên đăng nhập đã kết thúc. Đăng nhập lại.' : 'Phiên đăng nhập đã hết hạn. Đăng nhập lại.'};
+  render(); return false;
+}
 const isRole = (...r) => me && r.includes(me.role); /* giữ cho tương thích, kiểm tra quyền dùng hp() */
 
 /* ---------- toast, modal, sms ---------- */
@@ -1059,10 +1072,11 @@ function loginLeft(){
 }
 function doLogin(fd){
   const un = (fd.get('username')||'').trim(), pw = fd.get('password')||'';
-  if (!un || !pw){ loginStep.err = 'Nhập tên đăng nhập và mật khẩu.'; return render(); }
   const GEN = 'Tên đăng nhập hoặc mật khẩu không đúng.', ST = S.settings, t = now();
   const u = S.users.find(x => x.username.toLowerCase() === un.toLowerCase());
-  const fail = why => { alog('Đăng nhập thất bại', u, u ? '' : `Tên đăng nhập: ${un}`, 'Cảnh báo', why); save(); };
+  const fail = why => { alog('Đăng nhập thất bại', u, u || !un ? '' : `Tên đăng nhập: ${un}`, 'Cảnh báo', why); save(); };
+  if (ST.ipLimit && !(ST.ipRange||'').split('\n').some(x => x.trim() && ipIn(MY_IP, x.trim()))){ fail('Địa chỉ IP không được phép'); loginStep.err = 'Địa chỉ IP không được phép truy cập. Liên hệ Quản trị hệ thống.'; return render(); }
+  if (!un || !pw){ loginStep.err = 'Nhập tên đăng nhập và mật khẩu.'; return render(); }
   if (!u){ fail('Tên đăng nhập không tồn tại'); loginStep.err = GEN; return render(); }
   const tmpLocked = u.tmpLockUntil && u.tmpLockUntil > t;
   if (u.tmpLockUntil && !tmpLocked && u.status === 'active'){ u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; alog('Tự mở khoá tài khoản', u); }
@@ -1197,7 +1211,7 @@ function viewMessages(){
     <span class="small muted">Trang ${f.page}/${pages} · Hiển thị ${pageList.length}/${total} bản tin (${MSG_PG_SIZE} bản tin/trang)</span>
     <div class="row" style="gap:6px">
       <button type="button" class="btn sm" data-act="mfPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button>
-      ${Array.from({length:pages},(_,i)=>i+1).map(p=>`<button type="button" class="btn sm ${p===f.page?'pri':''}" data-act="mfPage" data-p="${p}">${p}</button>`).join('')}
+      ${pgNums('mfPage', f.page, pages)}
       <button type="button" class="btn sm" data-act="mfPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button>
     </div>
   </div>` : `<div class="empty">Không có bản tin phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>`}</div>`;
@@ -1449,7 +1463,7 @@ let detState = {id:null, roundNo:null, resSts:[], cellPage:1, logPage:1, rndPage
 function detPage(list, key){
   const pages = Math.max(1, Math.ceil(list.length / MSG_PG_SIZE)), p = detState[key] = Math.min(Math.max(1, detState[key]), pages);
   const btn = (to, off, t) => `<button type="button" class="btn sm" data-act="detPg" data-key="${key}" data-p="${to}" ${off?'disabled':''}>${t}</button>`;
-  return {rows: list.slice((p-1)*MSG_PG_SIZE, p*MSG_PG_SIZE), bar: list.length > MSG_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${p}/${pages} · ${list.length} bản ghi</span><div class="row" style="gap:6px">${btn(p-1, p<=1, 'Trước')}${btn(p+1, p>=pages, 'Sau')}</div></div>` : ''};
+  return {rows: list.slice((p-1)*MSG_PG_SIZE, p*MSG_PG_SIZE), bar: list.length ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${p}/${pages} · ${list.length} bản ghi</span><div class="row" style="gap:6px">${btn(p-1, p<=1, 'Trước')}${pgNums('detPg', p, pages, key)}${btn(p+1, p>=pages, 'Sau')}</div></div>` : ''};
 }
 const CELL_RES_ORDER = ['ok','fail','pending','unknown'];
 const CELL_RES_LABEL = {ok:'Thành công', fail:'Lỗi', pending:'Chờ phản hồi', unknown:'Không xác định'};
@@ -1570,6 +1584,7 @@ function resultCard(m){
       <span class="small muted">Trang ${detState.cellPage}/${cPages} · Hiển thị ${cPageList.length}/${cTotal} cell (${MSG_PG_SIZE} cell/trang)</span>
       <div class="row" style="gap:6px">
         <button type="button" class="btn sm" data-act="detCellPage" data-p="${detState.cellPage-1}" ${detState.cellPage<=1?'disabled':''}>Trước</button>
+        ${pgNums('detCellPage', detState.cellPage, cPages)}
         <button type="button" class="btn sm" data-act="detCellPage" data-p="${detState.cellPage+1}" ${detState.cellPage>=cPages?'disabled':''}>Sau</button>
       </div>
     </div>` : `<div class="empty">Không có cell phù hợp. Kiểm tra lại bộ lọc.</div>`}
@@ -1719,7 +1734,7 @@ function viewReportList(){
     return `<tr class="click" data-act="repPick" data-id="${x.id}"><td class="num small">${start+i+1}</td><td class="mono small">${x.code}</td><td><b>${esc(x.campaign)}</b><div class="small muted">${esc(x.docNo||'')}</div></td><td class="small" style="white-space:nowrap">${fmtHM(d.startAt)}</td><td class="small">${esc(areaText(x.areas))}</td>
     <td class="num small">${nf(d.enbOk)}/${nf(d.enbAll)}</td><td class="num small">${nf(st.ok)}/${nf(st.total)}</td><td class="num"><b>${pct(st.rate)}</b></td><td>${badge(x.status)}</td></tr>`; }).join('')}
   </tbody></table></div>
-  ${total > REP_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · ${nf(total)} chiến dịch</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="repPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="repPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}` : `<div class="empty">Không có chiến dịch phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>`}</div>`;
+  ${total ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · ${nf(total)} chiến dịch</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="repPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button>${pgNums('repPage', f.page, pages)}<button type="button" class="btn sm" data-act="repPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}` : `<div class="empty">Không có chiến dịch phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>`}</div>`;
 }
 /* Khung 1, Khung 2: phần số liệu được tự động cập nhật khi Đang phát */
 function repTop(m){
@@ -1756,7 +1771,7 @@ function viewReport(m){
         <div class="cbx-pan" id="repResPan" hidden><div class="cbx-list" id="repResList" role="listbox">${repResListHtml()}</div></div></div>
       <input type="text" id="cellQ" autocomplete="off" placeholder="Tìm mã cell, cell name, trạm, xã…" value="${esc(window.__cellQ||'')}" style="width:240px"></div>
     <div style="overflow:auto"><table class="t"><thead><tr><th class="num">STT</th><th>Cell name</th><th>Mã cell</th><th>Trạm</th><th>Xã/Phường</th><th>Kết quả</th><th style="white-space:nowrap">Thời điểm phản hồi</th></tr></thead><tbody id="cellTb">${cr.rows}</tbody></table></div>
-    <div id="cellPg">${cr.n > REP_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${cr.page}/${cr.pages} · ${nf(cr.n)} cell</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="repCellPage" data-p="${cr.page-1}" ${cr.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="repCellPage" data-p="${cr.page+1}" ${cr.page>=cr.pages?'disabled':''}>Sau</button></div></div>` : ''}</div></div>
+    <div id="cellPg">${cr.n ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${cr.page}/${cr.pages} · ${nf(cr.n)} cell</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="repCellPage" data-p="${cr.page-1}" ${cr.page<=1?'disabled':''}>Trước</button>${pgNums('repCellPage', cr.page, cr.pages)}<button type="button" class="btn sm" data-act="repCellPage" data-p="${cr.page+1}" ${cr.page>=cr.pages?'disabled':''}>Sau</button></div></div>` : ''}</div></div>
 `;
 }
 function csv(rows){ return '﻿' + rows.map(r => r.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n'); }
@@ -1814,7 +1829,7 @@ function viewTemplates(){
     ${pageRows.map((t,i) => `<tr><td>${start+i+1}</td><td class="mono small" style="white-space:nowrap">${esc(t.code)}</td><td class="small">${esc(t.group)}</td><td class="small"><b>${esc(t.header)}</b></td><td class="small">${esc(t.body).replace(/\{([^{}]+)\}/g,'<span class="var">{$1}</span>')}</td>${admin?`<td style="white-space:nowrap">${t.active!==false?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td>`:''}
       <td style="text-align:right;white-space:nowrap"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${canView?`<button class="btn sm" data-act="tplView" data-id="${t.id}">Xem</button>`:''}${canEdit?`<button class="btn sm" data-act="tplEdit" data-id="${t.id}">Sửa</button>`:''}${canSt?`<button class="btn sm ${t.active!==false?'danger':''}" data-act="tplToggle" data-id="${t.id}" data-from="${t.active!==false?'ACTIVE':'INACTIVE'}">${t.active!==false?'Ngừng hoạt động':'Hoạt động'}</button>`:''}</div></td></tr>`).join('')}
     </tbody></table></div>
-    ${total > TPL_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${tplFilter.page}/${pages} · Hiển thị ${pageRows.length}/${total} mẫu (20 mẫu/trang)</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="tplPage" data-p="${tplFilter.page-1}" ${tplFilter.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="tplPage" data-p="${tplFilter.page+1}" ${tplFilter.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}`
+    ${total ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${tplFilter.page}/${pages} · Hiển thị ${pageRows.length}/${total} mẫu (20 mẫu/trang)</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="tplPage" data-p="${tplFilter.page-1}" ${tplFilter.page<=1?'disabled':''}>Trước</button>${pgNums('tplPage', tplFilter.page, pages)}<button type="button" class="btn sm" data-act="tplPage" data-p="${tplFilter.page+1}" ${tplFilter.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}`
     : `<div class="empty">Không có mẫu tin phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>`}</div>`;
 }
 /* Kiểm tra mức ưu tiên (SRS 4.5.2), dùng khi mở hộp thoại và khi xác nhận. data-was = trạng thái lúc hiện nút.
@@ -1957,7 +1972,7 @@ function viewCatalog(r){
     </tr></thead><tbody>
       ${pageRows.map((x,i) => `<tr><td>${start+i+1}</td><td class="small">${orDash(x.mmeVendor)}</td><td class="mono small">${orDash(x.mmeNames.join(', '))}</td><td class="mono small" style="white-space:nowrap">${orDash(x.c.enbName)}</td><td class="mono small" style="white-space:nowrap">${orDash(x.c.cellName)}</td><td class="small">${orDash(x.c.vendor)}</td><td class="mono small">${x.c.enb}</td><td class="mono small">${x.c.cid}</td><td class="small">${esc(x.c.tech)}</td><td class="mono small">${orDash(x.c.lon)}</td><td class="mono small">${orDash(x.c.lat)}</td><td class="mono small">${esc(x.xa.code)}</td><td class="mono small">${esc(x.prov.code)}</td><td class="small">${esc(x.xa.name)}</td><td class="small">${esc(x.prov.name)}</td><td style="white-space:nowrap">${x.active?'<span class="badge b-broadcasting">Đang dùng</span>':'<span class="badge b-cancelled">Ngừng dùng</span>'}</td></tr>`).join('')}
     </tbody></table></div>
-    ${total > CELL_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · Hiển thị ${pageRows.length}/${nf(total)} cell (20 cell/trang)</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="cellPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="cellPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}`
+    ${total ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · Hiển thị ${pageRows.length}/${nf(total)} cell (20 cell/trang)</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="cellPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button>${pgNums('cellPage', f.page, pages)}<button type="button" class="btn sm" data-act="cellPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}`
     : `<div class="empty">Không có Cell phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>`}</div>`;
   } else {
     body = `<div class="card" style="overflow-x:auto"><table class="t"><thead><tr><th style="width:52px">STT</th><th>Tên mức ưu tiên</th><th style="white-space:nowrap">Message ID chính</th><th style="white-space:nowrap">Message ID phụ</th><th style="white-space:nowrap">Trạng thái</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>
@@ -2160,7 +2175,7 @@ function viewAccounts(){
     <td>${st(u)}</td><td class="small" style="white-space:nowrap">${fmtHM(u.createdAt)}</td>
     <td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${hp('QT_TK_SUA')?`<button class="btn sm" data-act="userEdit" data-id="${u.id}">Sửa</button>`:''}${hp('QT_TK_DAT_LAI_MK') && u.id!==me.id?`<button class="btn sm" data-act="userReset" data-id="${u.id}">Đặt lại mật khẩu</button>`:''}${hp('QT_TK_KHOA') && u.status==='active' && u.tmpLockUntil > now() ? `<button class="btn sm" data-act="userTmpUnlock" data-id="${u.id}">Mở tạm khoá</button>` : ''}${hp('QT_TK_KHOA') && u.id!==me.id?`<button class="btn sm ${u.status==='active'?'danger':''}" data-act="userToggle" data-id="${u.id}" data-do="${u.status==='active'?'lock':'unlock'}">${u.status==='active'?'Khoá':'Mở khoá'}</button>`:''}</div></td></tr>`; }).join('')}
   </tbody></table></div>
-  ${total > USER_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · ${nf(total)} tài khoản</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="userPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="userPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}` : '<div class="empty">Không có tài khoản phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>'}</div>`;
+  ${total ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · ${nf(total)} tài khoản</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="userPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button>${pgNums('userPage', f.page, pages)}<button type="button" class="btn sm" data-act="userPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}` : '<div class="empty">Không có tài khoản phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>'}</div>`;
 }
 function roleDdLabel(ids){ return ids.length ? esc(rolesByName().filter(x => ids.includes(x.id)).map(x => x.name).join(', ')) : '— Chọn vai trò —'; }
 function roleDd(ids, self){
@@ -2245,7 +2260,7 @@ function lockSave(id, act){
   if (act==='lock' && !why) return errBox('#lockErr', ['Nhập lý do khoá.']);
   if (why.length > 200) return errBox('#lockErr', ['Lý do khoá không vượt quá 200 ký tự.']);
   const u = accCheck(id, act); if (!u) return;
-  if (act==='lock'){ u.status = 'locked'; u.lockReason = why; }
+  if (act==='lock'){ u.status = 'locked'; u.lockReason = why; u.sesEndAt = now(); }
   else { if (act==='unlock'){ u.status = 'active'; u.lockReason = ''; } u.failLogin = 0; u.pwFails = 0; u.pwFailFirst = 0; u.tmpLockUntil = 0; }
   const ten = {lock:'Khoá tài khoản', unlock:'Mở khoá tài khoản', tmp:'Mở tạm khoá tài khoản'}[act];
   log('Quản trị người dùng', ten, act==='lock' ? `${u.username} – ${why}` : u.username, 'Quan trọng', null, 'Tài khoản', u.id);
@@ -2267,7 +2282,7 @@ function resetForm(id){
 }
 function resetSave(id){
   const u = resetCheck(id); if (!u) return;
-  u.password = DEF_PW; u.failLogin = 0; u.pwFails = 0; u.pwFailFirst = 0; u.tmpLockUntil = 0;
+  u.password = DEF_PW; u.sesEndAt = now(); u.failLogin = 0; u.pwFails = 0; u.pwFailFirst = 0; u.tmpLockUntil = 0;
   log('Quản trị người dùng','Đặt lại mật khẩu', u.username, 'Quan trọng', null, 'Tài khoản', u.id);
   save(); closeModal(); render(); toast(`Đã đặt lại mật khẩu tài khoản ${u.username}. Mật khẩu mặc định: ${DEF_PW}`, 'ok');
 }
@@ -2286,7 +2301,8 @@ function pwSave(){
     : p1 === p0 ? 'Mật khẩu mới phải khác mật khẩu hiện tại.'
     : p1 !== p2 ? 'Mật khẩu nhập lại không khớp.' : '';
   if (err) return errBox('#pwErr', [err]);
-  me.password = p1; log('Truy cập','Đổi mật khẩu', me.username, 'Quan trọng', null, 'Tài khoản', me.id); save(); closeModal(); toast('Đã đổi mật khẩu.', 'ok');
+  me.password = p1; me.sesEndAt = now(); sesAt = me.sesEndAt; lsSet(LS_SES, JSON.stringify({uid:me.id, at:sesAt})); // phiên khác bị đăng xuất, phiên này giữ nguyên
+  log('Truy cập','Đổi mật khẩu', me.username, 'Quan trọng', null, 'Tài khoản', me.id); save(); closeModal(); toast('Đã đổi mật khẩu.', 'ok');
 }
 /* import tài khoản (SRS 4.6.6). IMP: các dòng có dữ liệu của file đang chọn, null khi chưa có file hoặc file có báo lỗi */
 let IMP = null;
@@ -2489,9 +2505,9 @@ let logFilter = defaultLogFilter(), logApplied = defaultLogFilter();
 const LOG_PG_SIZE = 20;
 const LOG_GROUPS = ['Truy cập','Quản lý bản tin','Theo dõi và báo cáo','Quản lý mẫu tin','Quản lý danh mục','Quản trị người dùng','Quản trị hệ thống'];
 /* Nút chọn trực tiếp số trang: trang đầu, trang cuối và 2 trang mỗi bên của trang hiện tại */
-function pgNums(act, page, pages){
+function pgNums(act, page, pages, key){
   const ns = Array.from({length:pages}, (_, i) => i + 1).filter(p => p === 1 || p === pages || Math.abs(p - page) <= 2);
-  return ns.map((p, i) => `${i && p - ns[i-1] > 1 ? '<span class="small muted">…</span>' : ''}<button type="button" class="btn sm ${p===page?'pri':''}" data-act="${act}" data-p="${p}">${p}</button>`).join('');
+  return ns.map((p, i) => `${i && p - ns[i-1] > 1 ? '<span class="small muted">…</span>' : ''}<button type="button" class="btn sm ${p===page?'pri':''}" data-act="${act}" ${key?`data-key="${key}"`:''} data-p="${p}">${p}</button>`).join('');
 }
 function viewLogs(){
   S.logs.forEach(l => { if (l.group === 'Đăng nhập') l.group = 'Truy cập'; }); // dữ liệu demo cũ
@@ -3012,7 +3028,7 @@ function repCellRefresh(){
   $('#cellTb').innerHTML = r.rows;
   $('#cellCnt').textContent = `${nf(r.n)}/${nf(m.cells.length)} cell`;
   const pg = $('#cellPg');
-  if (pg) pg.innerHTML = r.n > REP_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${r.page}/${r.pages} · ${nf(r.n)} cell</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="repCellPage" data-p="${r.page-1}" ${r.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="repCellPage" data-p="${r.page+1}" ${r.page>=r.pages?'disabled':''}>Sau</button></div></div>` : '';
+  if (pg) pg.innerHTML = r.n ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${r.page}/${r.pages} · ${nf(r.n)} cell</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="repCellPage" data-p="${r.page-1}" ${r.page<=1?'disabled':''}>Trước</button>${pgNums('repCellPage', r.page, r.pages)}<button type="button" class="btn sm" data-act="repCellPage" data-p="${r.page+1}" ${r.page>=r.pages?'disabled':''}>Sau</button></div></div>` : '';
 }
 document.addEventListener('change', ev => {
   const t = ev.target;
@@ -3077,8 +3093,9 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#moda
 
 /* hết phiên khi không thao tác (NF11) */
 let lastAct = now();
-['click','keydown'].forEach(e => document.addEventListener(e, () => lastAct = now(), true));
-setInterval(() => { if (me && now() - lastAct > S.settings.sessionTimeout*60e3){ alog('Hết phiên do không thao tác', me); save(); setSession(null); render(); toast('Phiên làm việc đã hết. Đăng nhập lại.', 'warn'); } }, 15000);
+['click','keydown'].forEach(e => document.addEventListener(e, ev => { if (!sessionCheck()){ ev.preventDefault(); ev.stopImmediatePropagation(); } lastAct = now(); }, true));
+setInterval(sessionCheck, 15000);
+window.addEventListener('storage', ev => { if (ev.key === LS_KEY) sessionCheck(); });
 
 /* ---------- khởi động ---------- */
 (function init(){
