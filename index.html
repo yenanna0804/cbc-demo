@@ -2118,7 +2118,7 @@ const DEF_PW = '123456aA@'; // SRS 4.6.2, 4.6.5, 4.6.6: mật khẩu mặc đị
 const freshRow = (k, id) => { let c = null; try{ c = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){} return c ? (c[k]||[]).find(x => x.id===id) : (S[k]||[]).find(x => x.id===id); };
 const roleGone = ids => ids.some(id => !freshRow('roles', id));
 const roleGoneMsg = ids => `Vai trò không còn tồn tại: ${ids.filter(id => roleGone([id])).map(roleName).join(', ')}. Bỏ chọn các vai trò này.`;
-const NO_ROLE = 'Vai trò không tồn tại.', ACC_CHANGED = 'Trạng thái tài khoản đã thay đổi, không thể thực hiện thao tác.';
+const NO_ROLE = 'Vai trò không tồn tại.';
 const stopWith = m => { closeModal(); toast(m, 'err'); render(); };
 const rolesByName = () => S.roles.slice().sort((a,b) => a.name.localeCompare(b.name,'vi'));
 const rolesSorted = () => S.roles.slice().sort((a,b) => (b.system?1:0) - (a.system?1:0) || a.name.localeCompare(b.name,'vi'));
@@ -2145,7 +2145,7 @@ function viewAccounts(){
   ${pageRows.map((u,i) => { const rns = rolesSorted().filter(x => userRoles(u).includes(x.id)).map(x => x.name); return `<tr><td>${start+i+1}</td><td><b>${esc(u.name)}</b></td><td class="mono small">${esc(u.username)}</td><td class="small">${esc(u.unit)}</td>
     <td>${rns.length ? `<span class="small">${esc(rns.join(', '))}</span>` : '<span class="small" style="color:#c05000">Chưa phân quyền</span>'}</td><td class="small mono">${esc(u.phone)}</td>
     <td>${st(u)}</td><td class="small" style="white-space:nowrap">${fmtHM(u.createdAt)}</td>
-    <td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${hp('QT_TK_SUA')?`<button class="btn sm" data-act="userEdit" data-id="${u.id}">Sửa</button>`:''}${hp('QT_TK_DAT_LAI_MK') && u.id!==me.id?`<button class="btn sm" data-act="userReset" data-id="${u.id}">Đặt lại mật khẩu</button>`:''}${hp('QT_TK_KHOA') && u.status==='active' && u.tmpLockUntil > now() ? `<button class="btn sm" data-act="userTmpUnlock" data-id="${u.id}">Mở tạm khoá</button>` : ''}${hp('QT_TK_KHOA') && u.id!==me.id?`<button class="btn sm ${u.status==='active'?'danger':''}" data-act="userToggle" data-id="${u.id}">${u.status==='active'?'Khoá':'Mở khoá'}</button>`:''}</div></td></tr>`; }).join('')}
+    <td><div class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${hp('QT_TK_SUA')?`<button class="btn sm" data-act="userEdit" data-id="${u.id}">Sửa</button>`:''}${hp('QT_TK_DAT_LAI_MK') && u.id!==me.id?`<button class="btn sm" data-act="userReset" data-id="${u.id}">Đặt lại mật khẩu</button>`:''}${hp('QT_TK_KHOA') && u.status==='active' && u.tmpLockUntil > now() ? `<button class="btn sm" data-act="userTmpUnlock" data-id="${u.id}">Mở tạm khoá</button>` : ''}${hp('QT_TK_KHOA') && u.id!==me.id?`<button class="btn sm ${u.status==='active'?'danger':''}" data-act="userToggle" data-id="${u.id}" data-do="${u.status==='active'?'lock':'unlock'}">${u.status==='active'?'Khoá':'Mở khoá'}</button>`:''}</div></td></tr>`; }).join('')}
   </tbody></table></div>
   ${total > USER_PG_SIZE ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · ${nf(total)} tài khoản</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="userPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button><button type="button" class="btn sm" data-act="userPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}` : '<div class="empty">Không có tài khoản phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>'}</div>`;
 }
@@ -2204,32 +2204,39 @@ function userSave(id){
     save(); closeModal(); toast(`Đã thêm tài khoản ${d.username}. Mật khẩu mặc định: ${DEF_PW}`, 'ok'); render();
   }
 }
-function lockForm(u){
-  if (u.status==='active') modal('Khoá tài khoản', `<p>Khoá tài khoản <b class="mono">${esc(u.username)}</b> – ${esc(u.name)}. Các phiên đăng nhập hiện tại của tài khoản sẽ bị đăng xuất ngay và không thể đăng nhập cho tới khi được mở khoá.</p>
-    <label class="f">Lý do khoá <span class="req">*</span></label><textarea id="lockWhy" rows="3" maxlength="200" placeholder="VD: Nghỉ việc, chuyển công tác, nghi lộ mật khẩu"></textarea><div id="lockErr"></div>`,
-    `<button class="btn dangerfill" data-act="userLockSave" data-id="${u.id}" data-was="${u.status}">Khoá tài khoản</button><button class="btn" data-act="closeModal">Huỷ</button>`);
-  else modal('Mở khoá tài khoản', `<p>Mở khoá tài khoản <b class="mono">${esc(u.username)}</b> – ${esc(u.name)}?</p>${u.lockReason?`<p class="small muted">Lý do đã khoá: ${esc(u.lockReason)}</p>`:''}`,
-    `<button class="btn pri" data-act="userLockSave" data-id="${u.id}" data-was="${u.status}">Xác nhận</button><button class="btn" data-act="closeModal">Huỷ</button>`);
-}
-function tmpUnlockForm(u){
-  modal('Mở tạm khoá tài khoản', `<p>Mở tạm khoá trước hạn cho tài khoản <b class="mono">${esc(u.username)}</b> – ${esc(u.name)} (tạm khoá đến ${fmtHM(u.tmpLockUntil)})?</p>`,
-    `<button class="btn pri" data-act="userTmpUnlockSave" data-id="${u.id}">Xác nhận</button><button class="btn" data-act="closeModal">Huỷ</button>`);
-}
-function lockSave(id, was){
+/* Kiểm tra tài khoản trước khi khoá, mở khoá, mở tạm khoá (SRS 4.6.4). act: lock | unlock | tmp. Lấy lại trạng thái mới nhất trước khi so. */
+function accCheck(id, act){
   const u = S.users.find(x => x.id===id), fr = freshRow('users', id);
-  if (was==='active' && id===me.id) return stopWith('Không thể tự khoá tài khoản đang đăng nhập.');
-  if (!u || !fr || fr.status !== was){ if (u && fr) u.status = fr.status, u.lockReason = fr.lockReason; return stopWith(ACC_CHANGED); }
-  if (u.status==='active'){
-    const why = ($('#lockWhy').value||'').trim(); if (!why) return errBox('#lockErr', ['Nhập lý do khoá.']);
-    u.status = 'locked'; u.lockReason = why;
-    log('Quản trị người dùng','Khoá tài khoản', `${u.username} – ${why}`, 'Quan trọng', null, 'Tài khoản', u.id);
-    toast(`Đã khoá tài khoản ${u.username}.`, 'ok');
-  } else {
-    u.status = 'active'; u.lockReason = ''; u.failLogin = 0; u.pwFails = 0; u.pwFailFirst = 0; u.tmpLockUntil = 0;
-    log('Quản trị người dùng','Mở khoá tài khoản', u.username, 'Quan trọng', null, 'Tài khoản', u.id);
-    toast(`Đã mở khoá tài khoản ${u.username}.`, 'ok');
-  }
-  save(); closeModal(); render();
+  if (u && fr) ['status','lockReason','tmpLockUntil','pwFails','pwFailFirst'].forEach(k => { u[k] = fr[k]; });
+  const e = !hp('QT_TK_KHOA') ? 'Bạn không có quyền thực hiện chức năng này.'
+    : !u || !fr ? 'Tài khoản không tồn tại.'
+    : act==='lock' && id===me.id ? 'Bạn không được khoá tài khoản của chính mình.'
+    : act==='lock' && u.status!=='active' ? 'Tài khoản đã đổi trạng thái, không khoá được.'
+    : act==='unlock' && u.status==='active' ? 'Tài khoản đã đổi trạng thái, không mở khoá được.'
+    : act==='tmp' && u.status!=='active' ? 'Tài khoản đã đổi trạng thái, không mở tạm khoá được.'
+    : act==='tmp' && !(u.tmpLockUntil > now()) ? 'Tài khoản đã hết tạm khoá, không cần mở.' : '';
+  if (e) stopWith(e);
+  return e ? null : u;
+}
+function lockForm(id, act){
+  const u = accCheck(id, act); if (!u) return;
+  const ten = `<b class="mono">${esc(u.username)}</b> – ${esc(u.name)}`;
+  if (act==='lock') modal('Khoá tài khoản', `<div class="alert info">Khoá tài khoản ${ten}. Các phiên đăng nhập hiện tại của tài khoản sẽ bị đăng xuất ngay. Tài khoản không đăng nhập được cho tới khi được mở khoá.</div>
+    <label class="f">Lý do khoá <span class="req">*</span></label><textarea id="lockWhy" rows="3" placeholder="VD: Nghỉ việc, chuyển công tác, nghi lộ mật khẩu"></textarea><div id="lockErr"></div>`,
+    `<button class="btn dangerfill" data-act="userLockSave" data-id="${u.id}" data-do="lock">Khoá tài khoản</button><button class="btn" data-act="closeModal">Huỷ</button>`);
+  else modal(act==='tmp' ? 'Mở tạm khoá tài khoản' : 'Mở khoá tài khoản', `<div class="alert info">${act==='tmp' ? `Mở tạm khoá trước hạn cho tài khoản ${ten} (tạm khoá đến ${fmtHM(u.tmpLockUntil)})?` : `Mở khoá tài khoản ${ten}? Lý do đã khoá: ${esc(u.lockReason)}.`}</div>`,
+    `<button class="btn pri" data-act="userLockSave" data-id="${u.id}" data-do="${act}">Xác nhận</button><button class="btn" data-act="closeModal">Huỷ</button>`);
+}
+function lockSave(id, act){
+  const why = act==='lock' ? ($('#lockWhy').value||'').trim() : '';
+  if (act==='lock' && !why) return errBox('#lockErr', ['Nhập lý do khoá.']);
+  if (why.length > 200) return errBox('#lockErr', ['Lý do khoá không vượt quá 200 ký tự.']);
+  const u = accCheck(id, act); if (!u) return;
+  if (act==='lock'){ u.status = 'locked'; u.lockReason = why; }
+  else { if (act==='unlock'){ u.status = 'active'; u.lockReason = ''; } u.failLogin = 0; u.pwFails = 0; u.pwFailFirst = 0; u.tmpLockUntil = 0; }
+  const ten = {lock:'Khoá tài khoản', unlock:'Mở khoá tài khoản', tmp:'Mở tạm khoá tài khoản'}[act];
+  log('Quản trị người dùng', ten, act==='lock' ? `${u.username} – ${why}` : u.username, 'Quan trọng', null, 'Tài khoản', u.id);
+  save(); closeModal(); toast(`Đã ${ten[0].toLowerCase()}${ten.slice(1)} ${u.username}.`, 'ok'); render();
 }
 function resetForm(u){
   modal('Đặt lại mật khẩu', `<p>Đặt lại mật khẩu cho tài khoản <b class="mono">${esc(u.username)}</b> – ${esc(u.name)}? Mật khẩu mới là mật khẩu mặc định ${DEF_PW}. Mật khẩu cũ hết hiệu lực ngay và các phiên đăng nhập hiện tại sẽ bị đăng xuất.</p>`,
@@ -2810,12 +2817,11 @@ const A = {
   },
   roleDdToggle(el){ const pan = $('#rolePan'); pan.hidden = !pan.hidden; el.setAttribute('aria-expanded', String(!pan.hidden)); if (!pan.hidden) $('#roleQ').focus(); },
   userSave(el){ userSave(el.dataset.id); },
-  userToggle(el){ lockForm(S.users.find(x => x.id===el.dataset.id)); },
-  userLockSave(el){ lockSave(el.dataset.id, el.dataset.was); },
+  userToggle(el){ lockForm(el.dataset.id, el.dataset.do); },
+  userLockSave(el){ lockSave(el.dataset.id, el.dataset.do); },
   userClear(){ userFilter = defaultUserFilter(); userApplied = defaultUserFilter(); render(); },
   userPage(el){ userApplied.page = Math.max(1, +el.dataset.p || 1); render(); window.scrollTo(0,0); },
-  userTmpUnlock(el){ tmpUnlockForm(S.users.find(x => x.id===el.dataset.id)); },
-  userTmpUnlockSave(el){ const u = S.users.find(x => x.id===el.dataset.id), fr = freshRow('users', el.dataset.id); if (!u || !fr || fr.status!=='active' || !(fr.tmpLockUntil > now())){ if (u && fr){ u.status = fr.status; u.tmpLockUntil = fr.tmpLockUntil; } return stopWith(ACC_CHANGED); } u.tmpLockUntil = 0; u.pwFails = 0; u.pwFailFirst = 0; log('Quản trị người dùng','Mở tạm khoá tài khoản', u.username, 'Quan trọng', null, 'Tài khoản', u.id); save(); closeModal(); toast(`Đã mở tạm khoá tài khoản ${u.username}.`, 'ok'); render(); },
+  userTmpUnlock(el){ lockForm(el.dataset.id, 'tmp'); },
   logClear(){ logFilter = {q:'', by:'', group:'', level:'', result:'', from:'', to:'', err:'', page:1}; render(); },
   logPage(el){ logFilter.page = Math.max(1, +el.dataset.p || 1); render(); },
   userReset(el){ resetForm(S.users.find(x => x.id===el.dataset.id)); },
