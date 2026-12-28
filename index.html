@@ -2374,15 +2374,19 @@ function viewRoles(){
 function roleEditForm(x){
   const isNew = !x; x = x || {name:'', desc:''};
   modal(isNew?'Thêm vai trò':'Sửa vai trò', `<form novalidate id="roleF">
-    <label class="f">Tên vai trò <span class="req">*</span></label><input type="text" name="name" maxlength="50" value="${esc(x.name)}" ${x.system?'readonly':''}>
-    <label class="f" style="margin-top:10px">Mô tả</label><textarea name="desc" rows="2" maxlength="200">${esc(x.desc||'')}</textarea>
+    <label class="f">Tên vai trò <span class="req">*</span></label><input type="text" name="name" value="${esc(x.name)}" ${x.system?'readonly':''}>
+    <label class="f" style="margin-top:10px">Mô tả</label><textarea name="desc" rows="2">${esc(x.desc||'')}</textarea>
     <div id="roleErr"></div></form>`,
     `<button class="btn pri" data-act="roleEditSave" data-id="${x.id||''}">Lưu</button><button class="btn" data-act="closeModal">Huỷ</button>`);
 }
 function roleEditSave(id){
+  if (!hp(id ? 'QT_VT_SUA' : 'QT_VT_THEM')) return stopWith('Bạn không có quyền thực hiện chức năng này.');
   const fd = new FormData($('#roleF')), name = String(fd.get('name')||'').trim(), desc = String(fd.get('desc')||'').trim(), e = [];
   if (!name) e.push('Nhập tên vai trò.');
+  if (name.length > 50) e.push('Tên vai trò không vượt quá 50 ký tự.');
+  if (name.includes(';')) e.push('Tên vai trò không được chứa dấu chấm phẩy.'); // file import tách vai trò bằng dấu ";"
   if (S.roles.some(x => x.id!==id && x.name.toLowerCase()===name.toLowerCase())) e.push('Tên vai trò đã tồn tại.');
+  if (desc.length > 200) e.push('Mô tả không vượt quá 200 ký tự.');
   if (e.length) return errBox('#roleErr', e);
   if (id){
     if (!freshRow('roles', id)) return stopWith(NO_ROLE);
@@ -2392,8 +2396,8 @@ function roleEditSave(id){
   } else {
     const x = {id:uid('R'), name, desc, system:false, perms:[]}; S.roles.push(x);
     log('Quản trị người dùng','Thêm vai trò', name, 'Thông tin', null, 'Vai trò', x.id);
-    save(); render();
-    if (hp('QT_VT_GAN_QUYEN')) permForm(x); else { closeModal(); toast(`Đã thêm vai trò ${name}.`, 'ok'); }
+    save(); closeModal(); toast(`Đã thêm vai trò ${name}.`, 'ok'); render();
+    if (hp('QT_VT_GAN_QUYEN')) permForm(x);
   }
 }
 let __permRoleId = '';
