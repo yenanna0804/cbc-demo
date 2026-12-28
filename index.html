@@ -2453,19 +2453,24 @@ function permSave(id){
   log('Quản trị người dùng','Gán quyền cho vai trò', `${x.name} – thêm ${add.length}, bỏ ${del.length} (${[...add.map(p => '+' + PERM_NAME[p]), ...del.map(p => '−' + PERM_NAME[p])].join(', ')})`, 'Quan trọng', null, 'Vai trò', x.id);
   save(); closeModal(); toast(`Đã lưu quyền cho vai trò ${x.name}.`, 'ok'); render();
 }
-function roleDelForm(x){
-  const n = S.users.filter(u => userRoles(u).includes(x.id)).length;
-  if (n) return modal('Không xoá được vai trò', `<p>Vai trò <b>${esc(x.name)}</b> đang gán cho <b>${n}</b> tài khoản. Chuyển hoặc gỡ vai trò của các tài khoản này trước khi xoá.</p>`,
-    `<button class="btn" data-act="closeModal">Đóng</button>`);
-  modal('Xoá vai trò', `<p>Xoá vai trò <b>${esc(x.name)}</b>? Thao tác không thể hoàn tác.</p>`,
+// SRS 4.6.10: chạy khi mở hộp thoại và khi bấm Xoá vai trò
+function roleDelCheck(id){
+  if (!hp('QT_VT_XOA')) return void stopWith('Bạn không có quyền thực hiện chức năng này.');
+  const x = RO(id);
+  if (!x || !freshRow('roles', id)) return void stopWith(NO_ROLE);
+  if (x.system) return void stopWith('Không xoá được vai trò Mặc định.');
+  let cur = null; try{ cur = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){}
+  const n = ((cur||{}).users || S.users).filter(u => (u.roles||[u.role]).includes(id)).length;
+  if (n) return void stopWith(`Vai trò ${x.name} đang được gán cho ${n} tài khoản. Gỡ vai trò này khỏi các tài khoản trước khi xoá.`);
+  return x;
+}
+function roleDelForm(id){
+  const x = roleDelCheck(id); if (!x) return;
+  modal('Xoá vai trò', `<div class="alert warn">Xoá vai trò <b>${esc(x.name)}</b>? Vai trò đã xoá không khôi phục được.</div>`,
     `<button class="btn dangerfill" data-act="roleDelSave" data-id="${x.id}">Xoá vai trò</button><button class="btn" data-act="closeModal">Huỷ</button>`);
 }
 function roleDelSave(id){
-  const x = RO(id);
-  if (!x || !freshRow('roles', id)) return stopWith(NO_ROLE);
-  if (x.system) return stopWith('Không thể xoá vai trò mặc định.');
-  let cur = null; try{ cur = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){}
-  if ([...S.users, ...((cur||{}).users||[])].some(u => (u.roles||[u.role]).includes(id))) return stopWith('Vai trò đang được gán cho tài khoản, không thể xoá.');
+  const x = roleDelCheck(id); if (!x) return;
   S.roles = S.roles.filter(r => r.id!==id);
   log('Quản trị người dùng','Xoá vai trò', x.name, 'Quan trọng', null, 'Vai trò', x.id);
   save(); closeModal(); toast(`Đã xoá vai trò ${x.name}.`, 'ok'); render();
@@ -2891,7 +2896,7 @@ const A = {
   roleEditSave(el){ roleEditSave(el.dataset.id); },
   rolePerm(el){ permForm(RO(el.dataset.id)); },
   rolePermSave(el){ permSave(el.dataset.id); },
-  roleDel(el){ roleDelForm(RO(el.dataset.id)); },
+  roleDel(el){ roleDelForm(el.dataset.id); },
   roleDelSave(el){ roleDelSave(el.dataset.id); },
   pwSave(){ pwSave(); },
   changePw(){ pwChangeForm(); },
