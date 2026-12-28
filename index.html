@@ -2118,7 +2118,8 @@ const DEF_PW = '123456aA@'; // SRS 4.6.2, 4.6.5, 4.6.6: mật khẩu mặc đị
 /* Bản ghi mới nhất trong localStorage (người khác/tab khác có thể vừa đổi) */
 const freshRow = (k, id) => { let c = null; try{ c = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){} return c ? (c[k]||[]).find(x => x.id===id) : (S[k]||[]).find(x => x.id===id); };
 const roleGone = ids => ids.some(id => !freshRow('roles', id));
-const ROLE_GONE = 'Vai trò đã chọn không còn tồn tại. Chọn lại vai trò.', NO_ROLE = 'Vai trò không tồn tại.', ACC_CHANGED = 'Trạng thái tài khoản đã thay đổi, không thể thực hiện thao tác.';
+const roleGoneMsg = ids => `Vai trò không còn tồn tại: ${ids.filter(id => roleGone([id])).map(roleName).join(', ')}. Bỏ chọn các vai trò này.`;
+const NO_ROLE = 'Vai trò không tồn tại.', ACC_CHANGED = 'Trạng thái tài khoản đã thay đổi, không thể thực hiện thao tác.';
 const stopWith = m => { closeModal(); toast(m, 'err'); render(); };
 const rolesByName = () => S.roles.slice().sort((a,b) => a.name.localeCompare(b.name,'vi'));
 const rolesSorted = () => S.roles.slice().sort((a,b) => (b.system?1:0) - (a.system?1:0) || a.name.localeCompare(b.name,'vi'));
@@ -2156,14 +2157,14 @@ function roleDd(ids, self){
     <div class="cbx-list">${rolesByName().map(x => `<label class="cbx-it" data-rn="${esc(noAccent(x.name.toLowerCase()))}" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="roles" value="${x.id}" ${ids.includes(x.id)?'checked':''} ${self?'disabled':''}><span>${esc(x.name)}</span></label>`).join('')}<div class="cbx-empty" id="roleNone" hidden>Không có vai trò phù hợp.</div></div></div></div>`;
 }
 function userForm(u){
-  const isNew = !u; u = u || {name:'', username:'', unit:'VNPT-VinaPhone', phone:'', roles:[]};
+  const isNew = !u; u = u || {name:'', username:'', unit:'', phone:'', roles:[]};
   const self = !isNew && u.id===me.id;
   const curRoles = isNew ? [] : userRoles(u);
   modal(isNew?'Thêm tài khoản':'Sửa tài khoản', `<form novalidate id="userF" class="grid g2">
-    <div><label class="f">Tên đăng nhập <span class="req">*</span></label><input type="text" name="username" maxlength="64" value="${esc(u.username)}" ${isNew?'':'readonly'}></div>
-    <div><label class="f">Họ tên <span class="req">*</span></label><input type="text" name="name" maxlength="100" value="${esc(u.name)}"></div>
-    <div><label class="f">Đơn vị <span class="req">*</span></label><input type="text" name="unit" maxlength="150" value="${esc(u.unit)}"></div>
-    <div><label class="f">SĐT nhận OTP <span class="req">*</span></label><input type="tel" name="phone" maxlength="10" value="${esc(u.phone)}" placeholder="09xxxxxxxx"></div>
+    <div><label class="f">Tên đăng nhập <span class="req">*</span></label><input type="text" name="username" value="${esc(u.username)}" ${isNew?'':'readonly'}></div>
+    <div><label class="f">Họ tên <span class="req">*</span></label><input type="text" name="name" value="${esc(u.name)}"></div>
+    <div><label class="f">Đơn vị <span class="req">*</span></label><input type="text" name="unit" value="${esc(u.unit)}"></div>
+    <div><label class="f">SĐT nhận OTP <span class="req">*</span></label><input type="tel" name="phone" value="${esc(u.phone)}" placeholder="09xxxxxxxx"></div>
     <div style="grid-column:1/-1"><label class="f">Vai trò</label>${roleDd(curRoles, self)}</div>
     <div style="grid-column:1/-1" id="userErr"></div></form>`,
     `<button class="btn pri" data-act="userSave" data-id="${u.id||''}">Lưu</button><button class="btn" data-act="closeModal">Huỷ</button>`, true);
@@ -2171,19 +2172,20 @@ function userForm(u){
 function userCheck(d, isNew, skipU){
   const e = [];
   if (isNew && !d.username) e.push('Nhập tên đăng nhập.');
-  else if (isNew && !/^[a-zA-Z0-9._-]{1,64}$/.test(d.username)) e.push('Tên đăng nhập không hợp lệ.');
+  else if (isNew && !/^[a-zA-Z0-9._-]{1,64}$/.test(d.username)) e.push('Tên đăng nhập chỉ gồm chữ cái không dấu, chữ số, dấu . - hoặc _, tối đa 64 ký tự.');
   if (isNew && S.users.some(u => u.username.toLowerCase()===d.username.toLowerCase())) e.push('Tên đăng nhập đã tồn tại.');
   if (!d.name) e.push('Nhập họ tên.'); else if (d.name.length > 100) e.push('Họ tên không vượt quá 100 ký tự.');
   if (!d.unit) e.push('Nhập đơn vị.'); else if (d.unit.length > 150) e.push('Đơn vị không vượt quá 150 ký tự.');
-  if (!d.phone) e.push('Nhập SĐT nhận OTP.'); else if (!/^0\d{9}$/.test(d.phone)) e.push('Số điện thoại không hợp lệ.');
+  if (!d.phone) e.push('Nhập SĐT nhận OTP.'); else if (!/^0\d{9}$/.test(d.phone)) e.push('SĐT nhận OTP phải gồm 10 chữ số, bắt đầu bằng số 0.');
   return e;
 }
 function userSave(id){
+  if (!hp(id ? 'QT_TK_SUA' : 'QT_TK_THEM')){ closeModal(); toast('Bạn không có quyền thực hiện chức năng này.', 'err'); return render(); }
   const form = $('#userF');
   const fd = new FormData(form);
   const d = {username:String(fd.get('username')||'').trim(), name:String(fd.get('name')||'').trim(), unit:String(fd.get('unit')||'').trim(), phone:String(fd.get('phone')||'').trim()};
   const roles = [...form.querySelectorAll('input[name="roles"]:checked')].map(c => c.value);
-  const e = userCheck(d, !id, id); if (id !== me.id && roleGone(roles)) e.push(ROLE_GONE); if (e.length) return errBox('#userErr', e);
+  const e = userCheck(d, !id, id); if (id !== me.id && roleGone(roles)) e.push(roleGoneMsg(roles)); if (e.length) return errBox('#userErr', e);
   if (id){
     if (!freshRow('users', id)) return stopWith('Tài khoản không tồn tại.');
     const u = S.users.find(x => x.id===id), oldR = userRoleNames(u).join(', ') || 'Chưa phân quyền';
@@ -2195,8 +2197,9 @@ function userSave(id){
     save(); closeModal(); toast(`Đã cập nhật tài khoản ${u.username}.`, 'ok'); render();
   } else {
     const uidNew = uid('U');
-    S.users.push({id:uidNew, username:d.username, name:d.name, unit:d.unit, phone:d.phone, role:roles[0]||'', roles, status:'active', password:DEF_PW, createdAt:now()});
-    const rn = roles.map(roleName).filter(Boolean).join(', ') || 'Chưa phân quyền';
+    const u = {id:uidNew, username:d.username, name:d.name, unit:d.unit, phone:d.phone, role:roles[0]||'', roles, status:'active', password:DEF_PW, createdAt:now()};
+    S.users.push(u);
+    const rn = roleText(u) || 'Chưa phân quyền';
     log('Quản trị người dùng','Thêm tài khoản', `${d.username} – Vai trò: ${rn}`, 'Quan trọng', null, 'Tài khoản', uidNew);
     save(); closeModal(); toast(`Đã thêm tài khoản ${d.username}. Mật khẩu mặc định: ${DEF_PW}`, 'ok'); render();
   }
