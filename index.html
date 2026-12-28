@@ -2348,7 +2348,11 @@ function importSave(){
   const ok = IMP.filter(d => !d.err.length), bad = IMP.length - ok.length;
   if (!ok.length){ importTable(); return errBox('#impErr', ['File không có dòng hợp lệ.']); }
   const at = now();
-  ok.forEach(d => S.users.push({id:uid('U'), username:d.username, name:d.name, unit:d.unit, phone:d.phone, role:d.roles[0]||'', roles:d.roles, status:'active', password:DEF_PW, createdAt:at}));
+  ok.forEach(d => {
+    const u = {id:uid('U'), username:d.username, name:d.name, unit:d.unit, phone:d.phone, role:d.roles[0]||'', roles:d.roles, status:'active', password:DEF_PW, createdAt:at};
+    S.users.push(u);
+    log('Quản trị người dùng','Thêm tài khoản', `${u.username} – Vai trò: ${roleText(u) || 'Chưa phân quyền'}`, 'Quan trọng', null, 'Tài khoản', u.id);
+  });
   log('Quản trị người dùng','Import tài khoản', `Import ${ok.length} tài khoản hợp lệ (bỏ qua ${bad} dòng lỗi)`, 'Quan trọng', null, 'Tài khoản', '');
   save(); closeModal(); IMP = null;
   toast(`Đã tạo ${ok.length} tài khoản, bỏ qua ${bad} dòng lỗi. Mật khẩu mặc định: ${DEF_PW}`, 'ok'); render();
