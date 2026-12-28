@@ -86,7 +86,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await full('1-02-them-tai-khoan', 'Hộp thoại Thêm tài khoản (Vai trò là danh sách chọn, chưa mở)', G1, { alsoRoot: '61-popup-them-sua-tai-khoan.svg', png: '/tmp/verify_462_user_add.png' });
 
   // 1-02b: danh sách Vai trò đang mở, đã chọn 2 vai trò
-  await p.fill('#userF [name=username]', 'soanthao3'); await p.fill('#userF [name=name]', 'Nguyễn Thị Lan'); await p.fill('#userF [name=phone]', '0912345201');
+  await p.fill('#userF [name=username]', 'soanthao3'); await p.fill('#userF [name=name]', 'Nguyễn Thị Lan'); await p.fill('#userF [name=unit]', 'VNPT-VinaPhone'); await p.fill('#userF [name=phone]', '0912345201');
   await p.click('#roleBtn'); await p.click('#rolePan [value=SO]'); await p.click('#rolePan [value=PD]'); await p.waitForTimeout(150);
   await full('1-02b-them-tai-khoan-chon-vai-tro', 'Hộp thoại Thêm tài khoản – danh sách Vai trò đang mở, đã chọn 2 vai trò', G1);
   await p.click('#modal [data-act=userSave]'); await p.waitForTimeout(250);
