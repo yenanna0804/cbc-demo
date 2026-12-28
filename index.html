@@ -2135,7 +2135,7 @@ function viewAccounts(){
   if (!f.page || f.page > pages) f.page = 1;
   const start = (f.page - 1) * USER_PG_SIZE, pageRows = list.slice(start, start + USER_PG_SIZE);
   const st = u => u.status==='active' ? '<span class="badge b-broadcasting">Hoạt động</span>' + (u.tmpLockUntil > now() ? `<div class="small" style="color:#c05000">Tạm khoá đến ${fmtHM(u.tmpLockUntil)}</div>` : '') : `<span class="badge b-rejected">Đã khoá</span>${u.lockReason?`<div class="small muted" style="max-width:180px">${esc(u.lockReason)}</div>`:''}`;
-  return `<div class="ph"><h1>Danh sách tài khoản</h1><span class="sub">${nf(total)} tài khoản</span><div class="sp"></div><div class="acts">${hp('QT_TK_THEM')?`<button class="btn pri" data-act="userEdit">+ Thêm tài khoản</button>`:''}${hp('QT_TK_IMPORT')?`<button class="btn" data-act="userImport">Import tài khoản</button>`:''}</div></div>
+  return `<div class="ph"><h1>Danh sách tài khoản</h1><div class="sp"></div><div class="acts">${hp('QT_TK_THEM')?`<button class="btn pri" data-act="userEdit">+ Thêm tài khoản</button>`:''}${hp('QT_TK_IMPORT')?`<button class="btn" data-act="userImport">Import tài khoản</button>`:''}</div></div>
   <div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="userFilter">
     <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(d.q||'')}" placeholder="Tên đăng nhập, họ tên, SĐT, đơn vị"></div>
     ${listDd('role','Vai trò')}
