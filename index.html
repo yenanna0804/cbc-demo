@@ -359,7 +359,6 @@ const ROLES0 = [
 const RO = id => S.roles.find(r => r.id===id);
 const userRoles = u => !u ? [] : (Array.isArray(u.roles) ? u.roles.filter(id => !!RO(id)) : (u.role && RO(u.role) ? [u.role] : []));
 const roleName = id => (RO(id)||{}).name || '';
-const userRoleNames = u => userRoles(u).map(roleName).filter(Boolean);
 const roleHas = (id, p) => { const r = RO(id); if (!r) return false; if (r.perms.includes(p)) return true; const al = PERM_ALIAS[p]; return !!al && al.some(k => r.perms.includes(k)); };
 const hp = p => !!me && userRoles(me).some(rid => roleHas(rid, p));
 const hpAny = ps => ps.some(hp);
@@ -2185,14 +2184,15 @@ function userSave(id){
   const fd = new FormData(form);
   const d = {username:String(fd.get('username')||'').trim(), name:String(fd.get('name')||'').trim(), unit:String(fd.get('unit')||'').trim(), phone:String(fd.get('phone')||'').trim()};
   const roles = [...form.querySelectorAll('input[name="roles"]:checked')].map(c => c.value);
-  const e = userCheck(d, !id, id); if (id !== me.id && roleGone(roles)) e.push(roleGoneMsg(roles)); if (e.length) return errBox('#userErr', e);
+  const u = id ? S.users.find(x => x.id===id) : null, prev = u ? userRoles(u) : [];
+  const changedRole = id !== me.id && (prev.length !== roles.length || prev.some(x => !roles.includes(x)));
+  const e = userCheck(d, !id, id); if (changedRole && roleGone(roles)) e.push(roleGoneMsg(roles)); if (e.length) return errBox('#userErr', e);
   if (id){
-    if (!freshRow('users', id)) return stopWith('Tài khoản không tồn tại.');
-    const u = S.users.find(x => x.id===id), oldR = userRoleNames(u).join(', ') || 'Chưa phân quyền';
+    if (!u || !freshRow('users', id)) return stopWith('Tài khoản không tồn tại.');
+    const oldR = roleText(u) || 'Chưa phân quyền';
     Object.assign(u, {name:d.name, unit:d.unit, phone:d.phone});
-    let changedRole = false;
-    if (u.id!==me.id){ const prev = userRoles(u).join(','); u.roles = roles; u.role = roles[0] || ''; changedRole = prev !== roles.join(','); }
-    const newR = userRoleNames(u).join(', ') || 'Chưa phân quyền';
+    if (changedRole){ u.roles = roles; u.role = roles[0] || ''; }
+    const newR = roleText(u) || 'Chưa phân quyền';
     log('Quản trị người dùng','Sửa tài khoản', changedRole ? `${u.username} – Vai trò: ${oldR} → ${newR}` : u.username, changedRole ? 'Quan trọng' : 'Thông tin', null, 'Tài khoản', u.id);
     save(); closeModal(); toast(`Đã cập nhật tài khoản ${u.username}.`, 'ok'); render();
   } else {
@@ -2802,7 +2802,12 @@ const A = {
   },
   cellTemplate(){ const rows = [CELL_COLS]; S.cells.filter(c => c.xaId===S.xas[0].id).slice(0,3).forEach((c,i) => { const x = XA(c.xaId), m = (S.mmes||[]).find(z => z.name===c.mme) || {};
       rows.push([i+1, m.vendor||'', c.mme, c.enbName, c.cellName, c.vendor, c.enb, c.cid, c.tech, c.lon, c.lat, x.code, PROV(x.provinceId).code]); }); download('mau-du-lieu-xa-cell.csv', csv(rows).replace(/"/g,'')); },
-  userEdit(el){ userForm(el.dataset.id ? S.users.find(u => u.id===el.dataset.id) : null); },
+  userEdit(el){
+    const id = el.dataset.id; if (!id) return userForm(null);
+    const u = S.users.find(x => x.id===id);
+    if (!u || !freshRow('users', id)) return stopWith('Tài khoản không tồn tại.');
+    userForm(u);
+  },
   roleDdToggle(el){ const pan = $('#rolePan'); pan.hidden = !pan.hidden; el.setAttribute('aria-expanded', String(!pan.hidden)); if (!pan.hidden) $('#roleQ').focus(); },
   userSave(el){ userSave(el.dataset.id); },
   userToggle(el){ lockForm(S.users.find(x => x.id===el.dataset.id)); },
