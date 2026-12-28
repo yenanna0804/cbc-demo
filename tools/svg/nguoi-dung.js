@@ -158,10 +158,10 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await p.click('#modal input[data-p="BT_DUYET_PHAT"]'); await p.waitForTimeout(200);
   await full('2-05-gan-quyen-cho-vai-tro', 'Hộp thoại Gán quyền cho vai trò (38 quyền theo 5 module, tự chọn & khoá quyền phụ thuộc kèm biểu tượng ⓘ và cảnh báo tách quyền soạn/duyệt)', G2, { alsoRoot: '62-popup-phan-quyen.svg', png: '/tmp/verify_4611_perms.png' });
 
-  // 3-01: 4.6.12 Xem nhật ký hệ thống
+  // 3-01: 4.7.2 Xem nhật ký hệ thống
   await boot('U5', seedRichUsers);
   await goHash('#/logs');
-  await full('3-01-nhat-ky-he-thong', 'Màn hình Nhật ký hệ thống (bộ lọc Từ khoá, Từ/Đến ngày, Tài khoản, Nhóm chức năng, Mức độ, Kết quả, bảng 10 cột theo SRS 4.6.12)', G3, { alsoRoot: '63-nhat-ky-he-thong.svg', png: '/tmp/verify_4612_logs.png' });
+  await full('3-01-nhat-ky-he-thong', 'Màn hình Nhật ký hệ thống (bộ lọc Tìm kiếm, Người thực hiện, Nhóm chức năng, Mức độ, Kết quả, Từ ngày, Đến ngày, bảng 10 cột theo SRS 4.7.2)', G3, { alsoRoot: '63-nhat-ky-he-thong.svg', png: '/tmp/verify_4612_logs.png' });
 
   // 4-01: 4.1.2 Đổi mật khẩu
   await boot('U5');
