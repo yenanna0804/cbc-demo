@@ -2036,10 +2036,10 @@ function importCells(text){
    ========================================================================= */
 function viewSettings(){
   const s = S.settings, E = SET_ERR;
-  const T = {cmdWait:'Thời gian tối đa (giây) CBC chờ MME phản hồi, tính từ lúc gửi lệnh.', cmdResend:'Số lần tối đa CBC gửi lại 1 lệnh tới MME khi MME không phản hồi. Không tính lần gửi đầu.', repetition:'Khoảng thời gian (giây) giữa 2 lần trạm phát lặp lại bản tin.', duration:'Thời lượng phát mặc định (phút) dùng để tính thời điểm hết hạn của bản tin.', otpTtl:'Thời gian hiệu lực (giây) của mỗi mã OTP tính từ lúc gửi; hết hạn phải yêu cầu gửi lại mã mới.', otpMaxFail:'Số lần nhập sai OTP tối đa. Nhập sai đủ số lần này thì mã OTP bị huỷ và phải thực hiện lại từ đầu (VD: đăng nhập lại, bấm lại Duyệt và phát).', otpSendMax:'Số lần tối đa một tài khoản được gửi mã OTP (gồm cả lần đầu) trong Khoảng thời gian giới hạn gửi OTP, đếm riêng cho mỗi mục đích.', otpSendWindow:'Khung thời gian (phút) tính lùi từ hiện tại để giới hạn số lần gửi OTP của mỗi tài khoản cho mỗi mục đích.', pwMaxFail:'Số lần nhập sai mật khẩu tối đa trong Khoảng thời gian tính số lần nhập sai trước khi tài khoản bị tạm khoá.', pwFailWindow:'Khung thời gian (phút) tính từ lần nhập sai mật khẩu đầu tiên; quá thời gian này bộ đếm sai trở về 0.', pwLockMin:'Thời gian (phút) tài khoản bị tạm khoá do nhập sai mật khẩu; hết thời gian tài khoản tự mở khoá lại.', sessionTimeout:'Thời gian không thao tác tối đa (phút) trước khi phiên đăng nhập tự động hết hạn và yêu cầu đăng nhập lại.', simFail:'Chỉ có trong bản demo: tỷ lệ cell giả lập báo lỗi khi phát.', priority:'Mức ưu tiên CMAS áp dụng mặc định khi soạn bản tin tự do.', ipLimit:'Có: chỉ cho phép đăng nhập từ các IP thuộc Dải IP được phép đăng nhập. Không: không giới hạn IP đăng nhập.', ipRange:'Danh sách địa chỉ IP hoặc dải CIDR (VD: 10.10.0.0/16) được phép truy cập hệ thống khi bật Giới hạn IP đăng nhập.', loginOtp:'Bật: yêu cầu nhập mã OTP gửi qua SMS sau khi nhập mật khẩu. Tắt: đăng nhập chỉ cần mật khẩu.', otpBroadcast:'Bật: yêu cầu xác thực OTP qua SMS khi duyệt phát, duyệt cập nhật nội dung và phát lại bản tin. Tắt: không cần OTP.'};
+  const T = {cmdWait:'Thời gian tối đa (giây) CBC chờ MME phản hồi, tính từ lúc gửi lệnh.', cmdResend:'Số lần tối đa CBC gửi lại 1 lệnh tới MME khi MME không phản hồi. Không tính lần gửi đầu.', repetition:'Khoảng thời gian (giây) giữa 2 lần trạm phát lặp lại bản tin.', duration:'Thời lượng phát mặc định (phút) dùng để tính thời điểm hết hạn của bản tin.', otpTtl:'Thời gian hiệu lực (giây) của mỗi mã OTP tính từ lúc gửi; hết hạn phải yêu cầu gửi lại mã mới.', otpMaxFail:'Số lần nhập sai OTP tối đa. Nhập sai đủ số lần này thì mã OTP bị huỷ và phải thực hiện lại từ đầu (VD: đăng nhập lại, bấm lại Duyệt và phát).', otpSendMax:'Số lần tối đa một tài khoản được gửi mã OTP cho mỗi mục đích (gồm cả lần đầu) trong Khoảng thời gian giới hạn gửi OTP.', otpSendWindow:'Khung thời gian (phút) tính lùi từ hiện tại để giới hạn số lần gửi OTP của mỗi tài khoản cho mỗi mục đích.', pwMaxFail:'Số lần nhập sai mật khẩu tối đa trong Khoảng thời gian tính số lần nhập sai trước khi tài khoản bị tạm khoá.', pwFailWindow:'Khung thời gian (phút) tính từ lần nhập sai mật khẩu đầu tiên; quá thời gian này bộ đếm sai trở về 0.', pwLockMin:'Thời gian (phút) tài khoản bị tạm khoá do nhập sai mật khẩu; hết thời gian tài khoản tự mở khoá lại.', sessionTimeout:'Thời gian không thao tác tối đa (phút) trước khi phiên đăng nhập tự động hết hạn và yêu cầu đăng nhập lại.', simFail:'Chỉ có trong bản demo: tỷ lệ cell giả lập báo lỗi khi phát.', priority:'Mức ưu tiên CMAS áp dụng mặc định khi tạo bản tin.', ipLimit:'Có: chỉ cho phép đăng nhập từ các IP thuộc Dải IP được phép đăng nhập. Không: không giới hạn IP đăng nhập.', ipRange:'Danh sách địa chỉ IP hoặc dải CIDR (VD: 10.10.0.0/16, 2001:db8::/32) được phép truy cập hệ thống khi bật Giới hạn IP đăng nhập.', loginOtp:'Bật: yêu cầu nhập mã OTP gửi qua SMS sau khi nhập mật khẩu. Tắt: đăng nhập chỉ cần mật khẩu.', otpBroadcast:'Bật: yêu cầu xác thực OTP qua SMS khi duyệt phát, duyệt cập nhật nội dung và phát lại bản tin. Tắt: không cần OTP.'};
   const tip = k => `<span class="tip" tabindex="0">i<span class="tipbox">${T[k]}</span></span>`;
   const lab = (k,l) => `<label class="f">${l} <span class="req">*</span>${tip(k)}</label>`;
-  const er = k => E[k] ? `<div class="ferr">${esc(E[k])}</div>` : '';
+  const er = k => E[k] ? E[k].split('\n').map(x => `<div class="ferr">${esc(x)}</div>`).join('') : '';
   const val = k => k in SET_RAW ? SET_RAW[k] : s[k] === true ? '1' : s[k] === false ? '0' : s[k];
   const sel = (k,l,opts) => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<select name="${k}">${opts.map(([v,t])=>`<option value="${v}"${String(val(k))===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>${er(k)}<div class="hint">${setHint(k)}</div></div>`;
   const fld = (k,l,attr='') => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<input type="number" name="${k}" value="${esc(String(val(k)))}" ${attr}>${er(k)}<div class="hint">${setHint(k)}</div></div>`;
@@ -2089,28 +2089,28 @@ const ipIn = (ip, range) => { const a = ipParse(ip), b = ipParse(range); return 
 const priOn = mi => { let c = null; try{ c = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){} return ((c && c.priorities) || S.priorities).some(x => x.active && x.mi == mi); };
 function saveSettings(fd){
   const e = {}, nv = {}, raw = {};
-  Object.entries(SET_RULES).forEach(([k,[l,allow,t,a,b]]) => {
+  Object.entries(SET_RULES).forEach(([k,[l,,t,a,b]]) => {
     const r = (fd.get(k)||'').trim(); raw[k] = r;
     if (t === 'text'){ nv[k] = r; return; }
     if (r === ''){ e[k] = `Nhập giá trị cho ${l}.`; return; }
     let v, ok;
     if (t === 'bool' || t === 'yn'){ v = r === '1'; ok = r === '1' || r === '0'; }
-    else if (t === 'pri'){ v = Number(r); if (!priOn(v)){ e[k] = 'Mức ưu tiên đã ngừng dùng. Chọn mức khác.'; return; } ok = true; }
+    else if (t === 'pri'){ v = Number(r); if (!priOn(v)){ e[k] = 'Mức ưu tiên đã ngừng dùng.'; return; } ok = true; }
     else { v = Number(r); ok = v >= a && v <= b && (t !== 'int' || Number.isInteger(v)); }
-    if (!ok) e[k] = `${l}: giá trị cho phép là ${allow}.`; else nv[k] = v;
+    if (!ok) e[k] = `${l} phải là ${t === 'int' ? 'số nguyên' : 'số'} ${b === Infinity ? `từ ${a} trở lên` : `từ ${a.toLocaleString('vi-VN')} đến ${b.toLocaleString('vi-VN')}`}.`; else nv[k] = v;
   });
   if (nv.ipLimit !== true) nv.ipRange = S.settings.ipRange || ''; // trường đang ẩn: không kiểm tra, không lưu
   else {
     const lines = nv.ipRange.split(/\r?\n/).map((x,i) => [i+1, x.trim()]).filter(x => x[1]);
     const bad = lines.filter(x => !ipParse(x[1]));
-    if (!lines.length) e.ipRange = 'Nhập Dải IP được phép đăng nhập khi Giới hạn IP đăng nhập = Có.';
-    else if (bad.length) e.ipRange = bad.map(x => `Dòng ${x[0]}: địa chỉ IP không đúng định dạng.`).join(' ');
+    if (!lines.length) e.ipRange = 'Nhập dải IP được phép đăng nhập.';
+    else if (bad.length) e.ipRange = bad.map(x => `Dòng ${x[0]}: địa chỉ IP không đúng định dạng.`).join('\n');
     else if (!lines.some(x => ipIn(MY_IP, x[1]))) e.ipRange = `Dải IP phải chứa địa chỉ IP đang dùng: ${MY_IP}.`;
     else nv.ipRange = lines.map(x => x[1]).join('\n');
   }
   if (Object.keys(e).length){ SET_ERR = e; SET_RAW = raw; render(); return; }
   SET_ERR = {}; SET_RAW = {};
-  const fmtV = (v, k) => SET_RULES[k][2] === 'yn' ? (v ? 'Có' : 'Không') : v === true ? 'Bật' : v === false ? 'Tắt' : (v === '' ? '(trống)' : v);
+  const fmtV = (v, k) => SET_RULES[k][2] === 'yn' ? (v ? 'Có' : 'Không') : v === true ? 'Bật' : v === false ? 'Tắt' : v === '' ? '(trống)' : k === 'ipRange' ? v.split('\n').join(', ') : v;
   const ch = Object.keys(nv).filter(k => (S.settings[k] ?? (SET_RULES[k][2]==='yn' ? false : '')) !== nv[k]);
   if (!ch.length){ toast('Không có thay đổi để lưu.'); render(); return; }
   ch.forEach(k => { log('Quản trị hệ thống','Cập nhật tham số hệ thống', `${SET_RULES[k][0]}: ${fmtV(S.settings[k] ?? (SET_RULES[k][2]==='yn' ? false : ''), k)} → ${fmtV(nv[k], k)}`, 'Quan trọng', null, 'Tham số hệ thống', k); S.settings[k] = nv[k]; });
