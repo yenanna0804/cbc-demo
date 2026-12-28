@@ -1969,9 +1969,21 @@ function readRows(file, cb){
   const rd = new FileReader();
   if (/\.xlsx?$/i.test(file.name)){
     if (!window.XLSX) return cb(null, 'Không đọc được file Excel (cần kết nối mạng để tải thư viện). Hãy dùng file CSV.');
-    rd.onload = () => { try{ const wb = XLSX.read(new Uint8Array(rd.result), {type:'array'}); cb(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:false, defval:''})); }catch(e){ cb(null, 'File Excel không hợp lệ.'); } };
+    rd.onload = () => { let rows = null; try{ const u8 = new Uint8Array(rd.result), sig = u8[0]*256 + u8[1]; if (sig !== 0x504B && sig !== 0xD0CF) throw 0; /* xlsx = ZIP, xls = OLE */
+      const wb = XLSX.read(u8, {type:'array'}); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:false, defval:'', range:0, blankrows:true}); }catch(e){} rows ? cb(rows) : cb(null, 'Không đọc được file. Chọn file khác.'); };
     rd.readAsArrayBuffer(file);
-  } else { rd.onload = () => cb(String(rd.result).replace(/^﻿/,'').split(/\r?\n/).filter(l => l.trim()).map(l => l.split(','))); rd.readAsText(file); }
+  } else { rd.onload = () => cb(parseCsv(String(rd.result).replace(/^\ufeff/,''))); rd.readAsText(file); }
+}
+/* CSV: ô có thể nằm trong dấu ngoặc kép (chứa dấu phẩy, xuống dòng); giữ dòng trống để số dòng khớp với file */
+function parseCsv(t){
+  const rows = [[]]; let c = '', q = false;
+  for (let i = 0; i < t.length; i++){ const ch = t[i];
+    if (q){ if (ch !== '"') c += ch; else if (t[i+1] === '"'){ c += '"'; i++; } else q = false; }
+    else if (ch === '"') q = true;
+    else if (ch === ','){ rows[rows.length-1].push(c); c = ''; }
+    else if (ch === '\n'){ rows[rows.length-1].push(c); c = ''; rows.push([]); }
+    else if (ch !== '\r') c += ch; }
+  rows[rows.length-1].push(c); return rows;
 }
 function importAreas(rows){
   if (!rows || rows.length < 2) return {err:['File không có dữ liệu.']};
@@ -2275,47 +2287,71 @@ function pwSave(){
   if (err) return errBox('#pwErr', [err]);
   me.password = p1; log('Truy cập','Đổi mật khẩu', me.username, 'Quan trọng', null, 'Tài khoản', me.id); save(); closeModal(); toast('Đã đổi mật khẩu.', 'ok');
 }
-/* import */
-let IMP = null, IMP_BAD = 0;
+/* import tài khoản (SRS 4.6.6). IMP: các dòng có dữ liệu của file đang chọn, null khi chưa có file hoặc file có báo lỗi */
+let IMP = null;
+const IMP_MAX = 5*1024*1024;
 function importForm(){
   IMP = null;
   modal('Import tài khoản', `<ol class="small" style="padding-left:18px;margin-top:0"><li>Tải file mẫu, điền mỗi tài khoản 1 dòng. Cột: <span class="mono">${USER_COLS.join(', ')}</span>. Cột <span class="mono">vai_tro</span> có thể để trống hoặc ngăn cách nhiều vai trò bằng dấu ";".</li>
-    <li>Chọn file CSV hoặc Excel (.csv, .xlsx, .xls, <= 5 MB), hệ thống kiểm tra từng dòng.</li><li>Xem kết quả kiểm tra, bấm Nhập tài khoản để tạo các dòng hợp lệ (dòng lỗi được bỏ qua).</li></ol>
+    <li>Chọn file .csv, .xlsx hoặc .xls, không vượt quá 5 MB, hệ thống kiểm tra từng dòng.</li><li>Xem kết quả kiểm tra, bấm Nhập tài khoản để tạo các dòng hợp lệ (dòng lỗi được bỏ qua).</li></ol>
     <div class="row"><button class="btn" data-act="userImportTpl">Tải file mẫu</button><label class="btn" style="margin:0">Chọn file…<input type="file" accept=".csv,.xlsx,.xls" id="userFile" hidden></label></div>
     <div id="impRes" style="margin-top:12px"></div><div id="impErr"></div>`,
     `<button class="btn pri" data-act="userImportSave" id="impBtn">Nhập tài khoản</button><button class="btn" data-act="closeModal">Huỷ</button>`, true);
 }
-function importPreview(rows, e0){
-  const box = $('#impRes'); IMP = null;
-  if (e0) return box.innerHTML = `<div class="alert err">${esc(e0)}</div>`;
-  if (!rows || rows.length < 2) return box.innerHTML = '<div class="alert err">File không có dữ liệu.</div>';
-  const hdr = rows[0].map(x => String(x).trim().toLowerCase()); const miss = USER_COLS.slice(0,4).filter(c => !hdr.includes(c));
-  if (miss.length) return box.innerHTML = `<div class="alert err">Thiếu cột bắt buộc: ${esc(miss.join(', '))}. Dùng đúng file mẫu.</div>`;
-  const ix = Object.fromEntries(USER_COLS.map(c => [c, hdr.indexOf(c)])); const seen = {}, out = [];
-  rows.slice(1).forEach((r,i) => { if (!r.some(v => String(v).trim())) return;
-    const g = c => ix[c] < 0 ? '' : String(r[ix[c]]||'').trim();
-    const d = {username:g('ten_dang_nhap'), name:g('ho_ten'), unit:g('don_vi'), phone:g('so_dien_thoai')}; const rnRaw = g('vai_tro');
-    const e = userCheck(d, true);
-    const rIds = [];
-    if (rnRaw){ rnRaw.split(';').map(s=>s.trim()).filter(Boolean).forEach(rn => { const ro = S.roles.find(x => x.name.toLowerCase()===rn.toLowerCase()); if (!ro) e.push(`Vai trò ${rn} không tồn tại.`); else if (!rIds.includes(ro.id)) rIds.push(ro.id); }); }
-    const uKey = d.username.toLowerCase();
-    if (uKey && seen[uKey]) e.push('Tên đăng nhập trùng trong file.'); else if (uKey) seen[uKey] = i+2;
-    out.push({row:i+2, ...d, role:rIds[0]||'', roles:rIds, roleName:rnRaw, err:e}); });
-  const ok = out.filter(x => !x.err.length), bad = out.length - ok.length;
-  box.innerHTML = `<div class="alert ${bad?'warn':'ok'}">Tổng ${out.length} dòng: <b>${ok.length} hợp lệ</b>, <b>${bad} lỗi</b>.</div>
+function importTpl(){
+  const rows = [USER_COLS, ['soanthao3','Nguyễn Thị Mai','VNPT-VinaPhone','0912345106','Người soạn thảo']];
+  if (!window.XLSX) return download('mau_import_tai_khoan.csv', csv(rows));
+  const ws = XLSX.utils.aoa_to_sheet(rows), wb = XLSX.utils.book_new(); ws['!cols'] = [20,26,24,18,34].map(wch => ({wch}));
+  for (let r = 2; r <= 500; r++) ws['D'+r] = {t:'s', v: r===2 ? rows[1][3] : '', z:'@'}; /* định dạng Text để giữ số 0 ở đầu */
+  ws['!ref'] = 'A1:E500'; XLSX.utils.book_append_sheet(wb, ws, 'Tài khoản'); XLSX.writeFile(wb, 'mau_import_tai_khoan.xlsx');
+}
+function importFile(file){
+  IMP = null; $('#impRes').innerHTML = ''; $('#impErr').innerHTML = '';
+  const bad = m => errBox('#impErr', [m]);
+  if (!/\.(csv|xlsx|xls)$/i.test(file.name)) return bad('Chọn file định dạng .csv, .xlsx hoặc .xls.');
+  if (file.size > IMP_MAX) return bad('Dung lượng file không vượt quá 5 MB.');
+  readRows(file, (rows, e0) => {
+    if (!$('#impRes')) return;
+    if (e0) return bad(e0);
+    const data = rows.slice(1).map((r,i) => ({r, row:i+2})).filter(x => x.r.some(v => String(v).trim()));
+    if (!data.length) return bad('File không có dữ liệu.');
+    const hdr = rows[0].map(x => String(x).trim().toLowerCase()), miss = USER_COLS.slice(0,4).filter(c => !hdr.includes(c));
+    if (miss.length) return bad(`Thiếu cột bắt buộc: ${miss.join(', ')}. Dùng đúng file mẫu.`);
+    const seen = {};
+    IMP = data.map(({r, row}) => {
+      const g = c => { const k = hdr.indexOf(c); return k < 0 ? '' : String(r[k]??'').trim(); };
+      const d = {row, username:g('ten_dang_nhap'), name:g('ho_ten'), unit:g('don_vi'), phone:g('so_dien_thoai'), roleName:g('vai_tro')}, key = d.username.toLowerCase();
+      d.dup = !!key && !!seen[key]; if (key) seen[key] = 1;
+      return importRow(d); });
+    importTable();
+  });
+}
+/* Kiểm tra 1 dòng: chạy khi chọn file và chạy lại khi bấm Nhập tài khoản */
+function importRow(d){
+  const e = userCheck(d, true), names = []; d.roles = [];
+  if (d.dup) e.push('Tên đăng nhập trùng trong file.');
+  d.roleName.split(';').map(x => x.trim()).filter(Boolean).forEach(n => { if (!names.some(m => m.toLowerCase()===n.toLowerCase())) names.push(n); });
+  names.forEach(n => { const ro = S.roles.find(x => x.name.toLowerCase()===n.toLowerCase()); if (ro && freshRow('roles', ro.id)) d.roles.push(ro.id); else e.push(`Vai trò ${n} không tồn tại.`); });
+  d.err = e; return d;
+}
+function importTable(){
+  const ok = IMP.filter(x => !x.err.length).length, bad = IMP.length - ok;
+  $('#impRes').innerHTML = `<div class="alert ${bad?'warn':'ok'}">Tổng ${IMP.length} dòng: <b>${ok} hợp lệ</b>, <b>${bad} lỗi</b>.</div>
     <div style="max-height:300px;overflow:auto;margin-top:8px"><table class="t"><thead><tr><th>Dòng</th><th>Tên đăng nhập</th><th>Họ tên</th><th>Đơn vị</th><th>SĐT nhận OTP</th><th>Vai trò</th><th>Kết quả</th></tr></thead><tbody>
-    ${out.map(x => `<tr><td>${x.row}</td><td class="mono small">${esc(x.username)}</td><td class="small">${esc(x.name)}</td><td class="small">${esc(x.unit)}</td><td class="small">${esc(x.phone)}</td><td class="small">${esc(x.roleName||'Chưa phân quyền')}</td><td class="small">${x.err.length?`<span style="color:var(--err)">${esc(x.err.join(' '))}</span>`:'<span style="color:var(--ok)">Hợp lệ</span>'}</td></tr>`).join('')}
+    ${IMP.map(x => `<tr><td>${x.row}</td><td class="mono small">${esc(x.username)}</td><td class="small">${esc(x.name)}</td><td class="small">${esc(x.unit)}</td><td class="small">${esc(x.phone)}</td><td class="small">${esc(x.roleName||'Chưa phân quyền')}</td><td class="small">${x.err.length?`<span style="color:var(--err)">${esc(x.err.join(' '))}</span>`:'<span style="color:var(--ok)">Hợp lệ</span>'}</td></tr>`).join('')}
     </tbody></table></div>`;
-  IMP = ok; IMP_BAD = bad;
 }
 function importSave(){
-  if (!IMP) return errBox('#impErr', [$('#impRes').innerHTML.trim() ? 'File không có dòng hợp lệ.' : 'Chọn file import.']);
-  const okRows = IMP.filter(d => !userCheck(d, true).length && !roleGone(d.roles)); IMP_BAD += IMP.length - okRows.length; IMP = okRows;
-  if (!IMP.length) return errBox('#impErr', ['File không có dòng hợp lệ.']);
-  IMP.forEach(d => S.users.push({id:uid('U'), username:d.username, name:d.name, unit:d.unit, phone:d.phone, role:d.role, roles:d.roles, status:'active', password:DEF_PW, createdAt:now()}));
-  log('Quản trị người dùng','Import tài khoản', `Import ${IMP.length} tài khoản hợp lệ (bỏ qua ${IMP_BAD} dòng lỗi)`, 'Quan trọng', null, 'Tài khoản', '');
-  save(); closeModal();
-  toast(`Đã tạo ${IMP.length} tài khoản. Mật khẩu mặc định: ${DEF_PW}`, 'ok'); IMP = null; render();
+  if (!hp('QT_TK_IMPORT')) return stopWith('Bạn không có quyền thực hiện chức năng này.');
+  if (!IMP) return errBox('#impErr', ['Chọn file import.']);
+  IMP.filter(d => !d.err.length).forEach(importRow);
+  const ok = IMP.filter(d => !d.err.length), bad = IMP.length - ok.length;
+  if (!ok.length){ importTable(); return errBox('#impErr', ['File không có dòng hợp lệ.']); }
+  const at = now();
+  ok.forEach(d => S.users.push({id:uid('U'), username:d.username, name:d.name, unit:d.unit, phone:d.phone, role:d.roles[0]||'', roles:d.roles, status:'active', password:DEF_PW, createdAt:at}));
+  log('Quản trị người dùng','Import tài khoản', `Import ${ok.length} tài khoản hợp lệ (bỏ qua ${bad} dòng lỗi)`, 'Quan trọng', null, 'Tài khoản', '');
+  save(); closeModal(); IMP = null;
+  toast(`Đã tạo ${ok.length} tài khoản, bỏ qua ${bad} dòng lỗi. Mật khẩu mặc định: ${DEF_PW}`, 'ok'); render();
 }
 /* vai trò */
 function viewRoles(){
@@ -2836,7 +2872,7 @@ const A = {
   userResetSave(el){ resetSave(el.dataset.id); },
   userImport(){ importForm(); },
   settingsReset(){ SET_ERR = {}; SET_RAW = {}; render(); },
-  userImportTpl(){ download('mau_import_tai_khoan.csv', csv([USER_COLS, ['soanthao3','Nguyễn Thị Mai','VNPT-VinaPhone','0912345106','Người soạn thảo']])); },
+  userImportTpl(){ importTpl(); },
   userImportSave(){ importSave(); },
   roleEdit(el){ roleEditForm(el.dataset.id ? RO(el.dataset.id) : null); },
   roleEditSave(el){ roleEditSave(el.dataset.id); },
@@ -2970,7 +3006,7 @@ document.addEventListener('change', ev => {
       const msg = `Thêm ${np} tỉnh, ${nx} xã; cập nhật ${up} tỉnh, ${ux} xã.`; log('Danh mục','Nhập danh mục Tỉnh/Xã từ file', msg); save(); render(); toast(msg, 'ok'); });
     return;
   }
-  if (t.id === 'userFile' && t.files[0]){ $('#impErr').innerHTML = ''; if (!/\.(csv|xlsx|xls)$/i.test(t.files[0].name) || t.files[0].size > 5*1024*1024){ t.value = ''; importPreview(null, 'Chọn file định dạng .csv, .xlsx hoặc .xls, dung lượng không quá 5 MB.'); return; } readRows(t.files[0], (rows, e0) => { t.value = ''; importPreview(rows, e0); }); return; }
+  if (t.id === 'userFile' && t.files[0]){ const f = t.files[0]; importFile(f); t.value = ''; return; }
   if (t.dataset.pg){
     const grpBoxes = [...document.querySelectorAll(`#modal input[data-p][data-gi="${t.dataset.pg}"]`)];
     if (!t.checked){
