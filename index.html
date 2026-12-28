@@ -1368,7 +1368,7 @@ function areaResult(){
   if (!F.areas.length) return F.errors.areas ? `<div class="ferr">${esc(F.errors.areas)}</div>` : '';
   const s = areaStats(F.areas);
   return `${F.errors.areas ? `<div class="ferr" style="margin:0 0 8px">${esc(F.errors.areas)}</div>` : ''}${s.cells ? `<div class="alert ok" style="margin:0 0 8px"><b>${nf(s.enbs)} trạm · ${nf(s.cells)} cell</b> thuộc vùng</div>`
-    : `<div class="alert err" style="margin:0 0 8px">Không xác định được cell nào trong vùng đã chọn. Chọn lại vùng phát.</div>`}
+    : `<div class="alert err" style="margin:0 0 8px">Không xác định được cell nào trong vùng đã chọn.</div>`}
     ${s.cells && s.empty.length ? `<div class="alert warn" style="margin:0">Chưa có dữ liệu cell: ${s.empty.map(a=>esc(XA(a).name)).join(', ')}. Các xã này sẽ không được phát.</div>`:''}`;
 }
 const linkify = h => h.replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, u => `<span class="plink">${u}</span>`);
@@ -1406,10 +1406,10 @@ function validate(forSubmit){
   else if (ms.len > ms.max) e.body = `Nội dung vượt ${nf(ms.max)} ký tự (tối đa ${MAX_PAGES} trang CB).`;
   if (tpl) vars(F.body).forEach(v => { if (!(F.vars[v]||'').trim()) e['var_'+v] = 'Nhập giá trị biến.'; });
   const off = F.areas.filter(a => (XA(a)||{}).active === false);
-  if (off.length) e.areas = `Xã/phường đã ngừng dùng: ${off.map(a => XA(a).name).join(', ')}. Bỏ các xã này khỏi vùng phát.`;
+  if (off.length) e.areas = `Xã/phường đã ngừng dùng: ${off.map(a => XA(a).name).join(', ')}.`;
   else if (forSubmit && !F.areas.length) e.areas = 'Chọn ít nhất một xã/phường.';
   else if (forSubmit && !cellsOf(F.areas).length) e.areas = 'Vùng đã chọn không có cell nào.';
-  if (F.priority && !PRI(F.priority).active) e.priority = 'Mức ưu tiên đã ngừng dùng. Chọn mức khác.';
+  if (F.priority && !PRI(F.priority).active) e.priority = 'Mức ưu tiên đã ngừng dùng.';
   else if (forSubmit && !F.priority) e.priority = 'Chọn mức ưu tiên.';
   const rp = Number(F.repetition), t = now(), sched = F.sendMode==='schedule' ? parseDT(F.schedAt) : null, end = parseDT(F.endAt);
   if (!Number.isInteger(rp) || rp < 5 || rp > 300) e.repetition = 'Chu kỳ lặp phải từ 5 đến 300 giây.';
@@ -1970,7 +1970,7 @@ function readRows(file, cb){
   if (/\.xlsx?$/i.test(file.name)){
     if (!window.XLSX) return cb(null, 'Không đọc được file Excel (cần kết nối mạng để tải thư viện). Hãy dùng file CSV.');
     rd.onload = () => { let rows = null; try{ const u8 = new Uint8Array(rd.result), sig = u8[0]*256 + u8[1]; if (sig !== 0x504B && sig !== 0xD0CF) throw 0; /* xlsx = ZIP, xls = OLE */
-      const wb = XLSX.read(u8, {type:'array'}); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:false, defval:'', range:0, blankrows:true}); }catch(e){} rows ? cb(rows) : cb(null, 'Không đọc được file. Chọn file khác.'); };
+      const wb = XLSX.read(u8, {type:'array'}); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:false, defval:'', range:0, blankrows:true}); }catch(e){} rows ? cb(rows) : cb(null, 'Không đọc được file.'); };
     rd.readAsArrayBuffer(file);
   } else { rd.onload = () => cb(parseCsv(String(rd.result).replace(/^\ufeff/,''))); rd.readAsText(file); }
 }
@@ -2129,7 +2129,7 @@ const DEF_PW = '123456aA@'; // SRS 4.6.2, 4.6.5, 4.6.6: mật khẩu mặc đị
 /* Bản ghi mới nhất trong localStorage (người khác/tab khác có thể vừa đổi) */
 const freshRow = (k, id) => { let c = null; try{ c = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){} return c ? (c[k]||[]).find(x => x.id===id) : (S[k]||[]).find(x => x.id===id); };
 const roleGone = ids => ids.some(id => !freshRow('roles', id));
-const roleGoneMsg = ids => `Vai trò không còn tồn tại: ${ids.filter(id => roleGone([id])).map(roleName).join(', ')}. Bỏ chọn các vai trò này.`;
+const roleGoneMsg = ids => `Vai trò không còn tồn tại: ${ids.filter(id => roleGone([id])).map(roleName).join(', ')}.`;
 const NO_ROLE = 'Vai trò không tồn tại.';
 const stopWith = m => { closeModal(); toast(m, 'err'); render(); };
 const rolesByName = () => S.roles.slice().sort((a,b) => a.name.localeCompare(b.name,'vi'));
