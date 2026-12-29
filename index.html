@@ -1736,7 +1736,7 @@ function viewReportList(){
   const total = list.length, pages = Math.max(1, Math.ceil(total / REP_PG_SIZE));
   if (!f.page || f.page > pages) f.page = 1;
   const start = (f.page - 1) * REP_PG_SIZE, shown = list.slice(start, start + REP_PG_SIZE);
-  return `<div class="ph"><h1>Báo cáo chiến dịch</h1><span class="sub">${nf(total)} chiến dịch</span></div>
+  return `<div class="ph"><h1>Báo cáo chiến dịch</h1></div>
   <div class="card"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="repFilter">
     <div style="flex:2;min-width:210px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Mã, tên chiến dịch, số công văn, tiêu đề"></div>
     <div style="min-width:175px"><label class="f">Trạng thái</label>
@@ -1846,7 +1846,7 @@ function viewTemplates(){
   if (!tplFilter.page || tplFilter.page > pages) tplFilter.page = 1;
   const start = (tplFilter.page - 1) * TPL_PG_SIZE;
   const pageRows = list.slice(start, start + TPL_PG_SIZE);
-  return `<div class="ph"><h1>Thư viện mẫu tin</h1><span class="sub">${total} mẫu tin</span><div class="sp"></div>${canAdd?`<button class="btn pri" data-act="tplEdit">+ Thêm mẫu tin</button>`:''}</div>
+  return `<div class="ph"><h1>Thư viện mẫu tin</h1><div class="sp"></div>${canAdd?`<button class="btn pri" data-act="tplEdit">+ Thêm mẫu tin</button>`:''}</div>
   <div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="tplFilter">
     <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(tplFilter.q||'')}" placeholder="Mã mẫu, tiêu đề, nội dung"></div>
     <div><label class="f">Nhóm tình huống</label><select name="g">${SEL_BTN}<option value="" data-ph>— Chọn nhóm tình huống —</option>${groups.map(g=>`<option ${tplFilter.g===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
@@ -1961,7 +1961,7 @@ function listDd(k, label){ const d = LIST_DD[k].id;
 function viewCatalog(r){
   const tab = r.tab === 'areas' ? 'cells' : r.tab;
   const title = {priorities:'Mức ưu tiên CMAS', cells:'Danh sách Cell'}[tab] || 'Danh sách Cell';
-  let body = '', sub = '';
+  let body = '';
   if (tab === 'cells'){
     const f = cellApplied;
     let rows = S.cells.map(c => {
@@ -1982,7 +1982,6 @@ function viewCatalog(r){
     rows.sort((a,b) => a.prov.code.localeCompare(b.prov.code) || a.xa.code.localeCompare(b.xa.code) || a.c.enb - b.c.enb || a.c.cid - b.c.cid);
     const total = rows.length, pages = Math.max(1, Math.ceil(total / CELL_PG_SIZE));
     if (!f.page || f.page > pages) f.page = 1;
-    sub = `${nf(total)} cell`;
     const start = (f.page - 1) * CELL_PG_SIZE;
     const pageRows = rows.slice(start, start + CELL_PG_SIZE);
     body = `<div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="cellFilter">
@@ -2006,7 +2005,7 @@ function viewCatalog(r){
       ${S.priorities.map((p,i) => { const isDef = p.mi == S.settings.priority, noBtn = !hp('DM_CMAS_TRANG_THAI') || (p.active && (isDef || p.mi == 4370)); return `<tr><td>${i+1}</td><td><b>${esc(p.vi)}</b>${isDef?' <span class="badge b-role">Mặc định</span>':''}</td><td class="mono">${p.mi}</td><td class="mono">${p.mi2||'–'}</td><td style="white-space:nowrap">${p.active?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td><td style="text-align:right;white-space:nowrap">${noBtn?'<span class="small muted">–</span>':`<button class="btn sm ${p.active?'danger':''}" data-act="priToggle" data-id="${p.mi}" data-was="${p.active?1:0}">${p.active?'Ngừng hoạt động':'Hoạt động'}</button>`}</td></tr>`; }).join('')}
     </tbody></table></div>`;
   }
-  return `<div class="ph"><h1>${title}</h1>${sub?`<span class="sub">${sub}</span>`:''}</div>${body}`;
+  return `<div class="ph"><h1>${title}</h1></div>${body}`;
 }
 function readRows(file, cb){
   const rd = new FileReader();
