@@ -226,7 +226,9 @@ MODULES = [
             ('nguoi-dung/sua-vai-tro.svg', 'Hộp thoại Sửa vai trò'),
         ]),
         ('4.6.10', 'Xoá vai trò', 'xoa-vai-tro', [
-            ('nguoi-dung/xoa-vai-tro.svg', 'Hộp thoại xác nhận Xoá vai trò'),
+            ('nguoi-dung/xoa-vai-tro.svg', 'Hộp thoại xác nhận khi không có tài khoản nào đang sử dụng vai trò'),
+            ('nguoi-dung/xoa-vai-tro-dang-su-dung.svg', 'Hộp thoại xác nhận khi có tài khoản đang sử dụng vai trò'),
+            ('nguoi-dung/xoa-vai-tro-thanh-cong.svg', 'Xoá vai trò thành công'),
         ]),
         ('4.6.11', 'Gán quyền cho vai trò', 'gan-quyen-cho-vai-tro', [
             ('nguoi-dung/gan-quyen.svg', 'Hộp thoại Gán 38 quyền (tự chọn & khoá quyền phụ thuộc ⓘ)'),

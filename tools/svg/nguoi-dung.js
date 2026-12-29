@@ -160,10 +160,16 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   // 2-04: 4.6.10 Xoá vai trò (R_GIAMSAT)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=roleDel][data-id="R_GIAMSAT"]'); await p.waitForTimeout(200);
-  await full('xoa-vai-tro', 'Hộp thoại xác nhận Xoá vai trò (chỉ cho phép với vai trò không phải mặc định và chưa có tài khoản gán)', G2);
+  await full('xoa-vai-tro', 'Hộp thoại xác nhận Xoá vai trò khi không có tài khoản nào đang sử dụng', G2);
+  await p.click('[data-act=closeModal]');
+  await p.evaluate(() => { for (const id of ['U1', 'U6', 'U4']) { const u = S.users.find(x => x.id === id); if (!u) throw new Error('missing ' + id); u.roles = [...userRoles(u), 'R_GIAMSAT']; } save(); render(); });
+  await p.waitForTimeout(150);
+  await p.click('[data-act=roleDel][data-id="R_GIAMSAT"]'); await p.waitForTimeout(200);
+  await full('xoa-vai-tro-dang-su-dung', 'Hộp thoại xác nhận Xoá vai trò khi có tài khoản đang sử dụng', G2);
+  await p.click('[data-act=roleDelSave]'); await p.waitForTimeout(250);
+  await full('xoa-vai-tro-thanh-cong', 'Xoá vai trò thành công', G2);
 
   // 2-05: 4.6.11 Gán quyền cho vai trò (SO, tick thêm BT_DUYET_PHAT để minh hoạ cảnh báo SoD + checkbox phụ thuộc bị khoá kèm tooltip ⓘ)
-  await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=rolePerm][data-id="SO"]'); await p.waitForTimeout(250);
   await p.click('#modal input[data-p="BT_DUYET_PHAT"]'); await p.waitForTimeout(200);
   await full('gan-quyen', 'Hộp thoại Gán quyền cho vai trò (38 quyền theo 5 module, tự chọn & khoá quyền phụ thuộc kèm biểu tượng ⓘ và cảnh báo tách quyền soạn/duyệt)', G2, { alsoRoot: '62-popup-phan-quyen.svg', png: '/tmp/verify_4611_perms.png' });
