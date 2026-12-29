@@ -1211,7 +1211,7 @@ function viewMessages(){
   if (f.page < 1) f.page = 1;
   const pageList = list.slice((f.page-1)*MSG_PG_SIZE, f.page*MSG_PG_SIZE);
   const tNow = now();
-  return `<div class="ph"><h1>Danh sách bản tin</h1><span class="sub">${total} bản tin</span></div>
+  return `<div class="ph"><h1>Danh sách bản tin</h1></div>
   ${f.errs.length ? `<div class="alert err" id="mfErr">${f.errs.map(e => `<div>${esc(e)}</div>`).join('')}</div>` : ''}
   <div class="card"><div class="bd" style="border-bottom:1px solid var(--line2)"><form novalidate class="filters" style="margin-bottom:0" data-form="msgFilter">
     <div style="flex:1 1 260px;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Mã, chiến dịch, số VB, nội dung…" style="width:100%"></div>
