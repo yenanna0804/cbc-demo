@@ -1,4 +1,4 @@
-import os, zipfile, html
+import os, zipfile, html, unicodedata
 
 ROOT = os.path.join(os.path.dirname(__file__), '../../screens/svg')
 ZIPS_DIR = os.path.join(ROOT, 'zips')
@@ -45,12 +45,12 @@ MODULES = [
             ('bien-the/noi-dung-tim-mau-rong.svg', 'Nội dung – tìm mẫu không có kết quả'),
             ('bien-the/noi-dung-da-chon-mau.svg', 'Nội dung – đã chọn mẫu (hiện ô biến)'),
             ('bien-the/noi-dung-da-nhap-bien.svg', 'Nội dung – đã nhập giá trị biến'),
-            ('bien-the/noi-dung-soan-tu-do.svg', 'Nội dung – soạn tự do'),
-            ('bien-the/noi-dung-qua-dai.svg', 'Nội dung – lỗi vượt số ký tự'),
-            ('bien-the/tieu-de-tu-nhap.svg', 'Nội dung – tiêu đề tự nhập'),
-            ('bien-the/tieu-de-co-dinh.svg', 'Nội dung – tiêu đề cố định'),
             ('bien-the/noi-dung-bien-sai-dang.svg', 'Nội dung – lỗi biến sai dạng'),
             ('bien-the/tieu-de-qua-dai.svg', 'Nội dung – lỗi tiêu đề quá dài'),
+            ('bien-the/noi-dung-soan-tu-do.svg', 'Nội dung – soạn tự do'),
+            ('bien-the/tieu-de-co-dinh.svg', 'Nội dung – tiêu đề cố định'),
+            ('bien-the/tieu-de-tu-nhap.svg', 'Nội dung – tiêu đề tự nhập'),
+            ('bien-the/noi-dung-qua-dai.svg', 'Nội dung – lỗi vượt số ký tự'),
             ('bien-the/vung-phat-chua-chon.svg', 'Vùng phát – chưa chọn'),
             ('bien-the/vung-phat-dang-chon.svg', 'Vùng phát – dropdown cây mở'),
             ('bien-the/vung-phat-mot-phan-tinh.svg', 'Vùng phát – chọn một phần tỉnh'),
@@ -101,17 +101,17 @@ MODULES = [
             ('thao-tac-ban-tin/tu-choi-ban-tin-thieu-ly-do.svg', 'Lỗi để trống lý do từ chối'),
         ]),
         ('4.2.10', 'Xem chi tiết bản tin', 'xem-chi-tiet-ban-tin', [
-            ('chi-tiet-ban-tin/chi-tiet-dang-phat.svg', 'Chi tiết bản tin Đang phát'),
             ('chi-tiet-ban-tin/chi-tiet-nhap.svg', 'Chi tiết bản tin Nháp'),
             ('chi-tiet-ban-tin/chi-tiet-cho-duyet.svg', 'Chi tiết bản tin Chờ duyệt (Người phê duyệt)'),
             ('chi-tiet-ban-tin/chi-tiet-bi-tu-choi.svg', 'Chi tiết bản tin Bị từ chối'),
             ('chi-tiet-ban-tin/chi-tiet-cho-phat.svg', 'Chi tiết bản tin Chờ phát (hẹn giờ)'),
-            ('chi-tiet-ban-tin/chi-tiet-da-dung.svg', 'Chi tiết bản tin Đã dừng'),
-            ('chi-tiet-ban-tin/chi-tiet-het-han.svg', 'Chi tiết bản tin Hết hạn'),
-            ('chi-tiet-ban-tin/chi-tiet-da-huy.svg', 'Chi tiết bản tin Đã huỷ'),
+            ('chi-tiet-ban-tin/chi-tiet-dang-phat.svg', 'Chi tiết bản tin Đang phát'),
             ('chi-tiet-ban-tin/chi-tiet-loc-cell.svg', 'Dropdown lọc kết quả theo cell đang mở'),
             ('chi-tiet-ban-tin/chi-tiet-cell-loi.svg', 'Lọc chỉ hiển thị các cell Lỗi'),
             ('chi-tiet-ban-tin/chi-tiet-cap-nhat-cho-duyet.svg', 'Bản tin đang có yêu cầu cập nhật chờ duyệt'),
+            ('chi-tiet-ban-tin/chi-tiet-da-dung.svg', 'Chi tiết bản tin Đã dừng'),
+            ('chi-tiet-ban-tin/chi-tiet-het-han.svg', 'Chi tiết bản tin Hết hạn'),
+            ('chi-tiet-ban-tin/chi-tiet-da-huy.svg', 'Chi tiết bản tin Đã huỷ'),
         ]),
         ('4.2.11', 'Gửi duyệt cập nhật nội dung bản tin', 'gui-duyet-cap-nhat', [
             ('hau-phat/cap-nhat-noi-dung.svg', 'Hộp thoại Cập nhật nội dung'),
@@ -152,8 +152,8 @@ MODULES = [
     ]),
     ('4.4', 'Module 4.4 – Quản lý mẫu tin', [
         ('4.4.1', 'Xem danh sách mẫu tin', 'xem-danh-sach-mau-tin', [
-            ('danh-muc/ds-mau-tin-chi-xem.svg', 'Danh sách mẫu tin (chỉ có quyền Xem)'),
             ('danh-muc/ds-mau-tin.svg', 'Danh sách mẫu tin (đủ quyền quản trị)'),
+            ('danh-muc/ds-mau-tin-chi-xem.svg', 'Danh sách mẫu tin (chỉ có quyền Xem)'),
         ]),
         ('4.4.2', 'Xem chi tiết mẫu tin', 'xem-chi-tiet-mau-tin', [
             ('danh-muc/chi-tiet-mau-tin.svg', 'Hộp thoại Xem chi tiết mẫu tin'),
@@ -246,25 +246,43 @@ MODULES = [
     ]),
 ]
 
+# Thứ tự file trong mọi zip = đúng thứ tự trên mục lục (anna 29/12): module / chức năng / 01-, 02-… theo thứ tự ảnh.
+def ascii_slug(t):
+    t = unicodedata.normalize('NFD', t.lower().replace('đ', 'd'))
+    return '-'.join(''.join(c if c.isalnum() else ' ' for c in t if not unicodedata.combining(c)).split())
+def mod_dir(code, title): return f"{code}-{ascii_slug(title.split('–', 1)[1])}"
+def in_zip(i, rel): return f"{i:02d}-{os.path.basename(rel)}"
+
+# Trang mục lục mở được ngay trong thư mục đã giải nén, không cần mạng
+def offline_index():
+    out = []
+    for mc, mt, feats in MODULES:
+        out.append(f'<h2>{html.escape(mt)}</h2>')
+        for fc, fn, slug, items in feats:
+            cards = ''.join(f'<a class="c" href="{mod_dir(mc, mt)}/{fc}-{slug}/{in_zip(i, rel)}" target="_blank"><img src="{mod_dir(mc, mt)}/{fc}-{slug}/{in_zip(i, rel)}" loading="lazy" alt=""><b>{i:02d}. {html.escape(d)}</b><span>{in_zip(i, rel)}</span></a>' for i, (rel, d) in enumerate(items, 1))
+            out.append(f'<h3>{fc}. {html.escape(fn)}</h3><div class="g">{cards}</div>')
+    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Mục lục màn hình – CMS Cell Broadcast</title><style>body{font:15px/1.5 "Public Sans",Arial,sans-serif;color:#1b2330;max-width:1360px;margin:24px auto;padding:0 24px}h2{border-bottom:2px solid #4767a4;padding-bottom:6px;margin-top:32px}h3{font-size:16px;margin:18px 0 8px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.c{border:1px solid #d5d9df;border-radius:3px;padding:10px;display:flex;flex-direction:column;gap:6px;color:inherit;text-decoration:none}.c img{width:100%;height:190px;object-fit:contain}.c span{color:#666;font:12px monospace}</style></head><body><h1>Mục lục màn hình theo chức năng SRS</h1>' + ''.join(out) + '</body></html>'
+
 # Verify every file exists, build per-feature zips and master zip
 master_zip_path = os.path.join(ROOT, 'svg-tat-ca-man-hinh.zip')
 total_svgs = 0
 total_feats = 0
 
 with zipfile.ZipFile(master_zip_path, 'w', zipfile.ZIP_DEFLATED) as mz:
+    mz.writestr('00-muc-luc.html', offline_index())
     for mod_code, mod_title, feats in MODULES:
         for fcode, fname, slug, items in feats:
             total_feats += 1
             total_svgs += len(items)
-            for rel, _ in items:
+            for i, (rel, _) in enumerate(items, 1):
                 full = os.path.join(ROOT, rel)
                 assert os.path.exists(full), f"Missing SVG: {full}"
-                mz.write(full, f"{mod_code}/{fcode}-{slug}/{os.path.basename(rel)}")
+                mz.write(full, f"{mod_dir(mod_code, mod_title)}/{fcode}-{slug}/{in_zip(i, rel)}")
             if len(items) >= 2:
                 fzip = os.path.join(ZIPS_DIR, f"{fcode}-{slug}.zip")
                 with zipfile.ZipFile(fzip, 'w', zipfile.ZIP_DEFLATED) as fz:
-                    for rel, _ in items:
-                        fz.write(os.path.join(ROOT, rel), os.path.basename(rel))
+                    for i, (rel, _) in enumerate(items, 1):
+                        fz.write(os.path.join(ROOT, rel), in_zip(i, rel))
 
 # Build screens/svg/index.html organized by all 42 individual SRS functions!
 nav_links = ' '.join(f'<a class="pill" href="#m-{mc.replace(".", "-")}">{mc}</a>' for mc, _, _ in MODULES)
@@ -274,11 +292,11 @@ for mod_code, mod_title, feats in MODULES:
     for fcode, fname, slug, items in feats:
         zip_btn = f'<a class="dl sm" href="zips/{fcode}-{slug}.zip" download>⬇ Tải tất cả {len(items)} SVG (.zip)</a>' if len(items) >= 2 else f'<a class="dl sm" href="{items[0][0]}" download>⬇ Tải SVG</a>'
         cards = []
-        for rel, desc in items:
+        for i, (rel, desc) in enumerate(items, 1):
             bn = os.path.basename(rel)
             cards.append(f'''<div class="c">
   <a href="{rel}" target="_blank"><img src="{rel}" loading="lazy" alt="{html.escape(desc)}"></a>
-  <p><b>{html.escape(desc)}</b><br><span class="fn">{html.escape(bn)}</span></p>
+  <p><b>{i:02d}. {html.escape(desc)}</b><br><span class="fn">{html.escape(bn)}</span></p>
   <div class="acts"><a class="dl sm" href="{rel}" download>⬇ Tải .svg</a><a class="dl sm sec" href="{rel}" target="_blank">Xem ảnh</a></div>
 </div>''')
         f_blocks.append(f'''<section class="feat" id="f-{fcode.replace('.', '-')}" data-search="{html.escape((fcode + ' ' + fname + ' ' + ' '.join(d + ' ' + os.path.basename(r) for r, d in items)).lower())}">
