@@ -1,7 +1,14 @@
 // Chạy trong trình duyệt: chuyển DOM đang hiển thị thành SVG (khối + viền + chữ thật), giữ cấu trúc lớp theo DOM.
 // Khối chỉ có ở bản demo (thuộc tính data-demo) không đưa vào SVG (anna 29/12).
 document.head.insertAdjacentHTML('beforeend', '<style>[data-demo]{display:none!important}</style>');
+// Thanh cuộn (anna 29/12): vùng nào có nội dung vượt khung thì vẽ thanh cuộn ngang/dọc như trên trình duyệt.
 window.dom2svg = function () {
+  const SB = 12, canScroll = v => v === 'auto' || v === 'scroll';
+  const scrolls = (el, cs) => { if (el === document.body || el === document.documentElement || !el.clientWidth) return { x: false, y: false };
+    return { x: canScroll(cs.overflowX) && el.scrollWidth > el.clientWidth + 1, y: canScroll(cs.overflowY) && el.scrollHeight > el.clientHeight + 1 }; };
+  // chừa chỗ cho thanh cuộn để không che chữ (dọc trước, vì chừa bên phải có thể làm bảng rộng hơn khung)
+  document.querySelectorAll('body *').forEach(el => { if (el.dataset.sby) return; const cs = getComputedStyle(el); if (el.tagName !== 'TEXTAREA' && scrolls(el, cs).y) { el.dataset.sby = 1; el.style.paddingRight = parseFloat(cs.paddingRight) + SB + 'px'; } });
+  document.querySelectorAll('body *').forEach(el => { if (el.dataset.sbx) return; const cs = getComputedStyle(el); if (el.tagName !== 'TEXTAREA' && scrolls(el, cs).x) { el.dataset.sbx = 1; el.style.paddingBottom = parseFloat(cs.paddingBottom) + SB + 'px'; } });
   const W = Math.max(document.documentElement.scrollWidth, innerWidth), H = Math.max(document.documentElement.scrollHeight, innerHeight);
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const col = c => { if (!c) return null; const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
@@ -51,6 +58,14 @@ window.dom2svg = function () {
   function shadow(cs, r) { const sh = cs.boxShadow; if (!sh || sh === 'none') return ''; const m = sh.match(/(rgba?\([^)]+\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px/); if (!m) return '';
     const c = col(m[1]); if (!c) return ''; const rad = parseFloat(cs.borderTopLeftRadius) || 0; const id = 'sh' + (++uid);
     return `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="${m[2]}" dy="${m[3]}" stdDeviation="${(+m[4]) / 2}" flood-color="${c.c}" flood-opacity="${c.a}"/></filter><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"${rad ? ` rx="${rad}"` : ''} fill="#fff" filter="url(#${id})"/>`; }
+  // r: khung ngoài; view/total/pos: phần nhìn thấy, tổng, vị trí đang cuộn
+  function bar(r, dir, view, total, pos, bw = 0) {
+    const h = dir === 'ngang', len = (h ? r.w : r.h) - 2 * bw, tl = Math.max(24, len * view / total), t0 = (len - tl) * (total > view ? pos / (total - view) : 0);
+    const q = (a, b, l, w) => h ? `x="${(r.x + bw + a).toFixed(2)}" y="${(r.y + r.h - bw - SB + b).toFixed(2)}" width="${l.toFixed(2)}" height="${w}"` : `x="${(r.x + r.w - bw - SB + b).toFixed(2)}" y="${(r.y + bw + a).toFixed(2)}" width="${w}" height="${l.toFixed(2)}"`;
+    return `<g id="${idOf('thanh-cuon-' + dir)}"><rect ${q(0, 0, len, SB)} fill="#f1f1f1"/><rect ${q(t0 + 2, 2, tl - 4, SB - 4)} rx="4" fill="#a8a8a8"/></g>`;
+  }
+  const bars = (el, cs, r) => { const s = scrolls(el, cs), bw = parseFloat(cs.borderTopWidth) || 0;
+    return (s.y ? bar(r, 'doc', el.clientHeight, el.scrollHeight, el.scrollTop, bw) : '') + (s.x ? bar(r, 'ngang', el.clientWidth, el.scrollWidth, el.scrollLeft, bw) : ''); };
   const overlays = [];
   // danh sách đang mở của <select> (khung danh sách là ::picker, không có phần tử thật nên vẽ theo vị trí các lựa chọn)
   function picker(el) {
@@ -59,7 +74,8 @@ window.dom2svg = function () {
     let o = shadow(ps, { x, y, w, h }) + `<rect x="${x + .5}" y="${y + .5}" width="${w - 1}" height="${h - 1}" rx="2" fill="#fff" stroke="#d5d9df"/>`;
     o += `<clipPath id="${id}"><rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}"/></clipPath><g clip-path="url(#${id})">`;
     os.forEach(([op, b]) => { const oc = getComputedStyle(op), bg = col(oc.backgroundColor); if (bg) o += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="4"${fill('fill', bg)}/>`; o += [...op.childNodes].map(n => n.nodeType === 3 ? textNode(n, oc, '') : '').join(''); });
-    return `<g id="${idOf(nameOf(el) + '.danh-sach')}">${o}</g></g>`;
+    const full = last.y + last.h + pd - y; o += '</g>'; if (full > h + 1) o += bar({ x, y, w, h }, 'doc', h, full, 0, 1);
+    return `<g id="${idOf(nameOf(el) + '.danh-sach')}">${o}</g>`;
   }
   function walk(el, inOverlay) {
     const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return '';
@@ -89,10 +105,11 @@ window.dom2svg = function () {
         if (el.type === 'password' && !ph) v = '•'.repeat(v.length);
         if (tag !== 'textarea') { cv.font = fontOf(cs); const mw = r.w - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2; if (cv.measureText(v).width > mw) { while (v && cv.measureText(v + '…').width > mw) v = v.slice(0, -1); v += '…'; } }
         if (v) { const pl = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth); const fs = parseFloat(cs.fontSize); const a = ascent(fontOf(cs));
-          const lh = parseFloat(cs.lineHeight) || fs * 1.2; const wrapTa = t => { cv.font = fontOf(cs); const mw = r.w - 2 * pl - 12; const outL = []; t.split('\n').forEach(par => { let cur = ''; par.split(' ').forEach(w => { const tryL = cur ? cur + ' ' + w : w; if (cv.measureText(tryL).width > mw && cur) { outL.push(cur); cur = w; } else cur = tryL; }); outL.push(cur); }); return outL; }; const firstLine = tag === 'textarea' ? wrapTa(v) : [v];
+          const lh = parseFloat(cs.lineHeight) || fs * 1.2; const wrapTa = t => { cv.font = fontOf(cs); const mw = r.w - 2 * pl - 12 - (scrolls(el, cs).y ? 44 : 0); const outL = []; t.split('\n').forEach(par => { let cur = ''; par.split(' ').forEach(w => { const tryL = cur ? cur + ' ' + w : w; if (cv.measureText(tryL).width > mw && cur) { outL.push(cur); cur = w; } else cur = tryL; }); outL.push(cur); }); return outL; }; const firstLine = tag === 'textarea' ? wrapTa(v) : [v];
           const top0 = tag === 'textarea' ? r.y + parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth) + (lh - (a + fs * 0.25)) / 2 : r.y + (r.h - (a + fs * 0.25)) / 2;
           const cs2 = { ...cs, color: ph ? 'rgb(118,118,118)' : cs.color, fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, letterSpacing: cs.letterSpacing, textTransform: 'none', textDecorationLine: 'none' };
           firstLine.slice(0, Math.max(1, Math.floor((r.h - 8) / lh))).forEach((ln, i) => { out += textEl(ln, r.x + pl, top0 + a + i * lh, cs2); }); }
+        if (tag === 'textarea') out += bars(el, cs, r);
       }
     }
     if (tag === 'select' || el.classList.contains('cbx-btn')) { const ax = r.x + r.w - 27, ay = r.y + r.h / 2 - 8; // mũi tên dùng chung của ô chọn
@@ -105,7 +122,7 @@ window.dom2svg = function () {
     for (const n of el.childNodes) { if (n.nodeType === 3) parts.push([0, textNode(n, cs, '')]); else if (n.nodeType === 1) { const c2 = getComputedStyle(n); const z = c2.position !== 'static' && c2.zIndex !== 'auto' ? +c2.zIndex : 0; parts.push([z, walk(n, inOverlay)]); } }
     parts.map((p, i) => [p[0], i, p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(p => { kids += p[2]; });
     if (ov && kids) { const id = 'c' + (++uid); kids = `<clipPath id="${id}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/></clipPath><g clip-path="url(#${id})">${kids}</g>`; }
-    out += kids; if (!out) return '';
+    out += kids; if (r.w > 0 && r.h > 0 && tag !== 'textarea') out += bars(el, cs, r); if (!out) return '';
     return `<g id="${idOf(nameOf(el))}"${op}>${out}</g>`;
   }
   // phần tử fixed/sticky/dropdown có z-index > 0 được nhấc lên vẽ sau cùng theo đúng thứ tự xếp chồng CSS

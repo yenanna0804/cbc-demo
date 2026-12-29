@@ -109,6 +109,7 @@ MODULES = [
             ('chi-tiet-ban-tin/chi-tiet-loc-cell.svg', 'Dropdown lọc kết quả theo cell đang mở'),
             ('chi-tiet-ban-tin/chi-tiet-cell-loi.svg', 'Lọc chỉ hiển thị các cell Lỗi'),
             ('chi-tiet-ban-tin/chi-tiet-cap-nhat-cho-duyet.svg', 'Bản tin đang có yêu cầu cập nhật chờ duyệt'),
+            ('chi-tiet-ban-tin/lich-su-phien-ban-du-cot.svg', 'Khung Lịch sử phiên bản nội dung – đủ 10 cột khi kéo hết thanh cuộn ngang'),
             ('chi-tiet-ban-tin/chi-tiet-da-dung.svg', 'Chi tiết bản tin Đã dừng'),
             ('chi-tiet-ban-tin/chi-tiet-het-han.svg', 'Chi tiết bản tin Hết hạn'),
             ('chi-tiet-ban-tin/chi-tiet-da-huy.svg', 'Chi tiết bản tin Đã huỷ'),
@@ -181,6 +182,7 @@ MODULES = [
         ]),
         ('4.5.3', 'Tra cứu danh sách Cell', 'tra-cuu-danh-sach-cell', [
             ('danh-muc/ds-cell.svg', 'Màn hình Tra cứu danh sách Cell'),
+            ('danh-muc/ds-cell-du-cot.svg', 'Bảng Danh sách Cell – đủ các cột khi kéo hết thanh cuộn ngang'),
             ('danh-muc/ds-cell-da-loc.svg', 'Lọc theo Tỉnh Đà Nẵng & 4G'),
         ]),
     ]),
