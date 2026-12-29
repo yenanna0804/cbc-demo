@@ -14,14 +14,14 @@ await p.evaluate(()=>{
   mxMarker.addMarker('ERmany',function(c,shape,type,pe,ux,uy,size,source,sw,filled){
     const s=S, px=-uy, py=ux;
     return function(){c.begin();c.moveTo(pe.x+px*s/2,pe.y+py*s/2);c.lineTo(pe.x-ux*s,pe.y-uy*s);c.lineTo(pe.x-px*s/2,pe.y-py*s/2);c.stroke();
-      c.begin();c.moveTo(pe.x-ux*s*1.6+px*s/2,pe.y-uy*s*1.6+py*s/2);c.lineTo(pe.x-ux*s*1.6-px*s/2,pe.y-uy*s*1.6-py*s/2);c.stroke();};});
+    };});
   mxMarker.addMarker('ERmandOne',function(c,shape,type,pe,ux,uy,size,source,sw,filled){
     const s=S, px=-uy, py=ux;
     return function(){[0.6,1.2].forEach(k=>{c.begin();c.moveTo(pe.x-ux*s*k+px*s/2,pe.y-uy*s*k+py*s/2);c.lineTo(pe.x-ux*s*k-px*s/2,pe.y-uy*s*k-py*s/2);c.stroke();});};});
   mxMarker.addMarker('ERzeroToOne',function(c,shape,type,pe,ux,uy,size,source,sw,filled){
     const s=S, px=-uy, py=ux;
     return function(){c.begin();c.moveTo(pe.x-ux*s*0.6+px*s/2,pe.y-uy*s*0.6+py*s/2);c.lineTo(pe.x-ux*s*0.6-px*s/2,pe.y-uy*s*0.6-py*s/2);c.stroke();
-      c.begin();c.ellipse(pe.x-ux*s*1.6-s/3,pe.y-uy*s*1.6-s/3,s*2/3,s*2/3);c.fillAndStroke();};});
+      c.begin();c.ellipse(pe.x-ux*s*1.6-s/3,pe.y-uy*s*1.6-s/3,s*2/3,s*2/3);c.setFillColor('#ffffff');c.fillAndStroke();};});
 });
 for(const [i,pg] of pages.entries()){
   const r=await p.evaluate((body)=>{
