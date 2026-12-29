@@ -23,7 +23,7 @@ await p.evaluate(()=>{
     return function(){c.begin();c.moveTo(pe.x-ux*s*0.6+px*s/2,pe.y-uy*s*0.6+py*s/2);c.lineTo(pe.x-ux*s*0.6-px*s/2,pe.y-uy*s*0.6-py*s/2);c.stroke();
       c.begin();c.ellipse(pe.x-ux*s*1.6-s/3,pe.y-uy*s*1.6-s/3,s*2/3,s*2/3);c.setFillColor('#ffffff');c.fillAndStroke();};});
 });
-for(const [i,pg] of pages.entries()){
+for(const [i,pg] of pages.entries()){if(process.env.ONLY&&pg.id!==process.env.ONLY)continue;
   const r=await p.evaluate((body)=>{
     const c=document.getElementById('c');c.innerHTML='';
     const g=new mxGraph(c);const ss=g.getStylesheet();const dv=ss.getDefaultVertexStyle();Object.assign(dv,{fillColor:'#ffffff',strokeColor:'#000000',fontColor:'#000000',fontFamily:'Helvetica',fontSize:12});const de=ss.getDefaultEdgeStyle();Object.assign(de,{strokeColor:'#000000',fontColor:'#000000',labelBackgroundColor:'#ffffff',endArrow:'classic',fontSize:11});ss.putCellStyle('text',{fillColor:'none',strokeColor:'none',align:'left',verticalAlign:'top'});ss.putCellStyle('ellipse',{shape:'ellipse',perimeter:mxPerimeter.EllipsePerimeter});ss.putCellStyle('rhombus',{shape:'rhombus',perimeter:mxPerimeter.RhombusPerimeter});ss.putCellStyle('swimlane',{shape:'swimlane',startSize:23,fontStyle:1});g.setHtmlLabels(true);g.foldingEnabled=false;g.setEnabled(false);
