@@ -1288,8 +1288,7 @@ function viewCompose(r){
         <div id="schedBox" ${F.sendMode==='schedule'?'':'hidden'} style="margin:2px 0 0 26px;padding-left:12px;border-left:4px solid var(--line)"><label class="f">Giờ hẹn <span class="req">*</span></label><input type="text" data-f="schedAt" autocomplete="off" placeholder="DD/MM/YYYY HH:mm" value="${esc(F.schedAt)}" style="width:190px">${er('schedAt')}</div></div>
       <div style="grid-column:1/-1" class="${e.endAt?'has-err':''}"><label class="f">Thời điểm hết hạn <span class="req">*</span></label>
         <div class="row" style="gap:6px;flex-wrap:wrap"><input type="text" data-f="endAt" autocomplete="off" placeholder="DD/MM/YYYY HH:mm" value="${esc(F.endAt)}" style="width:190px;margin-right:6px">
-          ${QUICK_DUR.map(v=>`<button class="btn sm" type="button" data-act="setDur" data-v="${v}">${dur(v)}</button>`).join('')}</div>${er('endAt')}
-        <div class="hint">Nút chọn nhanh tính từ giờ hẹn (nếu hẹn giờ) hoặc từ thời điểm hiện tại.</div></div>
+          ${QUICK_DUR.map(v=>`<button class="btn sm" type="button" data-act="setDur" data-v="${v}">${dur(v)}</button>`).join('')}</div>${er('endAt')}</div>
     </div></div>
     <div class="formacts">
       <div class="row acts">${hp('BT_GUI_DUYET')?'<button class="btn pri" data-act="submitMsg">Gửi duyệt</button>':''}<button class="btn" data-act="saveDraft">Lưu nháp</button><button type="button" class="btn link" data-act="leaveCompose">Huỷ</button></div>
