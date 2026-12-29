@@ -2523,20 +2523,23 @@ function roleDelCheck(id){
   const x = RO(id);
   if (!x || !freshRow('roles', id)) return void stopWith(NO_ROLE);
   if (x.system) return void stopWith('Không xoá được vai trò Mặc định.');
-  let cur = null; try{ cur = JSON.parse(lsGet(LS_KEY)||'null'); }catch(e){}
-  const n = ((cur||{}).users || S.users).filter(u => (u.roles||[u.role]).includes(id)).length;
-  if (n) return void stopWith(`Vai trò ${x.name} đang được gán cho ${n} tài khoản. Gỡ vai trò này khỏi các tài khoản trước khi xoá.`);
   return x;
 }
+const roleUsers = id => S.users.filter(u => userRoles(u).includes(id));
 function roleDelForm(id){
   const x = roleDelCheck(id); if (!x) return;
-  modal('Xoá vai trò', `<div class="alert warn">Xoá vai trò <b>${esc(x.name)}</b>? Vai trò đã xoá không khôi phục được.</div>`,
+  const n = roleUsers(id).length;
+  modal('Xoá vai trò', `<div class="alert warn">${n
+    ? `Có ${n} tài khoản đang sử dụng vai trò <b>${esc(x.name)}</b>. Nếu xoá, các quyền của vai trò này sẽ bị gỡ khỏi các tài khoản đó. Vai trò đã xoá không khôi phục được.`
+    : `Xoá vai trò <b>${esc(x.name)}</b>? Vai trò đã xoá không khôi phục được.`}</div>`,
     `<button class="btn dangerfill" data-act="roleDelSave" data-id="${x.id}">Xoá vai trò</button><button class="btn" data-act="closeModal">Huỷ</button>`);
 }
 function roleDelSave(id){
   const x = roleDelCheck(id); if (!x) return;
+  const us = roleUsers(id);
+  us.forEach(u => { u.roles = userRoles(u).filter(r => r!==id); u.role = u.roles[0] || ''; });
   S.roles = S.roles.filter(r => r.id!==id);
-  log('Quản trị người dùng','Xoá vai trò', x.name, 'Quan trọng', null, 'Vai trò', x.id);
+  log('Quản trị người dùng','Xoá vai trò', us.length ? `${x.name} – Gỡ khỏi ${us.length} tài khoản: ${us.map(u => u.username).join(', ')}` : x.name, 'Quan trọng', null, 'Vai trò', x.id);
   save(); closeModal(); toast(`Đã xoá vai trò ${x.name}.`, 'ok'); render();
 }
 /* logFilter: giá trị đang nhập trên các trường lọc; logApplied: lần lọc gần nhất, bảng và chuyển trang theo giá trị này */
