@@ -232,6 +232,7 @@ input[type=text],input[type=password],input[type=number],input[type=date],input[
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
 .btn{border-radius:2px;padding:8px 16px;font-size:16px;border-color:var(--line)}
 .btn.sm{padding:4px 10px;font-size:14px}
+.btn .ic{width:16px;height:16px;flex:none}
 .btn.pri{background:var(--pri);border-color:var(--pri)} .btn.pri:hover{background:var(--pri-d)}
 .card,.tile,.modal,.menu,.dt,.cmd,.note,.howto,.xalist,.seg,.diff pre,.alert,.toast,.demo-acc button,.formula{border-radius:var(--r)}
 .card,.tile{box-shadow:none;border-color:var(--line)}
@@ -1109,6 +1110,7 @@ function finishLogin(u){
   toast(`Xin chào ${u.name}`, 'ok'); location.hash = homeHash(); render();
 }
 
+const ICON_BACK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 11H6.414l5.293-5.293l-1.414-1.414L2.586 12l7.707 7.707l1.414-1.414L6.414 13H21z"/></svg>';   // icon quay lại dùng chung (anna 29/12)
 const badge = st => `<span class="badge b-${st}">${ST[st]}</span>`;
 
 /* =========================================================================
@@ -1265,7 +1267,7 @@ function viewCompose(r){
   }
   const m = r.id ? S.messages.find(x => x.id===r.id) : null;
   const e = F.errors, er = k => e[k] ? `<div class="ferr">${esc(e[k])}</div>` : '';
-  return `<div class="ph"><button type="button" class="btn sm" data-act="leaveCompose">← Quay lại</button><h1>${m?`Sửa bản tin ${esc(m.campaign)} (<span class="mono">${m.code}</span>)`:'Tạo bản tin'}</h1>${m?badge(m.status):''}</div>
+  return `<div class="ph"><button type="button" class="btn sm" data-act="leaveCompose">${ICON_BACK}Quay lại</button><h1>${m?`Sửa bản tin ${esc(m.campaign)} (<span class="mono">${m.code}</span>)`:'Tạo bản tin'}</h1>${m?badge(m.status):''}</div>
   ${m ? rejectAlert(m) : ''}
   <div id="errBox"></div>
   <div class="compose"><div>
@@ -1503,7 +1505,7 @@ function viewMsg(r){
   // Nhật ký xử lý (Khung 6, phân trang 20/trang)
   const histAll = (m.history||[]).slice().reverse();
   const hist = detPage(histAll, 'logPage'), vers = detPage(m.vers.slice().reverse(), 'verPage');
-  return `<div class="ph"><a href="#/messages" class="btn sm">← Quay lại</a><h1 class="mono">${m.code}</h1>${badge(m.status)}<div class="sp"></div>${acts.join('')}</div>
+  return `<div class="ph"><a href="#/messages" class="btn sm">${ICON_BACK}Quay lại</a><h1 class="mono">${m.code}</h1>${badge(m.status)}<div class="sp"></div>${acts.join('')}</div>
   ${subErr ? `<div class="alert err"><b>Chưa gửi duyệt được, còn ${subErr.length} lỗi:</b><ul style="margin:6px 0 0 18px">${subErr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
   ${m.status==='pending' && (hp('BT_DUYET_PHAT') || hp('BT_TU_CHOI')) && isAuthor(v0) ? `<div class="alert warn">Bạn không được duyệt hoặc từ chối bản tin do chính mình soạn hoặc sửa.</div>`:''}
   ${m.status==='scheduled' && m.schedAt && m.schedAt > t ? `<div class="alert info">Bản tin đã duyệt, dự kiến phát lúc <b>${fmtHM(m.schedAt)}</b>.</div>`:''}
@@ -1710,7 +1712,7 @@ function viewReports(){
   if (!hp(id ? 'BC_XEM_CT' : 'BC_XEM_DS')) return noPermCard();
   if (!id) return viewReportList();
   const m = S.messages.find(x => x.id===id), bad = !m ? 'Không tìm thấy bản tin.' : !m.rounds.length ? 'Bản tin chưa phát, chưa có báo cáo.' : '';
-  return bad ? `<div class="ph"><a href="${m ? repBack(id) : '#/reports'}" class="btn sm">← Quay lại</a><h1>Báo cáo chi tiết chiến dịch</h1></div><div class="alert err">${bad}</div>` : viewReport(m);
+  return bad ? `<div class="ph"><a href="${m ? repBack(id) : '#/reports'}" class="btn sm">${ICON_BACK}Quay lại</a><h1>Báo cáo chi tiết chiến dịch</h1></div><div class="alert err">${bad}</div>` : viewReport(m);
 }
 function viewReportList(){
   const list = reportRows(), f = repFilter;
@@ -1762,7 +1764,7 @@ function repLive(m){
 }
 function viewReport(m){
   window.__repId = m.id; const cr = repCellRows(m);
-  return `<div class="ph"><a href="${repBack(m.id)}" class="btn sm">← Quay lại</a><h1>${esc(m.campaign)}</h1><span id="repSt">${badge(m.status)}</span><div class="sp"></div>
+  return `<div class="ph"><a href="${repBack(m.id)}" class="btn sm">${ICON_BACK}Quay lại</a><h1>${esc(m.campaign)}</h1><span id="repSt">${badge(m.status)}</span><div class="sp"></div>
     ${hp('BT_XEM_CT')?`<a class="btn" href="#/messages/${m.id}">Xem bản tin</a>`:''}${hp('BC_XUAT')?`<button class="btn pri" data-act="exportOne" data-id="${m.id}">Xuất báo cáo</button>`:''}</div>
   <div class="row small muted" style="margin:-6px 0 12px;align-items:center;gap:10px"><span id="repAt">Số liệu tại ${fmt(now())}</span><button class="btn sm" data-act="refresh">Làm mới</button></div>
   <div id="repTop">${repTop(m)}</div>
