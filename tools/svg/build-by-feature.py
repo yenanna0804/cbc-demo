@@ -149,6 +149,7 @@ MODULES = [
         ]),
         ('4.3.3', 'Xuất báo cáo', 'xuat-bao-cao', [
             ('bao-cao/xuat-bao-cao.svg', 'Xuất báo cáo kèm thông báo kết quả'),
+            ('bao-cao/file-excel-bao-cao.svg', 'File Excel báo cáo sau khi xuất'),
         ]),
     ]),
     ('4.4', 'Module 4.4 – Quản lý mẫu tin', [

@@ -24,8 +24,6 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  // File .xlsx tạo bằng thư viện từ CDN. Máy không ra được CDN thì đặt XLSX_JS = đường dẫn xlsx.full.min.js trên máy.
-  if (process.env.XLSX_JS) await p.route('**/xlsx*.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(process.env.XLSX_JS, 'utf8') }));
   let n = 0;
 
   const boot = async (uid = 'U1', mutateFn = null) => {
@@ -224,8 +222,13 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
   await p.click('#repResBtn'); await p.waitForTimeout(150);
   await p.uncheck('input[data-repres="fail"]'); await p.waitForTimeout(150);
   await p.click('#repResBtn'); await p.waitForTimeout(150);
-  await p.click('[data-act=exportOne]'); await p.waitForTimeout(250);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act=exportOne]')]); await p.waitForTimeout(250);
   await snap(OUT_BC, bcList, 'xuat-bao-cao', 'Xuất báo cáo chiến dịch ra file .xlsx (hiển thị thông báo "Đã xuất báo cáo.")', BC3, { png: '/tmp/verify_433_export.png' });
+
+  // 3-02: 4.3.3 Nội dung file .xlsx vừa tải về
+  fs.writeFileSync(path.join(OUT_BC, 'file-excel-bao-cao.svg'), await require('./excel.js')(p, await dl.path(), dl.suggestedFilename()));
+  bcList.push({ file: 'file-excel-bao-cao', title: 'File Excel báo cáo sau khi xuất', group: BC3 }); console.log('bao-cao/file-excel-bao-cao');
+  await goHash('#/reports');
 
   // 2-02: 4.3.2 Báo cáo chi tiết chiến dịch đã kết thúc (hết hạn)
   const expId = await p.evaluate(() => {
