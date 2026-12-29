@@ -67,7 +67,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   for (let i = 0; i < vi.length; i++) await vi[i].fill(vv[i] || 'x'); await p.waitForTimeout(200); await shot('noi-dung-da-nhap-bien', 'Theo mẫu – đã nhập giá trị biến', G2, 'k2');
   await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(250); await shot('noi-dung-soan-tu-do', 'Soạn tự do – chưa nhập', G2, 'k2');
   await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(250); await p.fill('[data-f=header]', '[CẢNH BÁO THIÊN TAI - UBND TỈNH QUẢNG NINH]');
-  await p.fill('[data-f=body]', 'Bão số 3 đổ bộ. '.repeat(50)); await p.waitForTimeout(250); await shot('noi-dung-qua-dai', 'Soạn tự do – nội dung vượt số ký tự tối đa', G2, 'k2');
+  await p.fill('[data-f=body]', 'Bão số 3 đổ bộ. '.repeat(50)); await p.waitForTimeout(250); await p.click('[data-act=saveDraft]'); await p.waitForTimeout(250); await shot('noi-dung-qua-dai', 'Soạn tự do – nội dung vượt số ký tự tối đa', G2, 'k2');
   const free = async () => { await open(); await p.evaluate(() => document.querySelector('input[name=mode][value=free]').click()); await p.waitForTimeout(250); };
   await free(); await p.fill('[data-f=header]', '[CẢNH BÁO NẮNG NÓNG - UBND TỈNH NGHỆ AN]'); await p.waitForTimeout(150); await shot('tieu-de-tu-nhap', 'Soạn tự do – Tiêu đề chọn Tự nhập (mặc định), đã nhập (tối đa 60 ký tự)', G2, 'k2');
   await free(); await p.check('input[name=hdrOpt][value="[TÌM KIẾM CỨU NẠN KHẨN CẤP]"]'); await p.waitForTimeout(150); await shot('tieu-de-co-dinh', 'Soạn tự do – Tiêu đề chọn 1 tiêu đề cố định (ẩn ô nhập)', G2, 'k2');

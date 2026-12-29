@@ -445,7 +445,6 @@ const CMAS = [
   {ui:'Public Safety Alert', mi:4396, mi2:4397, vi:'Cảnh báo An ninh Công cộng', en:'Public Safety Alert', ring:'Single beep', vib:'Standard CMAS vibration', def:'YES', opt:'Yes', dnd:'NO'},
   {ui:'Test Alerts', mi:4380, mi2:4393, vi:'Kiểm tra hệ thống cảnh báo', en:'Alert System Test', ring:'Standard CMAS tone', vib:'Standard CMAS vibration', def:'No', opt:'Yes', dnd:'NO'},
   {ui:'Not visible on UI', mi:4382, mi2:4395, vi:'Thông báo khẩn cấp', en:'Emergency Notification', ring:'Single beep', vib:'Standard CMAS vibration', def:'YES', opt:'No', dnd:'NO'}];
-const soundOf = mi => { const p = PRI(mi); return p.ring ? `${p.ring} · ${p.vib==='None'?'không rung':p.vib}` : '–'; };
 /* 50 mẫu theo Phụ lục tài liệu yêu cầu: [mã, nhóm, tiêu đề, nội dung, Message ID] */
 const TEMPLATES_50 = [
   ["TMP-01","Bão & Gió giật","[BÃO CỰC KỲ NGUY HIỂM]","Bão số {Ten_Bao} dự kiến đổ bộ vào {Khu_vuc} sức gió cấp {Cap_Gio} vào {Time}. Toàn bộ người dân ở yên trong nhà kiên cố từ {Gio_Bat_Dau}. Hotline: 112."],
@@ -563,8 +562,7 @@ function seed(){
     {id:uid('L'), at:t0-18*60e3, by:'U2', group:'Quản lý bản tin', action:'Gửi duyệt bản tin', target:'', level:'Thông tin', objType:'Bản tin', objId:S.messages[1]?S.messages[1].code:'CMP-002', result:'Thành công', failReason:'', ip:'10.10.24.22'},
     {id:uid('L'), at:t0-42*60e3, by:'SYS', group:'Truy cập', action:'Đăng nhập thất bại', target:'Tên đăng nhập: soanthao9', level:'Cảnh báo', objType:'Tài khoản', objId:'', result:'Thất bại', failReason:'Tên đăng nhập không tồn tại', ip:'10.10.24.22'},
     {id:uid('L'), at:t0-75*60e3, by:'U5', group:'Quản trị người dùng', action:'Sửa tài khoản', target:'soanthao1 (Nguyễn Văn An)', level:'Thông tin', objType:'Tài khoản', objId:'soanthao1', result:'Thành công', failReason:'', ip:'10.10.24.18'},
-    {id:uid('L'), at:t0-140*60e3, by:'U3', group:'Quản lý bản tin', action:'Duyệt và phát bản tin', target:`Gửi lệnh phát tới ${S.messages[0].cells.length} cell`, level:'Quan trọng', objType:'Bản tin', objId:S.messages[0]?S.messages[0].code:'CMP-001', result:'Thành công', failReason:'', ip:'10.10.24.31'},
-    {id:uid('L'), at:t0-190*60e3, by:'SYS', group:'Quản trị hệ thống', action:'Khởi tạo dữ liệu demo', target:'CMS Cell Broadcast', level:'Thông tin', objType:'Hệ thống', objId:'SYS', result:'Thành công', failReason:'', ip:'127.0.0.1'}
+    {id:uid('L'), at:t0-140*60e3, by:'U3', group:'Quản lý bản tin', action:'Duyệt và phát bản tin', target:`Gửi lệnh phát tới ${S.messages[0].cells.length} cell`, level:'Quan trọng', objType:'Bản tin', objId:S.messages[0]?S.messages[0].code:'CMP-001', result:'Thành công', failReason:'', ip:'10.10.24.31'}
   ];
 }
 
@@ -1167,7 +1165,7 @@ function treeRender(listId, btnId, items, label){
 }
 function mfStLabel(){
   const n = msgFilter.sts.length;
-  if (!n) return '<span class="faint">— Tất cả trạng thái —</span>';
+  if (!n) return '<span class="faint">— Chọn trạng thái —</span>';
   const names = MSG_ST_ORDER.filter(s => msgFilter.sts.includes(s)).map(s => ST[s]);
   return n <= 2 ? esc(names.join(', ')) : esc(names.slice(0,2).join(', ')) + ` <span class="faint">+${n-2}</span>`;
 }
@@ -1301,7 +1299,7 @@ function viewCompose(r){
         <label><input type="radio" name="mode" value="free" data-f="mode" ${F.mode==='free'?'checked':''}><span>Soạn tự do</span></label></div><div class="bd" id="secContent">${composeContent()}</div></div>
     <div class="card mb"><div class="hd"><span class="secno">3</span><h2>Vùng phát</h2></div><div class="bd" id="secArea">${composeArea()}</div></div>
     <div class="card mb"><div class="hd"><span class="secno">4</span><h2>Mức ưu tiên và tham số phát</h2></div><div class="bd grid g3">
-      <div class="${e.priority?'has-err':''}"><label class="f">Mức ưu tiên (bảng CMAS) <span class="req">*</span></label><select data-f="priority">${SEL_BTN}${F.priority ? '' : '<option value="" data-ph>— Chọn mức ưu tiên —</option>'}${S.priorities.filter(p=>p.active||p.mi==F.priority).map(p=>`<option value="${p.mi}" ${F.priority==p.mi?'selected':''}>${p.mi} – ${esc(p.vi)}</option>`).join('')}</select>${er('priority')}<div class="hint" id="priHint">Âm thanh, rung: ${esc(soundOf(F.priority))}</div></div>
+      <div class="${e.priority?'has-err':''}"><label class="f">Mức ưu tiên <span class="req">*</span></label><select data-f="priority">${SEL_BTN}${F.priority ? '' : '<option value="" data-ph>— Chọn mức ưu tiên —</option>'}${S.priorities.filter(p=>p.active||p.mi==F.priority).map(p=>`<option value="${p.mi}" ${F.priority==p.mi?'selected':''}>${p.mi} – ${esc(p.vi)}</option>`).join('')}</select>${er('priority')}</div>
       <div class="${e.repetition?'has-err':''}"><label class="f">Chu kỳ lặp (giây) <span class="req">*</span></label><input type="number" min="5" max="300" step="1" data-f="repetition" value="${esc(F.repetition)}">${er('repetition')}<div class="hint">Giới hạn: số nguyên từ 5 đến 300, khuyến nghị 15–20.</div></div>
       <div style="grid-column:1/-1" class="${e.schedAt?'has-err':''}" role="radiogroup" aria-label="Thời điểm phát"><label class="f">Thời điểm phát <span class="req">*</span></label>
         <label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="sendMode" value="now" data-f="sendMode" ${F.sendMode!=='schedule'?'checked':''}> Phát ngay sau khi duyệt</label>
@@ -1418,7 +1416,6 @@ function composeRefresh(){
   const p = $('#preview'); if (p) p.innerHTML = previewHtml(composeText(), F.priority, F.mode==='template' ? composeHtml() : '');
   const a = $('#areaRes'); if (a) a.innerHTML = areaResult();
   const c = $('#cnt'); if (c) c.innerHTML = cntHtml();
-  const ph = $('#priHint'); if (ph) ph.textContent = `Âm thanh, rung: ${soundOf(F.priority)}`;
 }
 function errBoxHtml(){ const v = Object.values(F.errors); return v.length ? `<div class="alert err"><b>${F.act==='draft'?'Chưa lưu nháp được':'Chưa gửi duyệt được'}, còn ${v.length} lỗi:</b><ul>${v.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : ''; }
 function clearErr(key, el){
@@ -1492,7 +1489,7 @@ const CELL_RES_LABEL = {ok:'Thành công', fail:'Lỗi', pending:'Chờ phản h
 const CELL_RES_COLOR = {ok:'var(--ok)', fail:'var(--err)', pending:'var(--muted)', unknown:'var(--warn)'};
 function detResLabel(){
   const n = detState.resSts.length;
-  if (!n) return '<span class="faint">— Tất cả kết quả —</span>';
+  if (!n) return '<span class="faint">— Chọn kết quả —</span>';
   const names = CELL_RES_ORDER.filter(s => detState.resSts.includes(s)).map(s => CELL_RES_LABEL[s]);
   return n <= 2 ? esc(names.join(', ')) : esc(names.slice(0,2).join(', ')) + ` <span class="faint">+${n-2}</span>`;
 }
@@ -1556,7 +1553,7 @@ function viewMsg(r){
       <div style="overflow:auto"><table class="t"><thead><tr><th style="white-space:nowrap">Phiên bản</th><th style="min-width:130px">Tiêu đề</th><th style="min-width:240px">Nội dung</th><th style="white-space:nowrap">Trạng thái</th><th style="white-space:nowrap">Người tạo/cập nhật</th><th style="white-space:nowrap">Thời điểm tạo</th><th style="white-space:nowrap">Thời điểm gửi duyệt</th><th style="white-space:nowrap">Người duyệt/từ chối</th><th style="white-space:nowrap">Thời điểm duyệt/từ chối</th><th style="min-width:140px">Lý do từ chối</th></tr></thead><tbody>
       ${vers.rows.map(v => `<tr><td class="small" style="white-space:nowrap">Phiên bản ${v.no}</td><td class="small">${esc(v.header)}</td><td class="small">${esc(v.body)}</td><td style="white-space:nowrap"><span class="badge">${VST[v.st]}</span></td><td class="small">${esc(U(v.no===1 ? v.by : v.upBy).name)}</td>${[v.at, v.subAt].map(x => `<td class="small muted" style="white-space:nowrap">${x ? fmtHM(x) : '–'}</td>`).join('')}<td class="small">${v.appBy ? esc(U(v.appBy).name) : '–'}</td><td class="small muted" style="white-space:nowrap">${v.appAt ? fmtHM(v.appAt) : '–'}</td><td class="small">${esc(v.reason||'–')}</td></tr>`).join('')}
       </tbody></table></div>${vers.bar}</div>` : ''}
-    <div class="card"><div class="hd"><h2>Nhật ký xử lý bản tin</h2><span class="small muted">${histAll.length} bản ghi</span></div>
+    <div class="card"><div class="hd"><h2>Nhật ký xử lý bản tin</h2></div>
       <div style="overflow:auto"><table class="t"><thead><tr><th style="white-space:nowrap">Thời điểm</th><th>Thao tác</th><th style="white-space:nowrap">Người thực hiện</th><th>Ghi chú</th><th style="white-space:nowrap">Kết quả</th></tr></thead><tbody>
       ${hist.rows.map(h => `<tr><td class="small muted" style="white-space:nowrap">${fmt(h.at)}</td><td class="small"><b>${esc(h.act)}</b></td><td class="small">${h.by==='SYS'?'Hệ thống':esc(U(h.by).name)}</td><td class="small">${esc(h.note||'–')}</td><td class="small" style="white-space:nowrap">${h.ok === false ? `<span style="color:var(--err)">Thất bại${h.why ? ' – ' + esc(h.why) : ''}</span>` : 'Thành công'}</td></tr>`).join('')}
       </tbody></table></div>
@@ -1680,7 +1677,7 @@ function playedDurText(m){
 const REP_CLS = {ok:'sb-ok', fail:'sb-fail', pending:'sb-pend', unknown:'sb-warn'};
 function repResLabel(){
   const n = repCellSts.length;
-  if (!n) return '— Lọc kết quả —';
+  if (!n) return '<span class="faint">— Lọc kết quả —</span>';
   if (n === 1) return (REP_RES.find(x => x[0]===repCellSts[0])||['',''])[1];
   return `Đã chọn ${n} kết quả`;
 }
@@ -1748,7 +1745,7 @@ function viewReportList(){
     <div style="min-width:185px"><label class="f">Vùng phát</label>
       <div class="cbx" id="repVpCbx"><button type="button" class="cbx-btn" id="repVpBtn" data-act="repVpToggle" aria-haspopup="listbox" aria-expanded="false">${repVpLabel()}</button>
         <div class="cbx-pan" id="repVpPan" hidden><input type="text" id="repVpQ" autocomplete="off" placeholder="Tìm tỉnh, xã/phường…" value="${esc(f.avq||'')}"><div class="cbx-list" id="repVpList" role="listbox">${repVpListHtml()}</div></div></div></div>
-    <div style="min-width:120px;flex:0 0 120px"><label class="f">Từ ngày</label>${dateIn('from', f.from)}</div><div style="min-width:120px;flex:0 0 120px"><label class="f">Đến ngày</label>${dateIn('to', f.to)}</div>
+    <div style="min-width:135px;flex:0 0 135px"><label class="f">Từ ngày</label>${dateIn('from', f.from)}</div><div style="min-width:135px;flex:0 0 135px"><label class="f">Đến ngày</label>${dateIn('to', f.to)}</div>
     <div style="min-width:auto;flex:0 0 auto"><button class="btn pri">Lọc</button> <button class="btn" type="button" data-act="repClear">Xoá lọc</button></div></form>
     ${f.errs && f.errs.length ? `<div class="alert err mb">${f.errs.map(e=>`<div>${esc(e)}</div>`).join('')}</div>` : ''}</div>
   ${shown.length ? `<div style="overflow:auto"><table class="t"><thead><tr><th class="num">STT</th><th style="white-space:nowrap">Mã bản tin</th><th>Tên chiến dịch</th><th style="white-space:nowrap">Bắt đầu phát</th><th>Vùng phát</th><th class="num" style="white-space:nowrap">Trạm thành công</th><th class="num" style="white-space:nowrap">Cell thành công</th><th class="num" style="white-space:nowrap">Tỷ lệ kích hoạt trạm</th><th>Trạng thái</th></tr></thead><tbody>
@@ -1789,7 +1786,7 @@ function viewReport(m){
   <div class="row small muted" style="margin:-6px 0 12px;align-items:center;gap:10px"><span id="repAt">Số liệu tại ${fmt(now())}</span><button class="btn sm" data-act="refresh">Làm mới</button></div>
   <div id="repTop">${repTop(m)}</div>
   <div class="card" style="margin-top:14px" id="cellCard"><div class="hd"><h2>Danh sách cell</h2><span class="small muted" id="cellCnt">${nf(cr.n)}/${nf(m.cells.length)} cell</span><div class="sp"></div>
-      <div class="cbx" id="repResCbx" style="min-width:175px"><button type="button" class="cbx-btn" id="repResBtn" data-act="repResToggle" aria-haspopup="listbox" aria-expanded="false">${esc(repResLabel())}</button>
+      <div class="cbx" id="repResCbx" style="min-width:175px"><button type="button" class="cbx-btn" id="repResBtn" data-act="repResToggle" aria-haspopup="listbox" aria-expanded="false">${repResLabel()}</button>
         <div class="cbx-pan" id="repResPan" hidden><div class="cbx-list" id="repResList" role="listbox">${repResListHtml()}</div></div></div>
       <input type="text" id="cellQ" autocomplete="off" placeholder="Tìm mã cell, cell name, trạm, xã…" value="${esc(window.__cellQ||'')}" style="width:240px"></div>
     <div style="overflow:auto"><table class="t"><thead><tr><th class="num">STT</th><th>Cell name</th><th>Mã cell</th><th>Trạm</th><th>Xã/Phường</th><th>Kết quả</th><th style="white-space:nowrap">Thời điểm phản hồi</th></tr></thead><tbody id="cellTb">${cr.rows}</tbody></table></div>
@@ -1844,8 +1841,8 @@ function viewTemplates(){
   return `<div class="ph"><h1>Thư viện mẫu tin</h1><span class="sub">${total} mẫu tin</span><div class="sp"></div>${canAdd?`<button class="btn pri" data-act="tplEdit">+ Thêm mẫu tin</button>`:''}</div>
   <div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="tplFilter">
     <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(tplFilter.q||'')}" placeholder="Mã mẫu, tiêu đề, nội dung"></div>
-    <div><label class="f">Nhóm tình huống</label><select name="g">${SEL_BTN}<option value="">Tất cả</option>${groups.map(g=>`<option ${tplFilter.g===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
-    ${admin?`<div><label class="f">Trạng thái</label><select name="st">${SEL_BTN}<option value="all" ${tplFilter.st==='all'?'selected':''}>Tất cả</option><option value="active" ${tplFilter.st==='active'?'selected':''}>Hoạt động</option><option value="inactive" ${tplFilter.st==='inactive'?'selected':''}>Ngừng hoạt động</option></select></div>`:''}
+    <div><label class="f">Nhóm tình huống</label><select name="g">${SEL_BTN}<option value="" data-ph>— Chọn nhóm tình huống —</option>${groups.map(g=>`<option ${tplFilter.g===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
+    ${admin?`<div><label class="f">Trạng thái</label><select name="st">${SEL_BTN}<option value="all" data-ph ${tplFilter.st==='all'?'selected':''}>— Chọn trạng thái —</option><option value="active" ${tplFilter.st==='active'?'selected':''}>Hoạt động</option><option value="inactive" ${tplFilter.st==='inactive'?'selected':''}>Ngừng hoạt động</option></select></div>`:''}
     <div class="row" style="min-width:auto;align-items:flex-end;gap:8px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="tplClear">Xoá lọc</button></div></form></div></div>
   <div class="card">${pageRows.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th style="white-space:nowrap">Mã mẫu</th><th style="min-width:110px">Nhóm tình huống</th><th style="min-width:120px">Tiêu đề</th><th style="min-width:200px">Nội dung</th>${admin?'<th style="white-space:nowrap">Trạng thái</th>':''}<th style="white-space:nowrap;text-align:right">Thao tác</th></tr></thead><tbody>
     ${pageRows.map((t,i) => `<tr><td>${start+i+1}</td><td class="mono small" style="white-space:nowrap">${esc(t.code)}</td><td class="small">${esc(t.group)}</td><td class="small"><b>${esc(t.header)}</b></td><td class="small">${esc(t.body).replace(/\{([^{}]+)\}/g,'<span class="var">{$1}</span>')}</td>${admin?`<td style="white-space:nowrap">${t.active!==false?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td>`:''}
@@ -1889,7 +1886,7 @@ function tplViewModal(t){
 function tplForm(t){
   t = t || {code:'', group:'', header:'', body:''};
   modal(t.id?`Sửa mẫu tin ${esc(t.code)}`:'Thêm mẫu tin', `<form novalidate id="tplF" class="grid g2">
-    <div><label class="f">Mã mẫu <span class="req">*</span></label><input type="text" name="code" value="${esc(t.code)}" ${t.id?'readonly':''} placeholder="TMP-51"><div class="hint">Tối đa 20 ký tự (chữ không dấu, số, - hoặc _).</div></div>
+    <div><label class="f">Mã mẫu${t.id?'':' <span class="req">*</span>'}</label><input type="text" name="code" value="${esc(t.code)}" ${t.id?'readonly':''} placeholder="TMP-51">${t.id?'':'<div class="hint">Tối đa 20 ký tự (chữ không dấu, số, - hoặc _).</div>'}</div>
     <div><label class="f">Nhóm tình huống <span class="req">*</span></label><select name="group">${SEL_BTN}${t.id?'':'<option value="" data-ph>— Chọn nhóm tình huống —</option>'}${TPL_GROUPS.map(g=>`<option ${t.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
     <div style="grid-column:1/-1"><label class="f">Tiêu đề <span class="req">*</span></label><input type="text" name="header" value="${esc(t.header)}" placeholder="[TIÊU ĐỀ]"><div class="hint" id="tplHCnt"></div></div>
     <div style="grid-column:1/-1"><label class="f">Nội dung <span class="req">*</span></label><textarea name="body" rows="5">${esc(t.body)}</textarea><div class="row" style="margin-top:6px"><span class="hint" style="margin:0">Trường biến có dạng {tên biến}, VD {Khu_vuc}.</span><div class="sp"></div><span id="tplCnt"></span></div></div>
@@ -1984,9 +1981,9 @@ function viewCatalog(r){
       <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(cellFilter.q||'')}" placeholder="Cell name, Cell ID, Trạm, MME, Xã, Tỉnh"></div>
       ${listDd('prov','Tỉnh')}
       ${listDd('xa','Xã')}
-      <div><label class="f">Loại mạng</label><select name="tech">${SEL_BTN}<option value="">Tất cả</option><option value="4G" ${cellFilter.tech==='4G'?'selected':''}>4G</option><option value="5G" ${cellFilter.tech==='5G'?'selected':''}>5G</option></select></div>
+      <div><label class="f">Loại mạng</label><select name="tech">${SEL_BTN}<option value="" data-ph>— Chọn loại mạng —</option><option value="4G" ${cellFilter.tech==='4G'?'selected':''}>4G</option><option value="5G" ${cellFilter.tech==='5G'?'selected':''}>5G</option></select></div>
       ${listDd('mme','MME')}
-      <div><label class="f">Trạng thái</label><select name="st">${SEL_BTN}<option value="all" ${cellFilter.st==='all'?'selected':''}>Tất cả</option><option value="active" ${cellFilter.st==='active'?'selected':''}>Đang dùng</option><option value="inactive" ${cellFilter.st==='inactive'?'selected':''}>Ngừng dùng</option></select></div>
+      <div><label class="f">Trạng thái</label><select name="st">${SEL_BTN}<option value="all" data-ph ${cellFilter.st==='all'?'selected':''}>— Chọn trạng thái —</option><option value="active" ${cellFilter.st==='active'?'selected':''}>Đang dùng</option><option value="inactive" ${cellFilter.st==='inactive'?'selected':''}>Ngừng dùng</option></select></div>
       <div class="row" style="min-width:auto;align-items:flex-end;gap:8px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="cellClear">Xoá lọc</button></div>
     </form></div></div>
     <div class="card">${pageRows.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr>
@@ -2210,7 +2207,7 @@ function userForm(u){
   const self = !isNew && u.id===me.id;
   const curRoles = isNew ? [] : userRoles(u);
   modal(isNew?'Thêm tài khoản':'Sửa tài khoản', `<form novalidate id="userF" class="grid g2">
-    <div><label class="f">Tên đăng nhập <span class="req">*</span></label><input type="text" name="username" value="${esc(u.username)}" ${isNew?'':'readonly'}></div>
+    <div><label class="f">Tên đăng nhập${isNew?' <span class="req">*</span>':''}</label><input type="text" name="username" value="${esc(u.username)}" ${isNew?'':'readonly'}></div>
     <div><label class="f">Họ tên <span class="req">*</span></label><input type="text" name="name" value="${esc(u.name)}"></div>
     <div><label class="f">Đơn vị <span class="req">*</span></label><input type="text" name="unit" value="${esc(u.unit)}"></div>
     <div><label class="f">SĐT nhận OTP <span class="req">*</span></label><input type="tel" name="phone" value="${esc(u.phone)}" placeholder="09xxxxxxxx"></div>
@@ -2547,7 +2544,7 @@ function viewLogs(){
   const start = (f.page - 1) * LOG_PG_SIZE, shown = list.slice(start, start + LOG_PG_SIZE);
   const lvlBadge = lv => lv==='Quan trọng' ? '<span class="badge b-rejected">Quan trọng</span>' : lv==='Cảnh báo' ? '<span class="badge b-pending">Cảnh báo</span>' : '<span class="badge b-draft">Thông tin</span>';
   const resBadge = (rs, why) => rs==='Thất bại' ? `<span class="badge b-rejected">Thất bại</span>${why?`<div class="small muted">${esc(why)}</div>`:''}` : '<span class="badge b-broadcasting">Thành công</span>';
-  return `<div class="ph"><h1>Nhật ký hệ thống</h1><span class="sub">${nf(total)} bản ghi</span></div>
+  return `<div class="ph"><h1>Nhật ký hệ thống</h1></div>
   ${d.errs.length ? `<div class="alert err" id="lfErr">${d.errs.map(e => `<div>${esc(e)}</div>`).join('')}</div>` : ''}
   <div class="card"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="logFilter">
     <div style="flex:2;min-width:190px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(d.q)}" placeholder="Thao tác, ghi chú, mã đối tượng, IP"></div>
@@ -2555,8 +2552,8 @@ function viewLogs(){
     <div><label class="f">Nhóm chức năng</label><select name="group">${SEL_BTN}<option value="" data-ph>— Chọn nhóm —</option>${LOG_GROUPS.map(g=>`<option value="${g}" ${d.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
     <div><label class="f">Mức độ</label><select name="level">${SEL_BTN}<option value="" data-ph>— Chọn mức độ —</option>${['Thông tin','Cảnh báo','Quan trọng'].map(v=>`<option value="${v}" ${d.level===v?'selected':''}>${v}</option>`).join('')}</select></div>
     <div><label class="f">Kết quả</label><select name="result">${SEL_BTN}<option value="" data-ph>— Chọn kết quả —</option>${['Thành công','Thất bại'].map(v=>`<option value="${v}" ${d.result===v?'selected':''}>${v}</option>`).join('')}</select></div>
-    <div style="min-width:120px;flex:0 0 120px"><label class="f">Từ ngày</label>${dateIn('from', d.from)}</div>
-    <div style="min-width:120px;flex:0 0 120px"><label class="f">Đến ngày</label>${dateIn('to', d.to)}</div>
+    <div style="min-width:135px;flex:0 0 135px"><label class="f">Từ ngày</label>${dateIn('from', d.from)}</div>
+    <div style="min-width:135px;flex:0 0 135px"><label class="f">Đến ngày</label>${dateIn('to', d.to)}</div>
     <div class="row" style="min-width:auto;align-items:flex-end;gap:8px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="logClear">Xoá lọc</button></div></form></div>
   ${shown.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th style="white-space:nowrap">Thời điểm</th><th>Người thực hiện</th><th>Nhóm chức năng</th><th>Thao tác</th><th>Đối tượng</th><th>Ghi chú</th><th>Mức độ</th><th>Kết quả</th><th style="white-space:nowrap">Địa chỉ IP</th></tr></thead><tbody>
     ${shown.map((l,i) => { const u = U(l.by); const actor = l.by==='SYS' ? 'Hệ thống' : `${esc(u.name)}${u.username?` <span class="mono small muted">(${esc(u.username)})</span>`:''}`; return `<tr><td>${start+i+1}</td><td class="small mono" style="white-space:nowrap">${fmt(l.at)}</td><td class="small">${actor}</td><td class="small">${esc(l.group||"Quản trị hệ thống")}</td><td>${esc(l.action)}</td><td class="small">${esc(l.objType||'–')}${l.objId?` <span class="mono muted">${esc(l.objId)}</span>`:''}</td><td class="small">${esc(l.target||'–')}</td><td style="white-space:nowrap">${lvlBadge(l.level||'Thông tin')}</td><td style="white-space:nowrap">${resBadge(l.result||'Thành công', l.failReason)}</td><td class="small mono">${esc(l.ip||'–')}</td></tr>`; }).join('')}
@@ -3062,7 +3059,7 @@ document.addEventListener('change', ev => {
   if (t.dataset.repst){ const s = t.dataset.repst; repFilter.sts = t.checked ? [...new Set([...repFilter.sts, s])] : repFilter.sts.filter(x => x !== s); repStRender(); return; }
   if (t.dataset.repprov){ const xs = S.xas.filter(x => x.provinceId===t.dataset.repprov).map(x => x.id); repFilter.areas = t.checked ? [...new Set([...repFilter.areas, ...xs])] : repFilter.areas.filter(a => !xs.includes(a)); repVpRender(); return; }
   if (t.dataset.repxa){ repFilter.areas = t.checked ? [...new Set([...repFilter.areas, t.dataset.repxa])] : repFilter.areas.filter(a => a !== t.dataset.repxa); repVpRender(); return; }
-  if (t.dataset.repres){ const s = t.dataset.repres; repCellSts = t.checked ? [...new Set([...repCellSts, s])] : repCellSts.filter(x => x !== s); repCellPage = 1; const b = $('#repResBtn'); if (b) b.textContent = repResLabel(); repCellRefresh(); return; }
+  if (t.dataset.repres){ const s = t.dataset.repres; repCellSts = t.checked ? [...new Set([...repCellSts, s])] : repCellSts.filter(x => x !== s); repCellPage = 1; const b = $('#repResBtn'); if (b) b.innerHTML = repResLabel(); repCellRefresh(); return; }
   if (t.name === 'ipLimit'){ const bx = $('#ipBox'); if (bx){ bx.hidden = t.value !== '1'; if (!bx.hidden) bx.querySelector('textarea').focus(); } return; }
   if (t.id === 'repSel'){ window.__cellQ = ''; repCellSts = []; repCellPage = 1; return go('#/reports?id=' + t.value); }
   if (t.id === 'areaFile' && t.files[0]){
