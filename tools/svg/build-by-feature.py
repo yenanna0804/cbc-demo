@@ -155,6 +155,7 @@ MODULES = [
     ('4.4', 'Module 4.4 – Quản lý mẫu tin', [
         ('4.4.1', 'Xem danh sách mẫu tin', 'xem-danh-sach-mau-tin', [
             ('danh-muc/ds-mau-tin.svg', 'Danh sách mẫu tin (đủ quyền quản trị)'),
+            ('danh-muc/ds-mau-tin-ngung-hoat-dong.svg', 'Danh sách mẫu tin lọc Trạng thái Ngừng hoạt động'),
             ('danh-muc/ds-mau-tin-chi-xem.svg', 'Danh sách mẫu tin (chỉ có quyền Xem)'),
         ]),
         ('4.4.2', 'Xem chi tiết mẫu tin', 'xem-chi-tiet-mau-tin', [
@@ -169,7 +170,8 @@ MODULES = [
             ('danh-muc/sua-mau-tin.svg', 'Hộp thoại Sửa mẫu tin'),
         ]),
         ('4.4.5', 'Cập nhật trạng thái mẫu tin', 'cap-nhat-trang-thai-mau-tin', [
-            ('danh-muc/trang-thai-mau-tin.svg', 'Hộp thoại Ngừng hoạt động / Hoạt động mẫu tin'),
+            ('danh-muc/trang-thai-mau-tin.svg', 'Hộp thoại xác nhận Ngừng hoạt động mẫu tin'),
+            ('danh-muc/trang-thai-mau-tin-hoat-dong.svg', 'Hộp thoại xác nhận chuyển mẫu tin sang Hoạt động'),
         ]),
     ]),
     ('4.5', 'Module 4.5 – Quản lý danh mục', [
@@ -179,6 +181,7 @@ MODULES = [
         ]),
         ('4.5.2', 'Cập nhật trạng thái mức ưu tiên CMAS', 'cap-nhat-trang-thai-cmas', [
             ('danh-muc/trang-thai-muc-uu-tien.svg', 'Hộp thoại xác nhận Ngừng hoạt động mức ưu tiên'),
+            ('danh-muc/trang-thai-muc-uu-tien-hoat-dong.svg', 'Hộp thoại xác nhận chuyển mức ưu tiên sang Hoạt động'),
             ('danh-muc/trang-thai-muc-uu-tien-loi.svg', 'Báo lỗi – trạng thái đã bị người khác đổi'),
         ]),
         ('4.5.3', 'Tra cứu danh sách Cell', 'tra-cuu-danh-sach-cell', [
