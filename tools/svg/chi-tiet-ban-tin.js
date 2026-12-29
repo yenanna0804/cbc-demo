@@ -81,27 +81,27 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   // 1. Đang phát (đủ khung Lượt gửi lệnh + Kết quả theo cell 20/trang + Nhật ký xử lý)
   const liveId = await boot('U1', makeLive);
   await goHash('#/messages/' + liveId);
-  await full('1-01-dang-phat', 'Chi tiết bản tin Đang phát: đủ khung Thông tin, Vùng phát, Các lượt gửi lệnh & kết quả theo cell (phân trang 20/trang), Nhật ký xử lý và Xem trước hiển thị', G1, { alsoRoot: '30-dang-phat.svg', png: '/tmp/verify_4210_live.png' });
+  await full('4.2.10-chi-tiet-ban-tin-dang-phat', 'Chi tiết bản tin Đang phát: đủ khung Thông tin, Vùng phát, Các lượt gửi lệnh & kết quả theo cell (phân trang 20/trang), Nhật ký xử lý và Xem trước hiển thị', G1, { alsoRoot: '30-dang-phat.svg', png: '/tmp/verify_4210_live.png' });
 
   // 2. Mở dropdown Lọc kết quả theo cell (4 trạng thái)
   await p.click('#detResBtn'); await p.waitForTimeout(150);
-  await full('2-01-loc-ket-qua-cell-mo', 'Dropdown đa chọn Lọc kết quả theo cell mở (4 trạng thái: Thành công, Lỗi, Chờ phản hồi, Không xác định)', G2, { keepOpen: true, png: '/tmp/verify_4210_filter_open.png' });
+  await full('4.2.10-chi-tiet-ban-tin-mo-loc-ket-qua-cell', 'Dropdown đa chọn Lọc kết quả theo cell mở (4 trạng thái: Thành công, Lỗi, Chờ phản hồi, Không xác định)', G2, { keepOpen: true, png: '/tmp/verify_4210_filter_open.png' });
 
   // 3. Lọc chỉ cell Lỗi
   await p.click('input[data-detres="fail"]'); await p.waitForTimeout(200);
-  await full('2-02-loc-chi-cell-loi', 'Đang phát lọc chỉ cell Lỗi trên bảng Kết quả theo cell', G2, { alsoRoot: '31-dang-phat-loc-chi-cell-loi.svg' });
+  await full('4.2.10-chi-tiet-ban-tin-loc-cell-loi', 'Đang phát lọc chỉ cell Lỗi trên bảng Kết quả theo cell', G2, { alsoRoot: '31-dang-phat-loc-chi-cell-loi.svg' });
 
   // 4. Bản tin Nháp (Người soạn thảo)
   let ids = await boot('U1');
   const mDraft = ids.find(x => x.status === 'draft');
   await goHash('#/messages/' + mDraft.id);
-  await full('1-02-nhap', 'Chi tiết bản tin Nháp (Người soạn thảo: nút Sửa, Gửi duyệt, Huỷ bản tin; không có khung Lượt gửi lệnh)', G1, { alsoRoot: '22-nhap.svg', png: '/tmp/verify_4210_draft.png' });
+  await full('4.2.10-chi-tiet-ban-tin-nhap', 'Chi tiết bản tin Nháp (Người soạn thảo: nút Sửa, Gửi duyệt, Huỷ bản tin; không có khung Lượt gửi lệnh)', G1, { alsoRoot: '22-nhap.svg', png: '/tmp/verify_4210_draft.png' });
 
   // 5. Bản tin Chờ duyệt (Người phê duyệt U3)
   ids = await boot('U3');
   const mPend = ids.find(x => x.status === 'pending');
   await goHash('#/messages/' + mPend.id);
-  await full('1-03-cho-duyet-nguoi-duyet', 'Chi tiết bản tin Chờ duyệt (màn hình Người phê duyệt: có nút Duyệt và phát, Từ chối)', G1, { alsoRoot: '25-cho-duyet-man-hinh-nguoi-phe-duyet.svg' });
+  await full('4.2.10-chi-tiet-ban-tin-cho-duyet', 'Chi tiết bản tin Chờ duyệt (màn hình Người phê duyệt: có nút Duyệt và phát, Từ chối)', G1, { alsoRoot: '25-cho-duyet-man-hinh-nguoi-phe-duyet.svg' });
 
   // 6. Bản tin Bị từ chối (Alert lý do từ chối, nút Sửa & Huỷ bản tin, không có nút Gửi duyệt)
   const rejId = await boot('U2', () => {
@@ -116,7 +116,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
     return m.id;
   });
   await goHash('#/messages/' + rejId);
-  await full('1-04-bi-tu-choi', 'Chi tiết bản tin Bị từ chối: Alert lý do từ chối, chỉ có nút Sửa và Huỷ bản tin (không có nút Gửi duyệt)', G1, { alsoRoot: '28-bi-tu-choi.svg', png: '/tmp/verify_4210_rejected.png' });
+  await full('4.2.10-chi-tiet-ban-tin-bi-tu-choi', 'Chi tiết bản tin Bị từ chối: Alert lý do từ chối, chỉ có nút Sửa và Huỷ bản tin (không có nút Gửi duyệt)', G1, { alsoRoot: '28-bi-tu-choi.svg', png: '/tmp/verify_4210_rejected.png' });
 
   // 7. Bản tin Chờ phát (hẹn giờ)
   const schedId = await boot('U1', () => {
@@ -132,7 +132,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
     return m.id;
   });
   await goHash('#/messages/' + schedId);
-  await full('1-05-cho-phat-hen-gio', 'Chi tiết bản tin Chờ phát (hẹn giờ): Alert dự kiến phát lúc, nút Thu hồi', G1, { alsoRoot: '29-cho-phat-hen-gio.svg' });
+  await full('4.2.10-chi-tiet-ban-tin-cho-phat', 'Chi tiết bản tin Chờ phát (hẹn giờ): Alert dự kiến phát lúc, nút Thu hồi', G1, { alsoRoot: '29-cho-phat-hen-gio.svg' });
 
   // 8. Đang phát có yêu cầu cập nhật nội dung chờ duyệt (Khung 4 + Khung 5 Lịch sử phiên bản)
   const updId = await boot('U3', () => {
@@ -162,7 +162,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
     return m.id;
   });
   await goHash('#/messages/' + updId);
-  await full('2-03-yeu-cau-cap-nhat-cho-duyet', 'Đang phát có yêu cầu cập nhật nội dung chờ duyệt (Khung yêu cầu cập nhật + Khung Lịch sử phiên bản nội dung)', G2, { alsoRoot: '37-dang-phat-co-yeu-cau-cap-nhat-cho-duyet-nguoi-phe-duyet.svg', png: '/tmp/verify_4210_pending_upd.png' });
+  await full('4.2.10-chi-tiet-ban-tin-co-cap-nhat-cho-duyet', 'Đang phát có yêu cầu cập nhật nội dung chờ duyệt (Khung yêu cầu cập nhật + Khung Lịch sử phiên bản nội dung)', G2, { alsoRoot: '37-dang-phat-co-yeu-cau-cap-nhat-cho-duyet-nguoi-phe-duyet.svg', png: '/tmp/verify_4210_pending_upd.png' });
 
   // 9. Bấm Gửi duyệt trên màn Chi tiết khi thiếu thông tin -> ở lại màn Chi tiết báo Alert lỗi
   await boot('U1');
@@ -175,7 +175,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await p.click('[data-act=saveDraft]'); await p.waitForTimeout(300);
   await p.evaluate(() => { const t = document.getElementById('toasts'); if (t) t.innerHTML = ''; });
   await p.click('[data-act=submitExisting]'); await p.waitForTimeout(300);
-  await full('2-04-gui-duyet-thieu-thong-tin', 'Bấm Gửi duyệt trên màn Chi tiết khi thiếu thông tin bắt buộc: ở lại màn Chi tiết, hiện Alert lỗi', G2);
+  await full('4.2.5-gui-duyet-ban-tin-loi-thieu-thong-tin-tai-man-chi-tiet', 'Bấm Gửi duyệt trên màn Chi tiết khi thiếu thông tin bắt buộc: ở lại màn Chi tiết, hiện Alert lỗi', G2);
 
   await b.close();
   if (errs.length) { console.error('PAGE ERRORS:', errs); process.exit(1); }

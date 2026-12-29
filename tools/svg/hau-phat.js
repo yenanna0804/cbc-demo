@@ -90,68 +90,68 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   let mid = await boot('U1', mutateLive, { status: 'broadcasting' });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=updateMsg]'); await p.waitForTimeout(250);
-  await full('1-01-cap-nhat-noi-dung', 'Hộp thoại Cập nhật nội dung bản tin (Tiêu đề mới <= 60 ký tự, Nội dung mới theo trang CB, không có ô Lý do, nút Gửi duyệt)', G1, { alsoRoot: '32-popup-cap-nhat-ban-tin.svg', png: '/tmp/verify_4211_update.png' });
+  await full('4.2.11-cap-nhat-noi-dung', 'Hộp thoại Cập nhật nội dung bản tin (Tiêu đề mới <= 60 ký tự, Nội dung mới theo trang CB, không có ô Lý do, nút Gửi duyệt)', G1, { alsoRoot: '32-popup-cap-nhat-ban-tin.svg', png: '/tmp/verify_4211_update.png' });
 
   // 1-02: 4.2.11 Lỗi bấm Gửi duyệt khi chưa thay đổi
   await p.click('[data-act=updateOk]'); await p.waitForTimeout(150);
-  await full('1-02-cap-nhat-loi-chua-thay-doi', 'Bấm Gửi duyệt khi chưa thay đổi tiêu đề và nội dung: hiển thị cảnh báo lỗi', G1);
+  await full('4.2.11-cap-nhat-noi-dung-loi-chua-thay-doi', 'Bấm Gửi duyệt khi chưa thay đổi tiêu đề và nội dung: hiển thị cảnh báo lỗi', G1);
 
   // 1-03: 4.2.11 Màn Chi tiết có yêu cầu cập nhật chờ duyệt (Người soạn thảo)
   mid = await boot('U1', mutateLive, { status: 'broadcasting', pendingUpdate: true });
   await goHash('#/messages/' + mid);
-  await full('1-03-cap-nhat-cho-duyet-soan-thao', 'Màn Chi tiết bản tin Đang phát có yêu cầu cập nhật chờ duyệt (góc nhìn Người soạn thảo, nút Thu hồi cập nhật)', G1, { alsoRoot: '36-dang-phat-co-yeu-cau-cap-nhat-cho-duyet-nguoi-soan-thao.svg' });
+  await full('4.2.11-cap-nhat-noi-dung-cho-duyet', 'Màn Chi tiết bản tin Đang phát có yêu cầu cập nhật chờ duyệt (góc nhìn Người soạn thảo, nút Thu hồi cập nhật)', G1, { alsoRoot: '36-dang-phat-co-yeu-cau-cap-nhat-cho-duyet-nguoi-soan-thao.svg' });
 
   // 2-01: 4.2.12 Dừng phát bản tin trực tiếp (không có cập nhật chờ duyệt)
   mid = await boot('U1', mutateLive, { status: 'broadcasting' });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=stopMsg]'); await p.waitForTimeout(200);
-  await full('2-01-dung-phat-ban-tin', 'Hộp thoại Dừng phát bản tin trực tiếp (không cần duyệt, Lý do dừng bắt buộc <= 500 ký tự, nút Dừng phát)', G2, { alsoRoot: '33-popup-dung-phat.svg', png: '/tmp/verify_4212_stop.png' });
+  await full('4.2.12-dung-phat-ban-tin', 'Hộp thoại Dừng phát bản tin trực tiếp (không cần duyệt, Lý do dừng bắt buộc <= 500 ký tự, nút Dừng phát)', G2, { alsoRoot: '33-popup-dung-phat.svg', png: '/tmp/verify_4212_stop.png' });
 
   // 2-03: 4.2.12 Lỗi để trống Lý do dừng
   await p.click('[data-act=reasonOk]'); await p.waitForTimeout(150);
-  await full('2-03-dung-phat-loi-trong-ly-do', 'Bấm Dừng phát khi để trống Lý do dừng: hiện lỗi ngay dưới ô', G2);
+  await full('4.2.12-dung-phat-ban-tin-loi-de-trong-ly-do', 'Bấm Dừng phát khi để trống Lý do dừng: hiện lỗi ngay dưới ô', G2);
 
   // 2-02: 4.2.12 Dừng phát khi đang có yêu cầu cập nhật chờ duyệt
   mid = await boot('U1', mutateLive, { status: 'broadcasting', pendingUpdate: true });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=stopMsg]'); await p.waitForTimeout(200);
-  await full('2-02-dung-phat-co-cap-nhat-cho-duyet', 'Hộp thoại Dừng phát khi có nội dung cập nhật chưa được duyệt (Alert báo nội dung cập nhật sẽ tự động bị huỷ)', G2);
+  await full('4.2.12-dung-phat-ban-tin-co-cap-nhat-cho-duyet', 'Hộp thoại Dừng phát khi có nội dung cập nhật chưa được duyệt (Alert báo nội dung cập nhật sẽ tự động bị huỷ)', G2);
 
   // 3-01: 4.2.13 Duyệt cập nhật khi Đang phát (Bật OTP)
   mid = await boot('U3', mutateLive, { status: 'broadcasting', pendingUpdate: true, otpBroadcast: true });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=approveAction]'); await p.waitForTimeout(250);
-  await full('3-01-duyet-cap-nhat-dang-phat-bat-otp', 'Hộp thoại Duyệt cập nhật nội dung khi bản tin Đang phát (OTP khi phát = Bật, gửi Serial mới + dừng Serial cũ)', G3, { alsoRoot: '38-popup-duyet-cap-nhat-ban-tin-nhap-otp.svg', png: '/tmp/verify_4213_approve_otp.png' });
+  await full('4.2.13-duyet-cap-nhat-ban-tin-dang-phat-bat-otp', 'Hộp thoại Duyệt cập nhật nội dung khi bản tin Đang phát (OTP khi phát = Bật, gửi Serial mới + dừng Serial cũ)', G3, { alsoRoot: '38-popup-duyet-cap-nhat-ban-tin-nhap-otp.svg', png: '/tmp/verify_4213_approve_otp.png' });
 
   // 3-02: 4.2.13 Duyệt cập nhật khi Đã dừng (Tắt OTP)
   mid = await boot('U3', mutateLive, { status: 'stopped', pendingUpdate: true, otpBroadcast: false });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=approveAction]'); await p.waitForTimeout(200);
-  await full('3-02-duyet-cap-nhat-da-dung-tat-otp', 'Hộp thoại Duyệt cập nhật nội dung khi bản tin Đã dừng (OTP khi phát = Tắt, Alert chuyển sang Đang phát)', G3);
+  await full('4.2.13-duyet-cap-nhat-ban-tin-da-dung-tat-otp', 'Hộp thoại Duyệt cập nhật nội dung khi bản tin Đã dừng (OTP khi phát = Tắt, Alert chuyển sang Đang phát)', G3);
 
   // 3-03: 4.2.13 Từ chối cập nhật nội dung
   mid = await boot('U3', mutateLive, { status: 'broadcasting', pendingUpdate: true });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=rejectAction]'); await p.waitForTimeout(200);
-  await full('3-03-tu-choi-cap-nhat-noi-dung', 'Hộp thoại Từ chối cập nhật nội dung (Lý do từ chối bắt buộc <= 500 ký tự, nút Từ chối và Huỷ)', G3, { alsoRoot: '39-popup-tu-choi-yeu-cau.svg', png: '/tmp/verify_4213_reject.png' });
+  await full('4.2.13-tu-choi-cap-nhat-noi-dung', 'Hộp thoại Từ chối cập nhật nội dung (Lý do từ chối bắt buộc <= 500 ký tự, nút Từ chối và Huỷ)', G3, { alsoRoot: '39-popup-tu-choi-yeu-cau.svg', png: '/tmp/verify_4213_reject.png' });
 
   // 4-01: 4.2.14 Thu hồi cập nhật nội dung
   mid = await boot('U1', mutateLive, { status: 'broadcasting', pendingUpdate: true });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=cancelAction]'); await p.waitForTimeout(200);
-  await full('4-01-thu-hoi-cap-nhat-noi-dung', 'Hộp thoại xác nhận Thu hồi cập nhật nội dung (không có ô lý do, chuyển phiên bản về Nháp, nút Thu hồi cập nhật và Huỷ)', G4, { png: '/tmp/verify_4214_cancel_upd.png' });
+  await full('4.2.14-thu-hoi-cap-nhat-noi-dung', 'Hộp thoại xác nhận Thu hồi cập nhật nội dung (không có ô lý do, chuyển phiên bản về Nháp, nút Thu hồi cập nhật và Huỷ)', G4, { png: '/tmp/verify_4214_cancel_upd.png' });
 
   // 5-01: 4.2.15 Phát lại bản tin sau khi dừng (Bật OTP)
   mid = await boot('U1', mutateLive, { status: 'stopped', otpBroadcast: true });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=rebroadcastMsg]'); await p.waitForTimeout(250);
-  await full('5-01-phat-lai-bat-otp', 'Hộp thoại Phát lại bản tin sau khi dừng khi OTP khi phát = Bật (Thời điểm hết hạn không đổi, không cần duyệt lại)', G5, { alsoRoot: '44-popup-phat-lai-ban-tin.svg', png: '/tmp/verify_4215_rebroadcast_otp.png' });
+  await full('4.2.15-phat-lai-ban-tin-bat-otp', 'Hộp thoại Phát lại bản tin sau khi dừng khi OTP khi phát = Bật (Thời điểm hết hạn không đổi, không cần duyệt lại)', G5, { alsoRoot: '44-popup-phat-lai-ban-tin.svg', png: '/tmp/verify_4215_rebroadcast_otp.png' });
 
   // 5-02: 4.2.15 Phát lại bản tin sau khi dừng (Tắt OTP)
   mid = await boot('U1', mutateLive, { status: 'stopped', otpBroadcast: false });
   await goHash('#/messages/' + mid);
   await p.click('[data-act=rebroadcastMsg]'); await p.waitForTimeout(200);
-  await full('5-02-phat-lai-tat-otp', 'Hộp thoại Phát lại bản tin sau khi dừng khi OTP khi phát = Tắt (ẩn ô Mã OTP và nút Gửi lại mã)', G5, { png: '/tmp/verify_4215_rebroadcast_no_otp.png' });
+  await full('4.2.15-phat-lai-ban-tin-tat-otp', 'Hộp thoại Phát lại bản tin sau khi dừng khi OTP khi phát = Tắt (ẩn ô Mã OTP và nút Gửi lại mã)', G5, { png: '/tmp/verify_4215_rebroadcast_no_otp.png' });
 
   await b.close();
   if (errs.length) { console.error('PAGE ERRORS:', errs); process.exit(1); }

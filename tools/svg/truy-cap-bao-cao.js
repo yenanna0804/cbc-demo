@@ -63,17 +63,17 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
   const TC3 = '3. Đăng xuất (SRS 4.1.3)';
 
   const loginCopies = [
-    ['01-dang-nhap.svg', '1-01-dang-nhap', 'Màn hình Đăng nhập mặc định'],
-    ['02-dang-nhap-loi-khi-bam-dang-nhap-de-trong.svg', '1-02-dang-nhap-loi-de-trong', 'Đăng nhập – lỗi khi để trống tên đăng nhập hoặc mật khẩu'],
-    ['03-dang-nhap-loi-sai-ten-dang-nhap-hoac-mat-khau.svg', '1-03-dang-nhap-loi-sai-thong-tin', 'Đăng nhập – lỗi sai tên đăng nhập hoặc mật khẩu'],
-    ['04-dang-nhap-loi-tai-khoan-tam-khoa.svg', '1-04-dang-nhap-loi-tam-khoa', 'Đăng nhập – lỗi tài khoản đang tạm khoá do sai mật khẩu'],
-    ['05-dang-nhap-loi-tai-khoan-da-khoa.svg', '1-05-dang-nhap-loi-da-khoa', 'Đăng nhập – lỗi tài khoản đã bị khoá'],
-    ['06-dang-nhap-loi-tai-khoan-chua-phan-quyen.svg', '1-06-dang-nhap-loi-chua-phan-quyen', 'Đăng nhập – lỗi tài khoản chưa được phân quyền'],
-    ['07-dang-nhap-loi-gui-otp-qua-so-lan.svg', '1-07-dang-nhap-loi-gui-otp-qua-so-lan', 'Xác thực OTP – lỗi gửi mã quá số lần cho phép'],
-    ['08-xac-thuc-otp-khi-dang-nhap-kem-sms-mo-phong.svg', '1-08-xac-thuc-otp', 'Màn hình Xác thực OTP (kèm tin nhắn SMS mô phỏng)'],
-    ['09-xac-thuc-otp-loi-ma-otp-khong-dung.svg', '1-09-otp-loi-khong-dung', 'Xác thực OTP – lỗi mã OTP không đúng'],
-    ['10-xac-thuc-otp-loi-ma-otp-het-hieu-luc.svg', '1-10-otp-loi-het-hieu-luc', 'Xác thực OTP – lỗi mã OTP hết hiệu lực'],
-    ['11-dang-nhap-loi-nhap-sai-otp-qua-so-lan.svg', '1-11-otp-loi-sai-qua-so-lan', 'Xác thực OTP – lỗi nhập sai OTP quá số lần cho phép'],
+    ['01-dang-nhap.svg', '4.1.1-dang-nhap', 'Màn hình Đăng nhập mặc định'],
+    ['02-dang-nhap-loi-khi-bam-dang-nhap-de-trong.svg', '4.1.1-dang-nhap-loi-de-trong', 'Đăng nhập – lỗi khi để trống tên đăng nhập hoặc mật khẩu'],
+    ['03-dang-nhap-loi-sai-ten-dang-nhap-hoac-mat-khau.svg', '4.1.1-dang-nhap-loi-sai-thong-tin', 'Đăng nhập – lỗi sai tên đăng nhập hoặc mật khẩu'],
+    ['04-dang-nhap-loi-tai-khoan-tam-khoa.svg', '4.1.1-dang-nhap-loi-tam-khoa', 'Đăng nhập – lỗi tài khoản đang tạm khoá do sai mật khẩu'],
+    ['05-dang-nhap-loi-tai-khoan-da-khoa.svg', '4.1.1-dang-nhap-loi-da-khoa', 'Đăng nhập – lỗi tài khoản đã bị khoá'],
+    ['06-dang-nhap-loi-tai-khoan-chua-phan-quyen.svg', '4.1.1-dang-nhap-loi-chua-phan-quyen', 'Đăng nhập – lỗi tài khoản chưa được phân quyền'],
+    ['07-dang-nhap-loi-gui-otp-qua-so-lan.svg', '4.1.1-dang-nhap-loi-gui-otp-qua-so-lan', 'Xác thực OTP – lỗi gửi mã quá số lần cho phép'],
+    ['08-xac-thuc-otp-khi-dang-nhap-kem-sms-mo-phong.svg', '4.1.1-nhap-otp', 'Màn hình Xác thực OTP (kèm tin nhắn SMS mô phỏng)'],
+    ['09-xac-thuc-otp-loi-ma-otp-khong-dung.svg', '4.1.1-nhap-otp-loi-khong-dung', 'Xác thực OTP – lỗi mã OTP không đúng'],
+    ['10-xac-thuc-otp-loi-ma-otp-het-hieu-luc.svg', '4.1.1-nhap-otp-loi-het-hieu-luc', 'Xác thực OTP – lỗi mã OTP hết hiệu lực'],
+    ['11-dang-nhap-loi-nhap-sai-otp-qua-so-lan.svg', '4.1.1-nhap-otp-loi-sai-qua-so-lan', 'Xác thực OTP – lỗi nhập sai OTP quá số lần cho phép'],
   ];
   // 07: gửi OTP quá số lần, báo lỗi ngay tại màn Xác thực OTP (Màn hình 2)
   await boot('U1', () => localStorage.removeItem('cbc_demo_session_v1'));
@@ -94,7 +94,7 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
   await p.fill('[name=username]', acc[0]); await p.fill('[name=password]', acc[1]);
   await p.keyboard.press('Enter'); await p.waitForTimeout(200);
   await p.fill('[name=otp]', '123'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
-  await snap(OUT_TC, tcList, '1-12-otp-loi-thieu-chu-so', 'Xác thực OTP – lỗi mã OTP thiếu chữ số', TC1, { png: '/tmp/t/112.png' });
+  await snap(OUT_TC, tcList, '4.1.1-nhap-otp-loi-thieu-chu-so', 'Xác thực OTP – lỗi mã OTP thiếu chữ số', TC1, { png: '/tmp/t/112.png' });
   // 4.1.2 Đổi mật khẩu (mặc định + 5 biến thể báo lỗi)
   await boot('U1');
   await goHash('#/messages');
@@ -103,44 +103,44 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
     await p.click('[data-act=changePw]'); await p.waitForTimeout(200);
   };
   await openPw();
-  await snap(OUT_TC, tcList, '2-01-doi-mat-khau', 'Hộp thoại Đổi mật khẩu mặc định', TC2);
+  await snap(OUT_TC, tcList, '4.1.2-doi-mat-khau', 'Hộp thoại Đổi mật khẩu mặc định', TC2);
   // 2-02: để trống
   await p.click('[data-act=pwSave]'); await p.waitForTimeout(150);
-  await snap(OUT_TC, tcList, '2-02-doi-mat-khau-loi-de-trong', 'Đổi mật khẩu – lỗi để trống các trường bắt buộc', TC2, { png: '/tmp/verify_412_err1.png' });
+  await snap(OUT_TC, tcList, '4.1.2-doi-mat-khau-loi-de-trong', 'Đổi mật khẩu – lỗi để trống các trường bắt buộc', TC2, { png: '/tmp/verify_412_err1.png' });
   // 2-03: sai mật khẩu hiện tại
   await p.fill('#pwF [name=p0]', 'SaiMK@123');
   await p.fill('#pwF [name=p1]', 'Moi@2026');
   await p.fill('#pwF [name=p2]', 'Moi@2026');
   await p.click('[data-act=pwSave]'); await p.waitForTimeout(150);
-  await snap(OUT_TC, tcList, '2-03-doi-mat-khau-loi-sai-mk-hien-tai', 'Đổi mật khẩu – lỗi mật khẩu hiện tại không đúng', TC2);
+  await snap(OUT_TC, tcList, '4.1.2-doi-mat-khau-loi-sai-mat-khau-hien-tai', 'Đổi mật khẩu – lỗi mật khẩu hiện tại không đúng', TC2);
   // 2-04: mật khẩu mới không đạt yêu cầu độ mạnh
   await p.fill('#pwF [name=p0]', 'Demo@123');
   await p.fill('#pwF [name=p1]', '123456');
   await p.fill('#pwF [name=p2]', '123456');
   await p.click('[data-act=pwSave]'); await p.waitForTimeout(150);
-  await snap(OUT_TC, tcList, '2-04-doi-mat-khau-loi-yeu-cau-do-manh', 'Đổi mật khẩu – lỗi mật khẩu mới không đạt quy tắc độ mạnh', TC2, { png: '/tmp/verify_412_err2.png' });
+  await snap(OUT_TC, tcList, '4.1.2-doi-mat-khau-loi-yeu-cau-do-manh', 'Đổi mật khẩu – lỗi mật khẩu mới không đạt quy tắc độ mạnh', TC2, { png: '/tmp/verify_412_err2.png' });
   // 2-05: mật khẩu mới trùng mật khẩu cũ
   await p.fill('#pwF [name=p0]', 'Demo@123');
   await p.fill('#pwF [name=p1]', 'Demo@123');
   await p.fill('#pwF [name=p2]', 'Demo@123');
   await p.click('[data-act=pwSave]'); await p.waitForTimeout(150);
-  await snap(OUT_TC, tcList, '2-05-doi-mat-khau-loi-trung-mk-cu', 'Đổi mật khẩu – lỗi mật khẩu mới trùng mật khẩu hiện tại', TC2);
+  await snap(OUT_TC, tcList, '4.1.2-doi-mat-khau-loi-trung-mat-khau-cu', 'Đổi mật khẩu – lỗi mật khẩu mới trùng mật khẩu hiện tại', TC2);
   // 2-06: mật khẩu nhập lại không khớp
   await p.fill('#pwF [name=p0]', 'Demo@123');
   await p.fill('#pwF [name=p1]', 'Moi@2026');
   await p.fill('#pwF [name=p2]', 'Khac@2026');
   await p.click('[data-act=pwSave]'); await p.waitForTimeout(150);
-  await snap(OUT_TC, tcList, '2-06-doi-mat-khau-loi-khong-khop', 'Đổi mật khẩu – lỗi nhập lại mật khẩu mới không khớp', TC2);
+  await snap(OUT_TC, tcList, '4.1.2-doi-mat-khau-loi-khong-khop', 'Đổi mật khẩu – lỗi nhập lại mật khẩu mới không khớp', TC2);
 
   // 4.1.3 Đăng xuất (xuất mới từ dom2svg.js đã sửa z-index)
   await boot('U1');
   await goHash('#/messages');
   await p.click('[data-act=toggleMenu]'); await p.waitForTimeout(200);
-  await snap(OUT_TC, tcList, '3-01-menu-tai-khoan-dang-xuat', 'Menu tài khoản góc phải trên đang mở (chọn Đăng xuất hoặc Đổi mật khẩu)', TC3, { alsoRoot: '14-menu-tai-khoan-goc-phai-tren-dang-mo.svg', png: '/tmp/verify_413_menu.png' });
+  await snap(OUT_TC, tcList, '4.1.3-dang-xuat-menu-tai-khoan', 'Menu tài khoản góc phải trên đang mở (chọn Đăng xuất hoặc Đổi mật khẩu)', TC3, { alsoRoot: '14-menu-tai-khoan-goc-phai-tren-dang-mo.svg', png: '/tmp/verify_413_menu.png' });
   await goHash('#/messages/new');
   await p.fill('[data-f=campaign]', 'Cảnh báo bão số 5');
   await p.evaluate(() => A.logout()); await p.waitForTimeout(200);
-  await snap(OUT_TC, tcList, '3-02-dang-xuat-xac-nhan-du-lieu-chua-luu', 'Đăng xuất khi đang soạn bản tin có dữ liệu chưa lưu – hộp xác nhận', TC3);
+  await snap(OUT_TC, tcList, '4.1.3-dang-xuat-xac-nhan-du-lieu-chua-luu', 'Đăng xuất khi đang soạn bản tin có dữ liệu chưa lưu – hộp xác nhận', TC3);
   await p.click('[data-act=logoutOk]');
 
   fs.writeFileSync(path.join(OUT_TC, 'index.html'), galleryHtml(
@@ -188,30 +188,30 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
   // 1-01: 4.3.1 Danh sách báo cáo chiến dịch
   await boot('U1', seedLiveReport);
   await goHash('#/reports');
-  await snap(OUT_BC, bcList, '1-01-danh-sach-bao-cao-chien-dich', 'Danh sách báo cáo chiến dịch (bộ lọc tìm kiếm, trạng thái, vùng phát, từ/đến ngày, tỷ lệ kích hoạt trạm)', BC1, { alsoRoot: '47-danh-sach-bao-cao-chien-dich.svg', png: '/tmp/verify_431_list.png' });
+  await snap(OUT_BC, bcList, '4.3.1-danh-sach-bao-cao-chien-dich', 'Danh sách báo cáo chiến dịch (bộ lọc tìm kiếm, trạng thái, vùng phát, từ/đến ngày, tỷ lệ kích hoạt trạm)', BC1, { alsoRoot: '47-danh-sach-bao-cao-chien-dich.svg', png: '/tmp/verify_431_list.png' });
 
   // 1-02: 4.3.1 Lọc theo trạng thái Đang phát
   await p.click('#repStBtn'); await p.waitForTimeout(150);
   await p.check('input[data-repst="broadcasting"]'); await p.waitForTimeout(120);
   await p.click('[data-form=repFilter] button.pri'); await p.waitForTimeout(300);
-  await snap(OUT_BC, bcList, '1-02-danh-sach-bao-cao-loc-dang-phat', 'Danh sách báo cáo chiến dịch sau khi lọc trạng thái Đang phát', BC1);
+  await snap(OUT_BC, bcList, '4.3.1-danh-sach-bao-cao-chien-dich-loc-dang-phat', 'Danh sách báo cáo chiến dịch sau khi lọc trạng thái Đang phát', BC1);
 
   // 2-01: 4.3.2 Báo cáo chi tiết chiến dịch đang phát
   await goHash('#/reports?id=M_LIVE_REP');
-  await snap(OUT_BC, bcList, '2-01-bao-cao-chi-tiet-dang-phat', 'Báo cáo chi tiết chiến dịch đang phát (tỷ lệ kích hoạt, 12 thông tin chiến dịch, bảng 7 cột, nút Làm mới & Xuất báo cáo)', BC2, { alsoRoot: '48-bao-cao-chien-dich-dang-phat.svg', png: '/tmp/verify_432_live.png' });
+  await snap(OUT_BC, bcList, '4.3.2-bao-cao-chi-tiet-dang-phat', 'Báo cáo chi tiết chiến dịch đang phát (tỷ lệ kích hoạt, 12 thông tin chiến dịch, bảng 7 cột, nút Làm mới & Xuất báo cáo)', BC2, { alsoRoot: '48-bao-cao-chien-dich-dang-phat.svg', png: '/tmp/verify_432_live.png' });
 
   // 2-03: 4.3.2 Lọc danh sách cell lỗi
   await p.click('#repResBtn'); await p.waitForTimeout(150);
   await p.check('input[data-repres="fail"]'); await p.waitForTimeout(200);
   await p.click('#repResBtn'); await p.waitForTimeout(150);
-  await snap(OUT_BC, bcList, '2-03-bao-cao-loc-cell-loi', 'Báo cáo chi tiết chiến dịch – lọc danh sách cell theo kết quả Lỗi', BC2);
+  await snap(OUT_BC, bcList, '4.3.2-bao-cao-chi-tiet-loc-cell-loi', 'Báo cáo chi tiết chiến dịch – lọc danh sách cell theo kết quả Lỗi', BC2);
 
   // 3-01: 4.3.3 Xuất báo cáo thành công
   await p.click('#repResBtn'); await p.waitForTimeout(150);
   await p.uncheck('input[data-repres="fail"]'); await p.waitForTimeout(150);
   await p.click('#repResBtn'); await p.waitForTimeout(150);
   await p.click('[data-act=exportOne]'); await p.waitForTimeout(250);
-  await snap(OUT_BC, bcList, '3-01-xuat-bao-cao-thanh-cong', 'Xuất báo cáo chiến dịch ra file .xlsx (hiển thị thông báo "Đã xuất báo cáo.")', BC3, { png: '/tmp/verify_433_export.png' });
+  await snap(OUT_BC, bcList, '4.3.3-xuat-bao-cao-thanh-cong', 'Xuất báo cáo chiến dịch ra file .xlsx (hiển thị thông báo "Đã xuất báo cáo.")', BC3, { png: '/tmp/verify_433_export.png' });
 
   // 2-02: 4.3.2 Báo cáo chi tiết chiến dịch đã kết thúc (hết hạn)
   const expId = await p.evaluate(() => {
@@ -221,7 +221,7 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
   });
   if (expId) {
     await goHash('#/reports?id=' + expId);
-    await snap(OUT_BC, bcList, '2-02-bao-cao-chi-tiet-da-ket-thuc', 'Báo cáo chi tiết chiến dịch đã kết thúc (số liệu chốt khi hết hạn phát)', BC2, { alsoRoot: '49-bao-cao-chien-dich-da-ket-thuc.svg' });
+    await snap(OUT_BC, bcList, '4.3.2-bao-cao-chi-tiet-da-ket-thuc', 'Báo cáo chi tiết chiến dịch đã kết thúc (số liệu chốt khi hết hạn phát)', BC2, { alsoRoot: '49-bao-cao-chien-dich-da-ket-thuc.svg' });
   }
 
   fs.writeFileSync(path.join(OUT_BC, 'index.html'), galleryHtml(

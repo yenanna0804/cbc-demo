@@ -74,50 +74,50 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   // 1-01: 4.6.1 Danh sách tài khoản
   await boot('U5', seedRichUsers);
   await goHash('#/users/accounts');
-  await full('1-01-danh-sach-tai-khoan', 'Danh sách tài khoản (hiển thị nhiều vai trò, trạng thái Hoạt động / Tạm khoá kèm hạn / Đã khoá kèm lý do, bộ lọc & nút Xoá lọc)', G1, { alsoRoot: '60-tai-khoan-va-phan-quyen.svg', png: '/tmp/verify_461_accounts.png' });
+  await full('4.6.1-danh-sach-tai-khoan', 'Danh sách tài khoản (hiển thị nhiều vai trò, trạng thái Hoạt động / Tạm khoá kèm hạn / Đã khoá kèm lý do, bộ lọc & nút Xoá lọc)', G1, { alsoRoot: '60-tai-khoan-va-phan-quyen.svg', png: '/tmp/verify_461_accounts.png' });
 
   // 1-01b: dropdown Vai trò ở khung lọc đang mở
   await p.click('#ufRoleBtn'); await p.waitForTimeout(150);
-  await full('1-01b-danh-sach-tai-khoan-loc-vai-tro', 'Danh sách tài khoản khi mở dropdown Vai trò ở khung lọc (Chưa phân quyền và các vai trò)', G1);
+  await full('4.6.1-danh-sach-tai-khoan-mo-loc-vai-tro', 'Danh sách tài khoản khi mở dropdown Vai trò ở khung lọc (Chưa phân quyền và các vai trò)', G1);
   await p.click('#ufRoleBtn'); await p.waitForTimeout(100);
 
   // 1-02: 4.6.2 Thêm tài khoản
   await p.click('[data-act=userEdit]:not([data-id])'); await p.waitForTimeout(200);
-  await full('1-02-them-tai-khoan', 'Hộp thoại Thêm tài khoản (Vai trò là danh sách chọn, chưa mở)', G1, { alsoRoot: '61-popup-them-sua-tai-khoan.svg', png: '/tmp/verify_462_user_add.png' });
+  await full('4.6.2-them-tai-khoan', 'Hộp thoại Thêm tài khoản (Vai trò là danh sách chọn, chưa mở)', G1, { alsoRoot: '61-popup-them-sua-tai-khoan.svg', png: '/tmp/verify_462_user_add.png' });
 
   // 1-02b: danh sách Vai trò đang mở, đã chọn 2 vai trò
   await p.fill('#userF [name=username]', 'soanthao3'); await p.fill('#userF [name=name]', 'Nguyễn Thị Lan'); await p.fill('#userF [name=unit]', 'VNPT-VinaPhone'); await p.fill('#userF [name=phone]', '0912345201');
   await p.click('#roleBtn'); await p.click('#rolePan [value=SO]'); await p.click('#rolePan [value=PD]'); await p.waitForTimeout(150);
-  await full('1-02b-them-tai-khoan-chon-vai-tro', 'Hộp thoại Thêm tài khoản – danh sách Vai trò đang mở, đã chọn 2 vai trò', G1);
+  await full('4.6.2-them-tai-khoan-mo-chon-vai-tro', 'Hộp thoại Thêm tài khoản – danh sách Vai trò đang mở, đã chọn 2 vai trò', G1);
   await p.click('#modal [data-act=userSave]'); await p.waitForTimeout(250);
-  await full('1-02c-them-tai-khoan-thanh-cong', 'Thêm tài khoản thành công – thông báo kèm mật khẩu mặc định', G1);
+  await full('4.6.2-them-tai-khoan-thanh-cong', 'Thêm tài khoản thành công – thông báo kèm mật khẩu mặc định', G1);
 
   await boot('U5', seedRichUsers);
   await goHash('#/users/accounts');
 
   // 1-03: 4.6.3 Sửa tài khoản (tài khoản đa vai trò U6)
   await p.click('[data-act=userEdit][data-id="U6"]'); await p.waitForTimeout(200);
-  await full('1-03-sua-tai-khoan', 'Hộp thoại Sửa tài khoản (Tên đăng nhập chỉ đọc, nạp sẵn nhiều vai trò)', G1);
+  await full('4.6.3-sua-tai-khoan', 'Hộp thoại Sửa tài khoản (Tên đăng nhập chỉ đọc, nạp sẵn nhiều vai trò)', G1);
 
   // 1-04: 4.6.4 Khoá tài khoản (U1)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=userToggle][data-id="U1"]'); await p.waitForTimeout(200);
-  await full('1-04-khoa-tai-khoan', 'Hộp thoại Khoá tài khoản (nhập lý do khoá bắt buộc, nút Khoá tài khoản và Huỷ)', G1);
+  await full('4.6.4-khoa-tai-khoan', 'Hộp thoại Khoá tài khoản (nhập lý do khoá bắt buộc, nút Khoá tài khoản và Huỷ)', G1);
 
   // 1-05: 4.6.4 Mở khoá tài khoản (U4)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=userToggle][data-id="U4"]'); await p.waitForTimeout(200);
-  await full('1-05-mo-khoa-tai-khoan', 'Hộp thoại Mở khoá tài khoản (hiển thị lý do khoá trước đó, nút Xác nhận và Huỷ)', G1);
+  await full('4.6.4-mo-khoa-tai-khoan', 'Hộp thoại Mở khoá tài khoản (hiển thị lý do khoá trước đó, nút Xác nhận và Huỷ)', G1);
 
   // 1-06: 4.6.4 Mở tạm khoá tài khoản (U2)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=userTmpUnlock][data-id="U2"]'); await p.waitForTimeout(200);
-  await full('1-06-mo-tam-khoa-tai-khoan', 'Hộp thoại Mở tạm khoá tài khoản (đang tạm khoá do sai mật khẩu, nút Xác nhận và Huỷ)', G1);
+  await full('4.6.4-mo-tam-khoa-tai-khoan', 'Hộp thoại Mở tạm khoá tài khoản (đang tạm khoá do sai mật khẩu, nút Xác nhận và Huỷ)', G1);
 
   // 1-07: 4.6.5 Đặt lại mật khẩu (U1)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=userReset][data-id="U1"]'); await p.waitForTimeout(200);
-  await full('1-07-dat-lai-mat-khau', 'Hộp thoại Đặt lại mật khẩu (đưa về mật khẩu mặc định 123456aA@)', G1);
+  await full('4.6.5-dat-lai-mat-khau', 'Hộp thoại Đặt lại mật khẩu (đưa về mật khẩu mặc định 123456aA@)', G1);
 
   // 1-08: 4.6.6 Import tài khoản (có bảng xem trước kết quả kiểm tra)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
@@ -131,44 +131,44 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   ].join('\n');
   await p.setInputFiles('#userFile', { name: 'tai-khoan-import.csv', mimeType: 'text/csv', buffer: Buffer.from(csvSample, 'utf8') });
   await p.waitForTimeout(300);
-  await full('1-08-import-tai-khoan', 'Hộp thoại Import tài khoản kèm bảng kết quả kiểm tra (dòng hợp lệ, dòng lỗi, hỗ trợ nhiều vai trò ngăn cách ";")', G1, { png: '/tmp/verify_466_import.png' });
+  await full('4.6.6-import-tai-khoan', 'Hộp thoại Import tài khoản kèm bảng kết quả kiểm tra (dòng hợp lệ, dòng lỗi, hỗ trợ nhiều vai trò ngăn cách ";")', G1, { png: '/tmp/verify_466_import.png' });
 
   // 2-01: 4.6.7 Danh sách vai trò & ma trận 38 quyền
   await boot('U5', seedRichUsers);
   await goHash('#/users/roles');
-  await full('2-01-danh-sach-vai-tro-ma-tran-quyen', 'Danh sách vai trò và Ma trận phân quyền (38 quyền, 6 nhóm module)', G2, { png: '/tmp/verify_467_roles.png' });
+  await full('4.6.7-danh-sach-vai-tro', 'Danh sách vai trò và Ma trận phân quyền (38 quyền, 6 nhóm module)', G2, { png: '/tmp/verify_467_roles.png' });
 
   // 2-02: 4.6.8 Thêm vai trò
   await p.click('[data-act=roleEdit]:not([data-id])'); await p.waitForTimeout(200);
-  await full('2-02-them-vai-tro', 'Hộp thoại Thêm vai trò (Tên vai trò tối đa 50 ký tự, Mô tả tối đa 200 ký tự)', G2);
+  await full('4.6.8-them-vai-tro', 'Hộp thoại Thêm vai trò (Tên vai trò tối đa 50 ký tự, Mô tả tối đa 200 ký tự)', G2);
 
   // 2-03: 4.6.9 Sửa vai trò (R_GIAMSAT)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=roleEdit][data-id="R_GIAMSAT"]'); await p.waitForTimeout(200);
-  await full('2-03-sua-vai-tro', 'Hộp thoại Sửa vai trò (nạp sẵn tên và mô tả hiện tại)', G2);
+  await full('4.6.9-sua-vai-tro', 'Hộp thoại Sửa vai trò (nạp sẵn tên và mô tả hiện tại)', G2);
 
   // 2-04: 4.6.10 Xoá vai trò (R_GIAMSAT)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=roleDel][data-id="R_GIAMSAT"]'); await p.waitForTimeout(200);
-  await full('2-04-xoa-vai-tro', 'Hộp thoại xác nhận Xoá vai trò (chỉ cho phép với vai trò không phải mặc định và chưa có tài khoản gán)', G2);
+  await full('4.6.10-xoa-vai-tro', 'Hộp thoại xác nhận Xoá vai trò (chỉ cho phép với vai trò không phải mặc định và chưa có tài khoản gán)', G2);
 
   // 2-05: 4.6.11 Gán quyền cho vai trò (SO, tick thêm BT_DUYET_PHAT để minh hoạ cảnh báo SoD + checkbox phụ thuộc bị khoá kèm tooltip ⓘ)
   await p.click('[data-act=closeModal]'); await p.waitForTimeout(150);
   await p.click('[data-act=rolePerm][data-id="SO"]'); await p.waitForTimeout(250);
   await p.click('#modal input[data-p="BT_DUYET_PHAT"]'); await p.waitForTimeout(200);
-  await full('2-05-gan-quyen-cho-vai-tro', 'Hộp thoại Gán quyền cho vai trò (38 quyền theo 5 module, tự chọn & khoá quyền phụ thuộc kèm biểu tượng ⓘ và cảnh báo tách quyền soạn/duyệt)', G2, { alsoRoot: '62-popup-phan-quyen.svg', png: '/tmp/verify_4611_perms.png' });
+  await full('4.6.11-gan-quyen-cho-vai-tro', 'Hộp thoại Gán quyền cho vai trò (38 quyền theo 5 module, tự chọn & khoá quyền phụ thuộc kèm biểu tượng ⓘ và cảnh báo tách quyền soạn/duyệt)', G2, { alsoRoot: '62-popup-phan-quyen.svg', png: '/tmp/verify_4611_perms.png' });
 
   // 3-01: 4.7.2 Xem nhật ký hệ thống
   await boot('U5', seedRichUsers);
   await goHash('#/logs');
-  await full('3-01-nhat-ky-he-thong', 'Màn hình Nhật ký hệ thống (bộ lọc Tìm kiếm, Người thực hiện, Nhóm chức năng, Mức độ, Kết quả, Từ ngày, Đến ngày, bảng 10 cột theo SRS 4.7.2)', G3, { alsoRoot: '63-nhat-ky-he-thong.svg', png: '/tmp/verify_4612_logs.png' });
+  await full('4.7.2-nhat-ky-he-thong', 'Màn hình Nhật ký hệ thống (bộ lọc Tìm kiếm, Người thực hiện, Nhóm chức năng, Mức độ, Kết quả, Từ ngày, Đến ngày, bảng 10 cột theo SRS 4.7.2)', G3, { alsoRoot: '63-nhat-ky-he-thong.svg', png: '/tmp/verify_4612_logs.png' });
 
   // 4-01: 4.1.2 Đổi mật khẩu
   await boot('U5');
   await goHash('#/messages');
   await p.click('[data-act=toggleMenu]'); await p.waitForTimeout(150);
   await p.click('[data-act=changePw]'); await p.waitForTimeout(200);
-  await full('4-01-doi-mat-khau', 'Hộp thoại Đổi mật khẩu (quy tắc 8–64 ký tự gồm hoa/thường/số/đặc biệt, đăng xuất các phiên khác, nút Lưu bên trái và Huỷ)', G4, { png: '/tmp/verify_412_changepw.png' });
+  await full('4.1.2-doi-mat-khau-tai-khoan-quan-tri', 'Hộp thoại Đổi mật khẩu (quy tắc 8–64 ký tự gồm hoa/thường/số/đặc biệt, đăng xuất các phiên khác, nút Lưu bên trái và Huỷ)', G4, { png: '/tmp/verify_412_changepw.png' });
 
   await b.close();
   if (errs.length) { console.error('PAGE ERRORS:', errs); process.exit(1); }
