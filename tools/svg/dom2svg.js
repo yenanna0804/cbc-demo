@@ -79,7 +79,8 @@ window.dom2svg = function () {
   }
   function walk(el, inOverlay) {
     const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return '';
-    const rect = el.getBoundingClientRect(); const r = R(rect); const tag = el.tagName.toLowerCase();
+    const rect = el.getBoundingClientRect(); let r = R(rect); const tag = el.tagName.toLowerCase();
+    if (cs.position === 'fixed' && rect.width >= innerWidth && rect.height >= innerHeight) r = { x: 0, y: 0, w: W, h: H }; // nền mờ sau hộp thoại phủ hết ảnh
     if (tag === 'script' || tag === 'style' || tag === 'head') return '';
     const zSelf = cs.position !== 'static' && cs.zIndex !== 'auto' ? +cs.zIndex : 0;
     if (!inOverlay && zSelf > 0 && el !== document.body) {
@@ -97,6 +98,9 @@ window.dom2svg = function () {
       if (bg) out += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"${rad ? ` rx="${Math.min(rad, r.h / 2, r.w / 2)}"` : ''}${fill('fill', bg)}/>`;
       out += border(el, cs, r);
     }
+    if (tag === 'li' && ['decimal', 'disc'].includes(cs.listStyleType) && r.w > 0) { // số thứ tự, dấu chấm đầu dòng của danh sách
+      const rg = document.createRange(); rg.selectNodeContents(el); const f = rg.getClientRects()[0], mk = cs.listStyleType === 'disc' ? '•' : [...el.parentElement.children].indexOf(el) + 1 + '.'; cv.font = fontOf(cs);
+      if (f) out += textEl(mk, r.x - cv.measureText(mk + ' ').width, f.top + sy + ascent(fontOf(cs)), cs); }
     if (tag === 'input' || tag === 'textarea' || tag === 'select') {
       if (el.type === 'checkbox' || el.type === 'radio') { if (r.w) { const c = el.checked; const s = Math.min(r.w, r.h);
           out += el.type === 'radio' ? `<circle cx="${r.x + s / 2}" cy="${r.y + s / 2}" r="${s / 2 - 0.5}" fill="#fff" stroke="${c ? '#4767a4' : '#767676'}"/>${c ? `<circle cx="${r.x + s / 2}" cy="${r.y + s / 2}" r="${s / 4}" fill="#4767a4"/>` : ''}`

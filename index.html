@@ -2336,7 +2336,7 @@ const IMP_MAX = 5*1024*1024;
 function importForm(){
   IMP = null;
   modal('Import tài khoản', `<ol class="small" style="padding-left:18px;margin-top:0"><li>Tải file mẫu, điền mỗi tài khoản 1 dòng. Cột: <span class="mono">${USER_COLS.join(', ')}</span>. Cột <span class="mono">vai_tro</span> có thể để trống hoặc ngăn cách nhiều vai trò bằng dấu ";".</li>
-    <li>Chọn file .csv, .xlsx hoặc .xls, không vượt quá 5 MB, hệ thống kiểm tra từng dòng.</li><li>Xem kết quả kiểm tra, bấm Nhập tài khoản để tạo các dòng hợp lệ (dòng lỗi được bỏ qua).</li></ol>
+    <li>Chọn file .csv, .xlsx hoặc .xls, không vượt quá 5 MB, hệ thống kiểm tra từng dòng.</li><li>Xem kết quả kiểm tra, bấm Nhập tài khoản để tạo các dòng hợp lệ. Dòng lỗi: bấm Tải file lỗi, sửa trong file rồi chọn lại file.</li></ol>
     <div class="row"><button class="btn" data-act="userImportTpl">Tải file mẫu</button><label class="btn" style="margin:0">Chọn file…<input type="file" accept=".csv,.xlsx,.xls" id="userFile" hidden></label></div>
     <div id="impRes" style="margin-top:12px"></div><div id="impErr"></div>`,
     `<button class="btn pri" data-act="userImportSave" id="impBtn">Nhập tài khoản</button><button class="btn" data-act="closeModal">Huỷ</button>`, true);
@@ -2344,9 +2344,20 @@ function importForm(){
 function importTpl(){
   const rows = [USER_COLS, ['soanthao3','Nguyễn Thị Mai','VNPT-VinaPhone','0912345106','Người soạn thảo']];
   if (!window.XLSX) return download('mau_import_tai_khoan.csv', csv(rows));
-  const ws = XLSX.utils.aoa_to_sheet(rows), wb = XLSX.utils.book_new(); ws['!cols'] = [20,26,24,18,34].map(wch => ({wch}));
-  for (let r = 2; r <= 500; r++) ws['D'+r] = {t:'s', v: r===2 ? rows[1][3] : '', z:'@'}; /* định dạng Text để giữ số 0 ở đầu */
-  ws['!ref'] = 'A1:E500'; XLSX.utils.book_append_sheet(wb, ws, 'Tài khoản'); XLSX.writeFile(wb, 'mau_import_tai_khoan.xlsx');
+  importXlsx(rows, [20,26,24,18,34], 'mau_import_tai_khoan.xlsx');
+}
+/* File lỗi: các dòng lỗi kèm cột loi, sửa xong import lại được (cột loi không được đọc khi import) */
+function importErrFile(){
+  const rows = [[...USER_COLS, 'loi'], ...IMP.filter(x => x.err.length).map(x => [x.username, x.name, x.unit, x.phone, x.roleName, x.err.join(' ')])];
+  if (!window.XLSX) return download('loi_import_tai_khoan.csv', csv(rows));
+  importXlsx(rows, [20,26,24,18,34,70], 'loi_import_tai_khoan.xlsx');
+}
+function importXlsx(rows, cols, name){
+  const ws = XLSX.utils.aoa_to_sheet(rows), wb = XLSX.utils.book_new(), last = Math.max(500, rows.length), L = 'ABCDEF'.slice(0, cols.length); ws['!cols'] = cols.map(wch => ({wch}));
+  for (let r = 2; r <= last; r++){ ws['D'+r] = {t:'s', v: rows[r-1] ? rows[r-1][3] : '', z:'@'}; /* định dạng Text để giữ số 0 ở đầu */
+    if (cols.length > 5 && rows[r-1]) ws['F'+r].s = {font:{color:{rgb:'C00000'}}}; }
+  for (const c of L) ws[c+'1'].s = {font:{name:'Arial', sz:10, bold:true}, fill:{patternType:'solid', fgColor:{rgb:'E3E9F4'}}};
+  ws['!ref'] = `A1:${L.slice(-1)}${last}`; XLSX.utils.book_append_sheet(wb, ws, 'Tài khoản'); XLSX.writeFile(wb, name);
 }
 function importFile(file){
   IMP = null; $('#impRes').innerHTML = ''; $('#impErr').innerHTML = '';
@@ -2380,6 +2391,7 @@ function importRow(d){
 function importTable(){
   const ok = IMP.filter(x => !x.err.length).length, bad = IMP.length - ok;
   $('#impRes').innerHTML = `<div class="alert ${bad?'warn':'ok'}">Tổng ${IMP.length} dòng: <b>${ok} hợp lệ</b>, <b>${bad} lỗi</b>.</div>
+    ${bad ? '<div class="row" style="margin-top:8px"><button type="button" class="btn sm" data-act="userImportErr">Tải file lỗi</button></div>' : ''}
     <div style="max-height:300px;overflow:auto;margin-top:8px"><table class="t"><thead><tr><th>Dòng</th><th>Tên đăng nhập</th><th>Họ tên</th><th>Đơn vị</th><th>SĐT nhận OTP</th><th>Vai trò</th><th>Kết quả</th></tr></thead><tbody>
     ${IMP.map(x => `<tr><td>${x.row}</td><td class="mono small">${esc(x.username)}</td><td class="small">${esc(x.name)}</td><td class="small">${esc(x.unit)}</td><td class="small">${esc(x.phone)}</td><td class="small">${esc(x.roleName||'Chưa phân quyền')}</td><td class="small">${x.err.length?`<span style="color:var(--err)">${esc(x.err.join(' '))}</span>`:'<span style="color:var(--ok)">Hợp lệ</span>'}</td></tr>`).join('')}
     </tbody></table></div>`;
@@ -2397,7 +2409,9 @@ function importSave(){
     log('Quản trị người dùng','Thêm tài khoản', `${u.username} – Vai trò: ${roleText(u) || 'Chưa phân quyền'}`, 'Quan trọng', null, 'Tài khoản', u.id);
   });
   log('Quản trị người dùng','Import tài khoản', `Import ${ok.length} tài khoản hợp lệ (bỏ qua ${bad} dòng lỗi)`, 'Quan trọng', null, 'Tài khoản', '');
-  save(); closeModal(); IMP = null;
+  save(); $('#impErr').innerHTML = '';
+  if (bad){ IMP = IMP.filter(d => d.err.length); importTable(); } /* còn dòng lỗi: giữ hộp thoại để tải file lỗi */
+  else { closeModal(); IMP = null; }
   toast(`Đã tạo ${ok.length} tài khoản, bỏ qua ${bad} dòng lỗi. Mật khẩu mặc định: ${DEF_PW}`, 'ok'); render();
 }
 /* vai trò */
@@ -2943,6 +2957,7 @@ const A = {
   settingsReset(){ SET_ERR = {}; SET_RAW = {}; render(); },
   userImportTpl(){ importTpl(); },
   userImportSave(){ importSave(); },
+  userImportErr(){ importErrFile(); },
   roleEdit(el){
     const id = el.dataset.id; if (!id) return roleEditForm(null);
     const x = RO(id);
