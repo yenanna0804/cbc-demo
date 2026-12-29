@@ -130,7 +130,7 @@ Always use `<StatusBadge status="..." />`. Do not build a status badge by hand.
 | `Button` | `variant`:<br>• `default`: primary button, #4767a4<br>• `outline`: secondary button with white background and border<br>• `secondary`<br>• `destructive`: red outline (Dừng, Từ chối)<br>• `destructive-solid`: solid red, for confirming inside a dialog<br>• `success`<br>• `ghost`<br>• `link`<br>`size`: `default`, `sm`, `lg`, `icon`. Supports `asChild` to wrap `<a>`. `loading` disables the button and sets `aria-busy` while sending. |
 | `Input`, `Textarea` | 1px grey border. Focus gives a light-blue border with a light halo. `readOnly` gives a grey background. `aria-invalid` gives a red border. |
 | `Label` | Bold, 16px. |
-| `Select` | Radix Select. Put the `id` on `SelectTrigger`. |
+| `Select` | Radix Select. Put the `id` on `SelectTrigger`. Every select box, searchable or not, uses the same look: 42px high, one chevron (16px, `#666`) at the right, grey placeholder, long value cut with "…", the same open list. |
 | `Checkbox`, `RadioGroup` | 18px, primary colour when checked. |
 | `Card` (+ `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`) | Very light grey header, buttons in the footer aligned right. |
 | `Badge` | `default`, `neutral`, `success`, `warning`, `destructive`, `info`, `violet`, `slate`, `muted`, `outline`. |
@@ -211,7 +211,7 @@ Settled by anna on 13/11/2026, based on [USWDS Form](https://designsystem.digita
    - Codes (message code, Cell ID) use `font-mono`.
    - Statuses use `StatusBadge`.
    - Row actions use a `link` or `sm` button, aligned right.
-10. **Feedback:** use an inline `Alert` on the screen and a short toast after an action. The text must say exactly what happened, for example "Đã gửi duyệt bản tin."
+10. **Feedback:** use an inline `Alert` on the screen and a short toast after an action. The text must say exactly what happened, for example "Đã gửi duyệt bản tin." Every toast has a ✕ button (24×24px, label "Đóng thông báo") so the user can close it early.
 11. **Text:**
     - Write UI text in Vietnamese with full diacritics.
     - Use the function names exactly as in the URD.

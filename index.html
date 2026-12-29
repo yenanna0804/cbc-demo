@@ -147,7 +147,6 @@ h3.sec{margin:2px 0 10px;font-size:13.5px;text-transform:uppercase;letter-spacin
 .sticky{position:sticky;top:72px}
 .secno{width:24px;height:24px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
 .cbx{position:relative}.cbx-btn{width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 36px 8px 12px;font:inherit;color:inherit;cursor:pointer;position:relative;min-height:40px}
-.cbx-btn::after{content:"";position:absolute;right:14px;top:50%;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
 .cbx-pan{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.14);z-index:25;padding:8px}
 .cbx-pan[hidden]{display:none}.cbx-pan input{width:100%;margin-bottom:6px}
 .cbx-list{max-height:260px;overflow:auto}.cbx-it{padding:8px 10px;border-radius:4px;cursor:pointer}.cbx-it:hover{background:#eef2f8}.cbx-it.sel{background:#e3ebf8;font-weight:600}.cbx-empty{padding:10px;color:var(--muted)}.cbx-grp{padding:10px 10px 4px;font-size:17px;font-weight:700;color:#1b1b1b}
@@ -191,6 +190,9 @@ h3.sec{margin:2px 0 10px;font-size:13.5px;text-transform:uppercase;letter-spacin
 .otp{letter-spacing:.5em;font-size:22px;text-align:center;font-family:Consolas,monospace}
 #toasts{position:fixed;right:18px;top:68px;z-index:60;display:flex;flex-direction:column;gap:8px}
 .toast{background:#1b2330;color:#fff;padding:10px 14px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.2);max-width:380px;font-size:13.5px}
+.toast{display:flex;align-items:flex-start;gap:12px} .toast>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.toast-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-right:-4px;padding:0;border:0;border-radius:2px;background:none;color:inherit;cursor:pointer}
+.toast-x:hover{background:rgba(255,255,255,.2)} .toast-x:focus-visible{outline:2px solid #fff;outline-offset:0} .toast-x .ic{width:18px;height:18px}
 .toast.ok{background:var(--ok)} .toast.err{background:var(--err)} .toast.warn{background:#a15c00}
 #sms{position:fixed;left:18px;bottom:18px;z-index:70;width:330px;display:none}
 #sms .card{border-color:#c9d8ec}
@@ -226,7 +228,7 @@ label.f,.kv>div:nth-child(odd),.kv2 .k,.tile .l,.t th,.legend{font-weight:700;co
 .kpi .l{font-weight:700;color:var(--text);font-size:16px}
 input[type=text],input[type=password],input[type=number],input[type=date],input[type=email],input[type=tel],select,textarea{
   border:1px solid var(--input);border-radius:2px;padding:8px 10px;font-size:16px;background:#fff}
-.cbx-btn{border:1px solid var(--input);border-radius:2px;height:40px;padding:7px 32px 7px 10px;font-size:16px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbx-btn{border:1px solid var(--input);border-radius:2px;height:42px;padding:7px 32px 7px 10px;font-size:16px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cbx-btn:focus{outline:0;border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
 .cbx-pan{border-radius:2px;min-width:240px}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
@@ -273,6 +275,22 @@ h3.sec{font-size:16px}
 .grid.g2:has(input,select,textarea),.grid.g3:has(input,select,textarea),.grid.g4:has(input,select,textarea){grid-template-columns:minmax(0,1fr)}
 .modal .grid.g2:has(input,select,textarea),.modal .grid.g3:has(input,select,textarea){grid-template-columns:minmax(0,1fr)}
 input[type=text],input[type=password],input[type=number],input[type=date],input[type=email],input[type=tel],select{height:42px}
+/* Mọi ô chọn (select và .cbx-btn) dùng chung mũi tên, chiều cao, màu gợi ý, danh sách mở ra (anna 29/12) */
+select,.cbx-btn{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 5.5l5 5 5-5' fill='none' stroke='%23666' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center/16px 16px}
+select{padding-right:32px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+select:has(option[data-ph]:checked){color:var(--faint)}
+select option{color:var(--text)}
+@supports (appearance:base-select){
+  select,::picker(select){appearance:base-select}
+  select{align-items:center;line-height:24px}
+  select>button{all:unset;flex:1;min-width:0;pointer-events:none}
+  selectedcontent{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  select::picker-icon,select option::checkmark{display:none}
+  ::picker(select){margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:2px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.14);max-height:320px;min-width:max(240px,anchor-size(width))}
+  select option{padding:8px 10px;border-radius:4px;min-height:0;font-weight:400;white-space:normal;cursor:pointer}
+  select option:hover,select option:focus-visible{background:#eef2f8;outline:0}
+  select option:checked{background:#e3ebf8;font-weight:600}
+}
 .formacts{border-top:1px solid var(--line);padding:16px 0 8px;margin-top:4px}
 .acts{justify-content:flex-start}
 .btn.link{border-color:transparent;background:none;color:var(--pri);text-decoration:underline;text-underline-offset:3px;padding-left:8px;padding-right:8px}
@@ -696,7 +714,9 @@ const isRole = (...r) => me && r.includes(me.role); /* giữ cho tương thích,
 
 /* ---------- toast, modal, sms ---------- */
 function toast(msg, type=''){
-  const el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = msg;
+  const el = document.createElement('div'); el.className = 'toast ' + type; el.setAttribute('role', type === 'err' ? 'alert' : 'status');
+  el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-x" aria-label="Đóng thông báo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  el.querySelector('button').onclick = ev => { ev.stopPropagation(); el.remove(); };
   $('#toasts').appendChild(el); setTimeout(() => el.remove(), 4200);
 }
 function modal(title, body, foot, wide){
@@ -1110,6 +1130,7 @@ function finishLogin(u){
   toast(`Xin chào ${u.name}`, 'ok'); location.hash = homeHash(); render();
 }
 
+const SEL_BTN = '<button type="button" tabindex="-1"><selectedcontent></selectedcontent></button>';   // giá trị đang chọn của <select>, dài quá thì hiện "…"
 const ICON_BACK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 11H6.414l5.293-5.293l-1.414-1.414L2.586 12l7.707 7.707l1.414-1.414L6.414 13H21z"/></svg>';   // icon quay lại dùng chung (anna 29/12)
 const badge = st => `<span class="badge b-${st}">${ST[st]}</span>`;
 
@@ -1198,7 +1219,7 @@ function viewMessages(){
     <div style="flex:1 1 260px;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Mã, chiến dịch, số VB, nội dung…" style="width:100%"></div>
     <div style="flex:1 1 200px;min-width:190px"><label class="f">Trạng thái</label><div class="cbx" id="mfStCbx"><button type="button" class="cbx-btn" id="mfStBtn" data-act="mfStToggle" aria-haspopup="listbox" aria-expanded="false">${mfStLabel()}</button><div class="cbx-pan" id="mfStPan" hidden><div class="cbx-list" id="mfStList" role="listbox" aria-multiselectable="true">${mfStItems()}</div></div></div></div>
     <div style="flex:1 1 200px;min-width:190px"><label class="f">Vùng phát</label><div class="cbx" id="mfVpCbx"><button type="button" class="cbx-btn" id="mfVpBtn" data-act="mfVpToggle" aria-haspopup="listbox" aria-expanded="false">${mfVpLabel()}</button><div class="cbx-pan" id="mfVpPan" hidden><input type="text" id="mfVpQ" autocomplete="off" placeholder="Tìm tỉnh/xã…" value="${esc(f.avq||'')}"><div class="cbx-list" id="mfVpList" role="listbox" aria-multiselectable="true">${mfVpItems()}</div></div></div></div>
-    <div style="flex:1 1 200px;min-width:190px"><label class="f">Mức ưu tiên</label><select name="mi" style="width:100%"><option value="">— Chọn mức ưu tiên —</option>${S.priorities.map(p=>`<option value="${p.mi}" ${f.mi==p.mi?'selected':''}>${p.mi} – ${esc(p.vi)}</option>`).join('')}</select></div>
+    <div style="flex:1 1 200px;min-width:190px"><label class="f">Mức ưu tiên</label><select name="mi" style="width:100%">${SEL_BTN}<option value="" data-ph>— Chọn mức ưu tiên —</option>${S.priorities.map(p=>`<option value="${p.mi}" ${f.mi==p.mi?'selected':''}>${p.mi} – ${esc(p.vi)}</option>`).join('')}</select></div>
     <div style="flex:1 1 190px;min-width:180px"><label class="f">Người soạn</label><div class="cbx" id="mfByCbx"><button type="button" class="cbx-btn" id="mfByBtn" data-act="mfByToggle" aria-haspopup="listbox" aria-expanded="false">${mfByLabel()}</button><div class="cbx-pan" id="mfByPan" hidden><input type="text" id="mfByQ" autocomplete="off" placeholder="Tìm người soạn…" value="${esc(f.byq||'')}"><div class="cbx-list" id="mfByList" role="listbox">${mfByItems()}</div></div></div></div>
     <div style="flex:0 0 135px;min-width:135px"><label class="f">Từ ngày</label>${dateIn('from', f.from)}</div><div style="flex:0 0 135px;min-width:135px"><label class="f">Đến ngày</label>${dateIn('to', f.to)}</div>
     <div style="flex:0 0 auto;min-width:auto;display:flex;gap:8px"><button class="btn pri">Lọc</button><button class="btn" type="button" data-act="clearFilter">Xoá lọc</button></div>
@@ -1280,7 +1301,7 @@ function viewCompose(r){
         <label><input type="radio" name="mode" value="free" data-f="mode" ${F.mode==='free'?'checked':''}><span>Soạn tự do</span></label></div><div class="bd" id="secContent">${composeContent()}</div></div>
     <div class="card mb"><div class="hd"><span class="secno">3</span><h2>Vùng phát</h2></div><div class="bd" id="secArea">${composeArea()}</div></div>
     <div class="card mb"><div class="hd"><span class="secno">4</span><h2>Mức ưu tiên và tham số phát</h2></div><div class="bd grid g3">
-      <div class="${e.priority?'has-err':''}"><label class="f">Mức ưu tiên (bảng CMAS) <span class="req">*</span></label><select data-f="priority">${F.priority ? '' : '<option value="">— Chọn mức ưu tiên —</option>'}${S.priorities.filter(p=>p.active||p.mi==F.priority).map(p=>`<option value="${p.mi}" ${F.priority==p.mi?'selected':''}>${p.mi} – ${esc(p.vi)}</option>`).join('')}</select>${er('priority')}<div class="hint" id="priHint">Âm thanh, rung: ${esc(soundOf(F.priority))}</div></div>
+      <div class="${e.priority?'has-err':''}"><label class="f">Mức ưu tiên (bảng CMAS) <span class="req">*</span></label><select data-f="priority">${SEL_BTN}${F.priority ? '' : '<option value="" data-ph>— Chọn mức ưu tiên —</option>'}${S.priorities.filter(p=>p.active||p.mi==F.priority).map(p=>`<option value="${p.mi}" ${F.priority==p.mi?'selected':''}>${p.mi} – ${esc(p.vi)}</option>`).join('')}</select>${er('priority')}<div class="hint" id="priHint">Âm thanh, rung: ${esc(soundOf(F.priority))}</div></div>
       <div class="${e.repetition?'has-err':''}"><label class="f">Chu kỳ lặp (giây) <span class="req">*</span></label><input type="number" min="5" max="300" step="1" data-f="repetition" value="${esc(F.repetition)}">${er('repetition')}<div class="hint">Giới hạn: số nguyên từ 5 đến 300, khuyến nghị 15–20.</div></div>
       <div style="grid-column:1/-1" class="${e.schedAt?'has-err':''}" role="radiogroup" aria-label="Thời điểm phát"><label class="f">Thời điểm phát <span class="req">*</span></label>
         <label class="row" style="gap:8px;cursor:pointer;padding:4px 0"><input type="radio" name="sendMode" value="now" data-f="sendMode" ${F.sendMode!=='schedule'?'checked':''}> Phát ngay sau khi duyệt</label>
@@ -1573,7 +1594,7 @@ function resultCard(m){
     <div class="bd" style="border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)">
       <div class="filters" style="margin-bottom:0">
         <div style="flex:1 1 280px;min-width:240px"><label class="f">Chọn lượt xem chi tiết cell</label>
-          <select id="detRoundSel" style="width:100%">${rounds.map(r => `<option value="${r.no}" ${String(r.no)===String(curRound.no)?'selected':''}>${esc(RTYPE[r.type]||r.type)} – Phiên bản ${r.ver} (${fmt(r.at)})</option>`).join('')}</select></div>
+          <select id="detRoundSel" style="width:100%">${SEL_BTN}${rounds.map(r => `<option value="${r.no}" ${String(r.no)===String(curRound.no)?'selected':''}>${esc(RTYPE[r.type]||r.type)} – Phiên bản ${r.ver} (${fmt(r.at)})</option>`).join('')}</select></div>
         <div style="flex:1 1 220px;min-width:200px"><label class="f">Lọc kết quả theo cell</label>
           <div class="cbx" id="detResCbx"><button type="button" class="cbx-btn" id="detResBtn" data-act="detResToggle" aria-haspopup="listbox" aria-expanded="false">${detResLabel()}</button><div class="cbx-pan" id="detResPan" hidden><div class="cbx-list" id="detResList" role="listbox" aria-multiselectable="true">${detResItems()}</div></div></div></div>
       </div>
@@ -1620,22 +1641,22 @@ let repCellSts = [], repCellPage = 1;
 const repStartAt = m => { const r0 = m.rounds.find(r => r.type==='initial') || m.rounds[0]; return r0 ? r0.at : 0; };
 function repStLabel(){
   const n = repFilter.sts.length;
-  if (!n) return '— Chọn trạng thái —';
-  if (n === 1) return ST[repFilter.sts[0]];
+  if (!n) return '<span class="faint">— Chọn trạng thái —</span>';
+  if (n === 1) return esc(ST[repFilter.sts[0]]);
   return `Đã chọn ${n} trạng thái`;
 }
 function repStListHtml(){
   return REP_STS.map(([k,v]) => `<label class="cbx-it" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-repst="${k}" ${repFilter.sts.includes(k)?'checked':''}> ${esc(v)}</label>`).join('');
 }
-function repStRender(){ const b = $('#repStBtn'), l = $('#repStList'); if (b) b.textContent = repStLabel(); if (l) l.innerHTML = repStListHtml(); }
+function repStRender(){ const b = $('#repStBtn'), l = $('#repStList'); if (b) b.innerHTML = repStLabel(); if (l) l.innerHTML = repStListHtml(); }
 function repVpLabel(){
   const n = repFilter.areas.length;
-  if (!n) return '— Chọn vùng phát —';
-  if (n === 1){ const x = XA(repFilter.areas[0]); return x ? `${x.name}, ${PROV(x.provinceId).name}` : '1 xã/phường'; }
+  if (!n) return '<span class="faint">— Chọn vùng phát —</span>';
+  if (n === 1){ const x = XA(repFilter.areas[0]); return x ? esc(`${x.name}, ${PROV(x.provinceId).name}`) : '1 xã/phường'; }
   return `Đã chọn ${n} xã/phường`;
 }
 const repVpListHtml = () => areaTree(repFilter.areas, repFilter.avq, 'repprov', 'repxa');
-const repVpRender = () => treeRender('#repVpList', '#repVpBtn', repVpListHtml(), esc(repVpLabel()));
+const repVpRender = () => treeRender('#repVpList', '#repVpBtn', repVpListHtml(), repVpLabel());
 
 function reportRows(){
   const f = repApplied;
@@ -1722,10 +1743,10 @@ function viewReportList(){
   <div class="card"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="repFilter">
     <div style="flex:2;min-width:210px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(f.q)}" placeholder="Mã, tên chiến dịch, số công văn, tiêu đề"></div>
     <div style="min-width:175px"><label class="f">Trạng thái</label>
-      <div class="cbx" id="repStCbx"><button type="button" class="cbx-btn" id="repStBtn" data-act="repStToggle" aria-haspopup="listbox" aria-expanded="false">${esc(repStLabel())}</button>
+      <div class="cbx" id="repStCbx"><button type="button" class="cbx-btn" id="repStBtn" data-act="repStToggle" aria-haspopup="listbox" aria-expanded="false">${repStLabel()}</button>
         <div class="cbx-pan" id="repStPan" hidden><div class="cbx-list" id="repStList" role="listbox">${repStListHtml()}</div></div></div></div>
     <div style="min-width:185px"><label class="f">Vùng phát</label>
-      <div class="cbx" id="repVpCbx"><button type="button" class="cbx-btn" id="repVpBtn" data-act="repVpToggle" aria-haspopup="listbox" aria-expanded="false">${esc(repVpLabel())}</button>
+      <div class="cbx" id="repVpCbx"><button type="button" class="cbx-btn" id="repVpBtn" data-act="repVpToggle" aria-haspopup="listbox" aria-expanded="false">${repVpLabel()}</button>
         <div class="cbx-pan" id="repVpPan" hidden><input type="text" id="repVpQ" autocomplete="off" placeholder="Tìm tỉnh, xã/phường…" value="${esc(f.avq||'')}"><div class="cbx-list" id="repVpList" role="listbox">${repVpListHtml()}</div></div></div></div>
     <div style="min-width:120px;flex:0 0 120px"><label class="f">Từ ngày</label>${dateIn('from', f.from)}</div><div style="min-width:120px;flex:0 0 120px"><label class="f">Đến ngày</label>${dateIn('to', f.to)}</div>
     <div style="min-width:auto;flex:0 0 auto"><button class="btn pri">Lọc</button> <button class="btn" type="button" data-act="repClear">Xoá lọc</button></div></form>
@@ -1823,9 +1844,9 @@ function viewTemplates(){
   return `<div class="ph"><h1>Thư viện mẫu tin</h1><span class="sub">${total} mẫu tin</span><div class="sp"></div>${canAdd?`<button class="btn pri" data-act="tplEdit">+ Thêm mẫu tin</button>`:''}</div>
   <div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="tplFilter">
     <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(tplFilter.q||'')}" placeholder="Mã mẫu, tiêu đề, nội dung"></div>
-    <div><label class="f">Nhóm tình huống</label><select name="g"><option value="">Tất cả</option>${groups.map(g=>`<option ${tplFilter.g===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
-    ${admin?`<div><label class="f">Trạng thái</label><select name="st"><option value="all" ${tplFilter.st==='all'?'selected':''}>Tất cả</option><option value="active" ${tplFilter.st==='active'?'selected':''}>Hoạt động</option><option value="inactive" ${tplFilter.st==='inactive'?'selected':''}>Ngừng hoạt động</option></select></div>`:''}
-    <div class="row" style="min-width:auto;align-items:flex-end;gap:8px;padding-bottom:14px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="tplClear">Xoá lọc</button></div></form></div></div>
+    <div><label class="f">Nhóm tình huống</label><select name="g">${SEL_BTN}<option value="">Tất cả</option>${groups.map(g=>`<option ${tplFilter.g===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
+    ${admin?`<div><label class="f">Trạng thái</label><select name="st">${SEL_BTN}<option value="all" ${tplFilter.st==='all'?'selected':''}>Tất cả</option><option value="active" ${tplFilter.st==='active'?'selected':''}>Hoạt động</option><option value="inactive" ${tplFilter.st==='inactive'?'selected':''}>Ngừng hoạt động</option></select></div>`:''}
+    <div class="row" style="min-width:auto;align-items:flex-end;gap:8px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="tplClear">Xoá lọc</button></div></form></div></div>
   <div class="card">${pageRows.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th style="white-space:nowrap">Mã mẫu</th><th style="min-width:110px">Nhóm tình huống</th><th style="min-width:120px">Tiêu đề</th><th style="min-width:200px">Nội dung</th>${admin?'<th style="white-space:nowrap">Trạng thái</th>':''}<th style="white-space:nowrap;text-align:right">Thao tác</th></tr></thead><tbody>
     ${pageRows.map((t,i) => `<tr><td>${start+i+1}</td><td class="mono small" style="white-space:nowrap">${esc(t.code)}</td><td class="small">${esc(t.group)}</td><td class="small"><b>${esc(t.header)}</b></td><td class="small">${esc(t.body).replace(/\{([^{}]+)\}/g,'<span class="var">{$1}</span>')}</td>${admin?`<td style="white-space:nowrap">${t.active!==false?'<span class="badge b-broadcasting">Hoạt động</span>':'<span class="badge b-cancelled">Ngừng hoạt động</span>'}</td>`:''}
       <td style="text-align:right;white-space:nowrap"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end;gap:6px">${canView?`<button class="btn sm" data-act="tplView" data-id="${t.id}">Xem</button>`:''}${canEdit?`<button class="btn sm" data-act="tplEdit" data-id="${t.id}">Sửa</button>`:''}${canSt?`<button class="btn sm ${t.active!==false?'danger':''}" data-act="tplToggle" data-id="${t.id}" data-from="${t.active!==false?'ACTIVE':'INACTIVE'}">${t.active!==false?'Ngừng hoạt động':'Hoạt động'}</button>`:''}</div></td></tr>`).join('')}
@@ -1869,7 +1890,7 @@ function tplForm(t){
   t = t || {code:'', group:'', header:'', body:''};
   modal(t.id?`Sửa mẫu tin ${esc(t.code)}`:'Thêm mẫu tin', `<form novalidate id="tplF" class="grid g2">
     <div><label class="f">Mã mẫu <span class="req">*</span></label><input type="text" name="code" value="${esc(t.code)}" ${t.id?'readonly':''} placeholder="TMP-51"><div class="hint">Tối đa 20 ký tự (chữ không dấu, số, - hoặc _).</div></div>
-    <div><label class="f">Nhóm tình huống <span class="req">*</span></label><select name="group">${t.id?'':'<option value="">— Chọn nhóm tình huống —</option>'}${TPL_GROUPS.map(g=>`<option ${t.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
+    <div><label class="f">Nhóm tình huống <span class="req">*</span></label><select name="group">${SEL_BTN}${t.id?'':'<option value="" data-ph>— Chọn nhóm tình huống —</option>'}${TPL_GROUPS.map(g=>`<option ${t.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
     <div style="grid-column:1/-1"><label class="f">Tiêu đề <span class="req">*</span></label><input type="text" name="header" value="${esc(t.header)}" placeholder="[TIÊU ĐỀ]"><div class="hint" id="tplHCnt"></div></div>
     <div style="grid-column:1/-1"><label class="f">Nội dung <span class="req">*</span></label><textarea name="body" rows="5">${esc(t.body)}</textarea><div class="row" style="margin-top:6px"><span class="hint" style="margin:0">Trường biến có dạng {tên biến}, VD {Khu_vuc}.</span><div class="sp"></div><span id="tplCnt"></span></div></div>
     <div style="grid-column:1/-1" id="tplErr"></div></form>`,
@@ -1963,10 +1984,10 @@ function viewCatalog(r){
       <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(cellFilter.q||'')}" placeholder="Cell name, Cell ID, Trạm, MME, Xã, Tỉnh"></div>
       ${listDd('prov','Tỉnh')}
       ${listDd('xa','Xã')}
-      <div><label class="f">Loại mạng</label><select name="tech"><option value="">Tất cả</option><option value="4G" ${cellFilter.tech==='4G'?'selected':''}>4G</option><option value="5G" ${cellFilter.tech==='5G'?'selected':''}>5G</option></select></div>
+      <div><label class="f">Loại mạng</label><select name="tech">${SEL_BTN}<option value="">Tất cả</option><option value="4G" ${cellFilter.tech==='4G'?'selected':''}>4G</option><option value="5G" ${cellFilter.tech==='5G'?'selected':''}>5G</option></select></div>
       ${listDd('mme','MME')}
-      <div><label class="f">Trạng thái</label><select name="st"><option value="all" ${cellFilter.st==='all'?'selected':''}>Tất cả</option><option value="active" ${cellFilter.st==='active'?'selected':''}>Đang dùng</option><option value="inactive" ${cellFilter.st==='inactive'?'selected':''}>Ngừng dùng</option></select></div>
-      <div class="row" style="min-width:auto;align-items:flex-end;gap:8px;padding-bottom:14px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="cellClear">Xoá lọc</button></div>
+      <div><label class="f">Trạng thái</label><select name="st">${SEL_BTN}<option value="all" ${cellFilter.st==='all'?'selected':''}>Tất cả</option><option value="active" ${cellFilter.st==='active'?'selected':''}>Đang dùng</option><option value="inactive" ${cellFilter.st==='inactive'?'selected':''}>Ngừng dùng</option></select></div>
+      <div class="row" style="min-width:auto;align-items:flex-end;gap:8px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="cellClear">Xoá lọc</button></div>
     </form></div></div>
     <div class="card">${pageRows.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr>
       <th>STT</th><th style="white-space:nowrap">Vendor MME</th><th style="white-space:nowrap">Tên MME</th><th style="white-space:nowrap">Tên eNodeB/gNodeB</th><th style="white-space:nowrap">Cell name</th><th style="white-space:nowrap">Vendor eNodeB/gNodeB</th><th style="white-space:nowrap">eNodeB ID</th><th style="white-space:nowrap">Cell ID</th><th style="white-space:nowrap">Loại mạng</th><th>Long</th><th>Lat</th><th style="white-space:nowrap">Mã xã</th><th style="white-space:nowrap">Mã tỉnh</th><th style="min-width:140px">Tên xã</th><th style="min-width:110px">Tên tỉnh</th><th style="white-space:nowrap">Trạng thái</th>
@@ -2058,7 +2079,7 @@ function viewSettings(){
   const lab = (k,l) => `<label class="f">${l} <span class="req">*</span>${tip(k)}</label>`;
   const er = k => E[k] ? E[k].split('\n').map(x => `<div class="ferr">${esc(x)}</div>`).join('') : '';
   const val = k => k in SET_RAW ? SET_RAW[k] : s[k] === true ? '1' : s[k] === false ? '0' : s[k];
-  const sel = (k,l,opts) => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<select name="${k}">${opts.map(([v,t])=>`<option value="${v}"${String(val(k))===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>${er(k)}<div class="hint">${setHint(k)}</div></div>`;
+  const sel = (k,l,opts) => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<select name="${k}">${SEL_BTN}${opts.map(([v,t])=>`<option value="${v}"${String(val(k))===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>${er(k)}<div class="hint">${setHint(k)}</div></div>`;
   const fld = (k,l,attr='') => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<input type="number" name="${k}" value="${esc(String(val(k)))}" ${attr}>${er(k)}<div class="hint">${setHint(k)}</div></div>`;
   const onoff = [['1','Bật'],['0','Tắt']];
   const rad = (k,l,opts) => `<div class="${E[k]?'has-err':''}">${lab(k,l)}<div class="row" style="gap:24px;min-height:40px;align-items:center">${opts.map(([v,t]) => `<label class="row" style="gap:6px;cursor:pointer"><input type="radio" name="${k}" value="${v}" ${String(val(k))===v?'checked':''}> ${esc(t)}</label>`).join('')}</div>${er(k)}</div>`;
@@ -2168,8 +2189,8 @@ function viewAccounts(){
   <div class="card mb"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="userFilter">
     <div style="flex:2;min-width:220px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(d.q||'')}" placeholder="Tên đăng nhập, họ tên, SĐT, đơn vị"></div>
     ${listDd('role','Vai trò')}
-    <div><label class="f">Trạng thái</label><select name="st"><option value="">— Chọn trạng thái —</option><option value="active" ${d.st==='active'?'selected':''}>Hoạt động</option><option value="locked" ${d.st==='locked'?'selected':''}>Đã khoá</option></select></div>
-    <div class="row" style="min-width:auto;align-items:flex-end;gap:8px;padding-bottom:14px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="userClear">Xoá lọc</button></div></form></div>
+    <div><label class="f">Trạng thái</label><select name="st">${SEL_BTN}<option value="" data-ph>— Chọn trạng thái —</option><option value="active" ${d.st==='active'?'selected':''}>Hoạt động</option><option value="locked" ${d.st==='locked'?'selected':''}>Đã khoá</option></select></div>
+    <div class="row" style="min-width:auto;align-items:flex-end;gap:8px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="userClear">Xoá lọc</button></div></form></div>
   ${pageRows.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th>Họ tên</th><th style="white-space:nowrap">Tên đăng nhập</th><th>Đơn vị</th><th>Vai trò</th><th>SĐT nhận OTP</th><th>Trạng thái</th><th style="white-space:nowrap">Thời điểm tạo</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>
   ${pageRows.map((u,i) => { const rns = rolesSorted().filter(x => userRoles(u).includes(x.id)).map(x => x.name); return `<tr><td>${start+i+1}</td><td><b>${esc(u.name)}</b></td><td class="mono small">${esc(u.username)}</td><td class="small">${esc(u.unit)}</td>
     <td>${rns.length ? `<span class="small">${esc(rns.join(', '))}</span>` : '<span class="small" style="color:#c05000">Chưa phân quyền</span>'}</td><td class="small mono">${esc(u.phone)}</td>
@@ -2178,9 +2199,9 @@ function viewAccounts(){
   </tbody></table></div>
   ${total ? `<div class="bd row" style="justify-content:space-between;border-top:1px solid var(--line2);padding:10px 14px"><span class="small muted">Trang ${f.page}/${pages} · ${nf(total)} tài khoản</span><div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="userPage" data-p="${f.page-1}" ${f.page<=1?'disabled':''}>Trước</button>${pgNums('userPage', f.page, pages)}<button type="button" class="btn sm" data-act="userPage" data-p="${f.page+1}" ${f.page>=pages?'disabled':''}>Sau</button></div></div>` : ''}` : '<div class="empty">Không có tài khoản phù hợp. Kiểm tra lại từ khoá hoặc bộ lọc.</div>'}</div>`;
 }
-function roleDdLabel(ids){ return ids.length ? esc(rolesByName().filter(x => ids.includes(x.id)).map(x => x.name).join(', ')) : '— Chọn vai trò —'; }
+function roleDdLabel(ids){ return ids.length ? esc(rolesByName().filter(x => ids.includes(x.id)).map(x => x.name).join(', ')) : '<span class="faint">— Chọn vai trò —</span>'; }
 function roleDd(ids, self){
-  return `<div class="cbx" id="roleCbx"><button type="button" class="cbx-btn" id="roleBtn" data-act="roleDdToggle" aria-haspopup="listbox" aria-expanded="false" ${self?'disabled style="background:#f5f7fa"':''}>${roleDdLabel(ids)}</button>
+  return `<div class="cbx" id="roleCbx"><button type="button" class="cbx-btn" id="roleBtn" data-act="roleDdToggle" aria-haspopup="listbox" aria-expanded="false" ${self?'disabled style="background-color:#f5f7fa"':''}>${roleDdLabel(ids)}</button>
     <div class="cbx-pan" id="rolePan" hidden style="position:static"><input type="text" id="roleQ" autocomplete="off" placeholder="Tìm vai trò">
     <div class="cbx-list">${rolesByName().map(x => `<label class="cbx-it" data-rn="${esc(noAccent(x.name.toLowerCase()))}" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="roles" value="${x.id}" ${ids.includes(x.id)?'checked':''} ${self?'disabled':''}><span>${esc(x.name)}</span></label>`).join('')}<div class="cbx-empty" id="roleNone" hidden>Không có vai trò phù hợp.</div></div></div></div>`;
 }
@@ -2531,12 +2552,12 @@ function viewLogs(){
   <div class="card"><div class="bd" style="padding-bottom:0"><form novalidate class="filters" data-form="logFilter">
     <div style="flex:2;min-width:190px"><label class="f">Tìm kiếm</label><input type="text" name="q" value="${esc(d.q)}" placeholder="Thao tác, ghi chú, mã đối tượng, IP"></div>
     ${listDd('by','Người thực hiện')}
-    <div><label class="f">Nhóm chức năng</label><select name="group"><option value="">— Chọn nhóm —</option>${LOG_GROUPS.map(g=>`<option value="${g}" ${d.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
-    <div><label class="f">Mức độ</label><select name="level"><option value="">— Chọn mức độ —</option>${['Thông tin','Cảnh báo','Quan trọng'].map(v=>`<option value="${v}" ${d.level===v?'selected':''}>${v}</option>`).join('')}</select></div>
-    <div><label class="f">Kết quả</label><select name="result"><option value="">— Chọn kết quả —</option>${['Thành công','Thất bại'].map(v=>`<option value="${v}" ${d.result===v?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div><label class="f">Nhóm chức năng</label><select name="group">${SEL_BTN}<option value="" data-ph>— Chọn nhóm —</option>${LOG_GROUPS.map(g=>`<option value="${g}" ${d.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
+    <div><label class="f">Mức độ</label><select name="level">${SEL_BTN}<option value="" data-ph>— Chọn mức độ —</option>${['Thông tin','Cảnh báo','Quan trọng'].map(v=>`<option value="${v}" ${d.level===v?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div><label class="f">Kết quả</label><select name="result">${SEL_BTN}<option value="" data-ph>— Chọn kết quả —</option>${['Thành công','Thất bại'].map(v=>`<option value="${v}" ${d.result===v?'selected':''}>${v}</option>`).join('')}</select></div>
     <div style="min-width:120px;flex:0 0 120px"><label class="f">Từ ngày</label>${dateIn('from', d.from)}</div>
     <div style="min-width:120px;flex:0 0 120px"><label class="f">Đến ngày</label>${dateIn('to', d.to)}</div>
-    <div class="row" style="min-width:auto;align-items:flex-end;gap:8px;padding-bottom:14px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="logClear">Xoá lọc</button></div></form></div>
+    <div class="row" style="min-width:auto;align-items:flex-end;gap:8px"><button class="btn pri">Lọc</button><button type="button" class="btn" data-act="logClear">Xoá lọc</button></div></form></div>
   ${shown.length ? `<div style="overflow-x:auto"><table class="t"><thead><tr><th>STT</th><th style="white-space:nowrap">Thời điểm</th><th>Người thực hiện</th><th>Nhóm chức năng</th><th>Thao tác</th><th>Đối tượng</th><th>Ghi chú</th><th>Mức độ</th><th>Kết quả</th><th style="white-space:nowrap">Địa chỉ IP</th></tr></thead><tbody>
     ${shown.map((l,i) => { const u = U(l.by); const actor = l.by==='SYS' ? 'Hệ thống' : `${esc(u.name)}${u.username?` <span class="mono small muted">(${esc(u.username)})</span>`:''}`; return `<tr><td>${start+i+1}</td><td class="small mono" style="white-space:nowrap">${fmt(l.at)}</td><td class="small">${actor}</td><td class="small">${esc(l.group||"Quản trị hệ thống")}</td><td>${esc(l.action)}</td><td class="small">${esc(l.objType||'–')}${l.objId?` <span class="mono muted">${esc(l.objId)}</span>`:''}</td><td class="small">${esc(l.target||'–')}</td><td style="white-space:nowrap">${lvlBadge(l.level||'Thông tin')}</td><td style="white-space:nowrap">${resBadge(l.result||'Thành công', l.failReason)}</td><td class="small mono">${esc(l.ip||'–')}</td></tr>`; }).join('')}
   </tbody></table></div>
@@ -2859,7 +2880,7 @@ const A = {
   xaBulk(el){ const pid = el.dataset.p || S.provinces[0].id;
     const row = () => `<tr><td><input type="text" data-c placeholder="VD: HNI005"></td><td><input type="text" data-n placeholder="VD: Xã Đông Anh"></td><td><button type="button" class="btn sm" data-act="xaRowDel" aria-label="Bỏ dòng">×</button></td></tr>`;
     window.__xaRow = row;
-    modal('Thêm xã', `<form novalidate id="xaBF"><div class="mb" style="max-width:340px"><label class="f">Tỉnh/Thành phố <span class="req">*</span></label><select name="provinceId">${S.provinces.map(p=>`<option value="${p.id}" ${pid===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+    modal('Thêm xã', `<form novalidate id="xaBF"><div class="mb" style="max-width:340px"><label class="f">Tỉnh/Thành phố <span class="req">*</span></label><select name="provinceId">${SEL_BTN}${S.provinces.map(p=>`<option value="${p.id}" ${pid===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
       <table class="t"><thead><tr><th style="width:35%">Mã hành chính <span class="req">*</span></th><th>Tên xã <span class="req">*</span></th><th style="width:50px"></th></tr></thead><tbody id="xaRows">${row().repeat(5)}</tbody></table>
       <div class="row" style="margin-top:8px"><button type="button" class="btn sm" data-act="xaRowAdd">+ Thêm dòng</button><span class="hint">Dòng để trống sẽ bỏ qua.</span></div><div id="xaErr" style="margin-top:8px"></div></form>`,
       `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="xaBulkSave">Lưu</button>`, true); },
@@ -2874,7 +2895,7 @@ const A = {
     if (e.length) return $('#xaErr').innerHTML = `<div class="alert err"><ul>${e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
     S.xas.push(...add); log('Danh mục','Thêm xã', `${PROV(pid).name} · ${add.length} xã`); save(); closeModal(); render(); toast(`Đã thêm ${add.length} xã vào ${PROV(pid).name}.`, 'ok'); },
   xaEdit(el){ const x = el.dataset.id ? XA(el.dataset.id) : {code:'', name:'', provinceId:S.provinces[0].id};
-    modal(x.id?'Sửa xã':'Thêm xã', `<form novalidate id="xaF" class="grid g2"><div><label class="f">Tỉnh/Thành phố <span class="req">*</span></label><select name="provinceId">${S.provinces.map(p=>`<option value="${p.id}" ${x.provinceId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+    modal(x.id?'Sửa xã':'Thêm xã', `<form novalidate id="xaF" class="grid g2"><div><label class="f">Tỉnh/Thành phố <span class="req">*</span></label><select name="provinceId">${SEL_BTN}${S.provinces.map(p=>`<option value="${p.id}" ${x.provinceId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
       <div><label class="f">Mã hành chính <span class="req">*</span></label><input type="text" name="code" value="${esc(x.code)}"></div><div style="grid-column:1/-1"><label class="f">Tên xã <span class="req">*</span></label><input type="text" name="name" value="${esc(x.name)}"></div><div id="xaErr" style="grid-column:1/-1"></div></form>`,
       `<button class="btn" data-act="closeModal">Huỷ</button><button class="btn pri" data-act="xaSave" data-id="${x.id||''}">Lưu</button>`); },
   xaSave(el){ const d = Object.fromEntries(new FormData($('#xaF'))); d.code = d.code.trim().toUpperCase(); d.name = d.name.trim(); const id = el.dataset.id;
