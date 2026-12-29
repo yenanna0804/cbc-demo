@@ -55,7 +55,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   const mPend = ids.find(x => x.status === 'pending');
   await goHash('#/messages/' + mPend.id);
   await p.click('[data-act=recallMsg]'); await p.waitForTimeout(200);
-  await full('1-01-thu-hoi-cho-duyet', 'Hộp thoại Thu hồi bản tin đang Chờ duyệt (Alert info, nút Thu hồi / Huỷ)', G1, { png: '/tmp/verify_426_recall_pend.png' });
+  await full('4.2.6-thu-hoi-ban-tin-cho-duyet', 'Hộp thoại Thu hồi bản tin đang Chờ duyệt (Alert info, nút Thu hồi / Huỷ)', G1, { png: '/tmp/verify_426_recall_pend.png' });
 
   // 2. 4.2.6 Thu hồi từ Chờ phát (Alert warn, nút Thu hồi, ở lại màn Chi tiết sau khi xác nhận)
   const schedId = await boot('U1', () => {
@@ -71,14 +71,14 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   });
   await goHash('#/messages/' + schedId);
   await p.click('[data-act=recallMsg]'); await p.waitForTimeout(200);
-  await full('1-03-thu-hoi-cho-phat', 'Hộp thoại Thu hồi bản tin đang Chờ phát (Alert warn về huỷ lịch hẹn, nút Thu hồi)', G1);
+  await full('4.2.6-thu-hoi-ban-tin-cho-phat', 'Hộp thoại Thu hồi bản tin đang Chờ phát (Alert warn về huỷ lịch hẹn, nút Thu hồi)', G1);
 
   // 4. 4.2.7 Huỷ bản tin (Nháp/Chờ duyệt) – có Alert warn, nút Đóng (không trùng Huỷ)
   ids = await boot('U1');
   const mDraft = ids.find(x => x.status === 'draft');
   await goHash('#/messages/' + mDraft.id);
   await p.click('[data-act=cancelMsg]'); await p.waitForTimeout(200);
-  await full('2-01-huy-ban-tin-nhap', 'Hộp thoại Huỷ bản tin (Nháp/Chờ duyệt/Bị từ chối): Alert cảnh báo không thể khôi phục, nút Đóng và Huỷ bản tin', G2, { alsoRoot: '23-popup-huy-ban-tin.svg', png: '/tmp/verify_427_cancel.png' });
+  await full('4.2.7-huy-ban-tin-nhap', 'Hộp thoại Huỷ bản tin (Nháp/Chờ duyệt/Bị từ chối): Alert cảnh báo không thể khôi phục, nút Đóng và Huỷ bản tin', G2, { alsoRoot: '23-popup-huy-ban-tin.svg', png: '/tmp/verify_427_cancel.png' });
 
   // 5. 4.2.7 Huỷ bản tin đang Chờ phát
   const schedId2 = await boot('U1', () => {
@@ -94,14 +94,14 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   });
   await goHash('#/messages/' + schedId2);
   await p.click('[data-act=cancelMsg]'); await p.waitForTimeout(200);
-  await full('2-02-huy-ban-tin-cho-phat', 'Hộp thoại Huỷ bản tin đang Chờ phát: Alert cảnh báo không tự động phát theo lịch hẹn và không thể khôi phục', G2);
+  await full('4.2.7-huy-ban-tin-cho-phat', 'Hộp thoại Huỷ bản tin đang Chờ phát: Alert cảnh báo không tự động phát theo lịch hẹn và không thể khôi phục', G2);
 
   // 6. 4.2.8 Duyệt và phát bản tin – Bật OTP (mặc định)
   ids = await boot('U3');
   const mPend2 = ids.find(x => x.status === 'pending');
   await goHash('#/messages/' + mPend2.id);
   await p.click('[data-act=approve]'); await p.waitForTimeout(250);
-  await full('3-01-duyet-va-phat-bat-otp', 'Hộp thoại Duyệt và phát bản tin khi OTP khi phát = Bật (tóm tắt bản tin, Thời điểm hết hạn, SĐT che, ô Mã OTP, Gửi lại mã)', G3, { alsoRoot: '26-popup-duyet-va-phat-ban-tin-nhap-otp.svg', png: '/tmp/verify_428_approve_otp.png' });
+  await full('4.2.8-duyet-va-phat-bat-otp', 'Hộp thoại Duyệt và phát bản tin khi OTP khi phát = Bật (tóm tắt bản tin, Thời điểm hết hạn, SĐT che, ô Mã OTP, Gửi lại mã)', G3, { alsoRoot: '26-popup-duyet-va-phat-ban-tin-nhap-otp.svg', png: '/tmp/verify_428_approve_otp.png' });
 
   // 7. 4.2.8 Duyệt và phát bản tin – Tắt OTP (OTP khi phát = Tắt)
   const pendNoOtpId = await boot('U3', () => {
@@ -113,7 +113,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   });
   await goHash('#/messages/' + pendNoOtpId);
   await p.click('[data-act=approve]'); await p.waitForTimeout(200);
-  await full('3-02-duyet-va-phat-tat-otp', 'Hộp thoại Duyệt và phát bản tin khi OTP khi phát = Tắt (ẩn ô Mã OTP và nút Gửi lại mã)', G3, { png: '/tmp/verify_428_approve_no_otp.png' });
+  await full('4.2.8-duyet-va-phat-tat-otp', 'Hộp thoại Duyệt và phát bản tin khi OTP khi phát = Tắt (ẩn ô Mã OTP và nút Gửi lại mã)', G3, { png: '/tmp/verify_428_approve_no_otp.png' });
 
   // 8. 4.2.8 Duyệt bản tin hẹn giờ (Chờ phát)
   const pendSchedId = await boot('U3', () => {
@@ -126,7 +126,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   });
   await goHash('#/messages/' + pendSchedId);
   await p.click('[data-act=approve]'); await p.waitForTimeout(250);
-  await full('3-03-duyet-ban-tin-hen-gio', 'Hộp thoại Duyệt bản tin hẹn giờ (hiển thị Thời điểm phát hẹn giờ và Alert chuyển sang Chờ phát)', G3);
+  await full('4.2.8-duyet-ban-tin-hen-gio', 'Hộp thoại Duyệt bản tin hẹn giờ (hiển thị Thời điểm phát hẹn giờ và Alert chuyển sang Chờ phát)', G3);
 
   const G4 = '4. Từ chối bản tin (SRS 4.2.9)';
   // 9. 4.2.9 Từ chối bản tin
@@ -134,11 +134,11 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   const mPendRej = ids.find(x => x.status === 'pending');
   await goHash('#/messages/' + mPendRej.id);
   await p.click('[data-act=reject]'); await p.waitForTimeout(200);
-  await full('4-01-tu-choi-ban-tin', 'Hộp thoại Từ chối bản tin (Lý do từ chối bắt buộc tối đa 500 ký tự, nút Từ chối và Huỷ)', G4, { alsoRoot: '27-popup-tu-choi-ban-tin.svg', png: '/tmp/verify_429_reject.png' });
+  await full('4.2.9-tu-choi-ban-tin', 'Hộp thoại Từ chối bản tin (Lý do từ chối bắt buộc tối đa 500 ký tự, nút Từ chối và Huỷ)', G4, { alsoRoot: '27-popup-tu-choi-ban-tin.svg', png: '/tmp/verify_429_reject.png' });
 
   // 10. 4.2.9 Lỗi trống Lý do từ chối
   await p.click('[data-act=reasonOk]'); await p.waitForTimeout(150);
-  await full('4-02-tu-choi-loi-trong-ly-do', 'Bấm Từ chối khi để trống Lý do từ chối: hiện lỗi ngay dưới ô', G4);
+  await full('4.2.9-tu-choi-ban-tin-loi-de-trong-ly-do', 'Bấm Từ chối khi để trống Lý do từ chối: hiện lỗi ngay dưới ô', G4);
 
   await b.close();
   if (errs.length) { console.error('PAGE ERRORS:', errs); process.exit(1); }
