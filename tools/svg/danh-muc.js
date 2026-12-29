@@ -87,6 +87,14 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await p.click('[data-act=tplToggle]'); await p.waitForTimeout(200);
   await full('trang-thai-mau-tin', 'Hộp thoại xác nhận Ngừng hoạt động mẫu tin (bỏ xoá cứng, nút Xác nhận và Huỷ)', G1, { png: '/tmp/verify_445_tpl_toggle.png' });
 
+  // 4.4.1, 4.4.5 mẫu tin đang Ngừng hoạt động: danh sách có nút Hoạt động, hộp thoại chuyển sang Hoạt động
+  await boot('U5', () => { S.templates.slice(0, 2).forEach(t => { t.active = false; }); save(); });
+  await goHash('#/templates');
+  await p.evaluate(() => { tplFilter = { ...defaultTplFilter(), st: 'inactive' }; render(); }); await p.waitForTimeout(200);
+  await full('ds-mau-tin-ngung-hoat-dong', 'Danh sách mẫu tin lọc Trạng thái Ngừng hoạt động (có nút Hoạt động)', G1);
+  await p.click('[data-act=tplToggle][data-from=INACTIVE]'); await p.waitForTimeout(200);
+  await full('trang-thai-mau-tin-hoat-dong', 'Hộp thoại xác nhận chuyển mẫu tin sang Hoạt động', G1);
+
   // 2-01: 4.5.1 Danh sách mức ưu tiên CMAS
   await boot('U5');
   await goHash('#/catalog/priorities');
@@ -100,6 +108,12 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('cbc_demo_data_v1')); d.priorities.find(x => x.mi == 4371).active = false; localStorage.setItem('cbc_demo_data_v1', JSON.stringify(d)); });
   await p.click('[data-act=priToggleOk]'); await p.waitForTimeout(200);
   await full('trang-thai-muc-uu-tien-loi', 'Báo lỗi khi mức ưu tiên vừa bị người khác đổi trạng thái', G2);
+
+  // 4.5.2 mức ưu tiên đang Ngừng hoạt động: hộp thoại chuyển sang Hoạt động
+  await boot('U5', () => { S.priorities.find(x => x.mi == 4371).active = false; save(); });
+  await goHash('#/catalog/priorities');
+  await p.click('[data-act=priToggle][data-id="4371"]'); await p.waitForTimeout(200);
+  await full('trang-thai-muc-uu-tien-hoat-dong', 'Hộp thoại xác nhận chuyển mức ưu tiên sang Hoạt động', G2);
 
   // 2-04: 4.5.1 mức mặc định khác 4370: 4370 vẫn không có nút Ngừng hoạt động
   await boot('U5', () => { S.settings.priority = 4371; save(); });
