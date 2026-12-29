@@ -134,6 +134,24 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await goHash('#/messages/' + schedId);
   await full('chi-tiet-cho-phat', 'Chi tiết bản tin Chờ phát (hẹn giờ): Alert dự kiến phát lúc, nút Thu hồi', G1, { alsoRoot: '29-cho-phat-hen-gio.svg' });
 
+  // 7b. Ba trạng thái kết thúc: Đã dừng, Đã huỷ (thao tác thật trên màn hình), Hết hạn (dữ liệu mẫu)
+  const clearToast = () => p.evaluate(() => { const t = document.getElementById('toasts'); if (t) t.innerHTML = ''; });
+  const stopId = await boot('U1', makeLive);
+  await goHash('#/messages/' + stopId);
+  await p.click('[data-act=stopMsg]'); await p.waitForTimeout(200);
+  await p.fill('.modal textarea', 'Tình huống đã được kiểm soát.'); await p.click('[data-act=reasonOk]'); await p.waitForTimeout(3000); await clearToast();
+  await full('chi-tiet-da-dung', 'Chi tiết bản tin Đã dừng: có nút Cập nhật nội dung, Phát lại', G1, { alsoRoot: '43-da-dung.svg' });
+
+  ids = await boot('U1');
+  await goHash('#/messages/' + ids.find(x => x.status === 'expired').id);
+  await full('chi-tiet-het-han', 'Chi tiết bản tin Hết hạn', G1, { alsoRoot: '45-het-han.svg' });
+
+  ids = await boot('U1');
+  await goHash('#/messages/' + ids.find(x => x.status === 'draft').id);
+  await p.click('[data-act=cancelMsg]'); await p.waitForTimeout(200);
+  await p.fill('.modal textarea', 'Không còn nhu cầu phát.'); await p.click('[data-act=reasonOk]'); await p.waitForTimeout(400); await clearToast();
+  await full('chi-tiet-da-huy', 'Chi tiết bản tin Đã huỷ', G1, { alsoRoot: '46-da-huy.svg' });
+
   // 8. Đang phát có yêu cầu cập nhật nội dung chờ duyệt (Khung 4 + Khung 5 Lịch sử phiên bản)
   const updId = await boot('U3', () => {
     const s = JSON.parse(localStorage.getItem('cbc_demo_data_v1'));
