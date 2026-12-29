@@ -41,7 +41,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
 
   // 1. Màn mặc định (mọi trạng thái trừ Hết hạn, Đã huỷ)
   await open('U1');
-  await full('4.2.1-danh-sach-ban-tin', 'Màn hình Danh sách bản tin mặc định (Trạng thái chọn sẵn mọi trạng thái trừ Hết hạn, Đã huỷ; có nút Tạo bản tin, cột Thời điểm tạo, phân trang 20/trang)', G1, false, '15-danh-sach-ban-tin.svg');
+  await full('ds-ban-tin', 'Màn hình Danh sách bản tin mặc định (Trạng thái chọn sẵn mọi trạng thái trừ Hết hạn, Đã huỷ; có nút Tạo bản tin, cột Thời điểm tạo, phân trang 20/trang)', G1, false, '15-danh-sach-ban-tin.svg');
 
   // 1b. Người phê duyệt: bản tin đang phát có phiên bản 2 chờ duyệt, bản tin hẹn giờ
   await open('U3');
@@ -52,31 +52,31 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
     const wait = copy({ id: 'SVG2', code: src.code.replace(/\d{3}$/, '004'), status: 'scheduled', schedAt: now() + 3600e3, endAt: now() + 6 * 3600e3 });
     lastV(wait).st = 'approved'; S.messages.push(wait); render();
   });
-  await full('4.2.1-danh-sach-ban-tin-nguoi-phe-duyet', 'Người phê duyệt: bản tin Chờ duyệt và bản tin Đang phát có nhãn Cập nhật chờ duyệt đều có nút Duyệt; bản tin Chờ phát hiện giờ hẹn', G1);
+  await full('ds-ban-tin-nguoi-duyet', 'Người phê duyệt: bản tin Chờ duyệt và bản tin Đang phát có nhãn Cập nhật chờ duyệt đều có nút Duyệt; bản tin Chờ phát hiện giờ hẹn', G1);
 
   // 2. Dropdown Trạng thái mở (8 trạng thái đúng thứ tự)
   await open('U1');
   await p.click('#mfStBtn'); await p.waitForTimeout(150);
-  await full('4.2.1-danh-sach-ban-tin-mo-loc-trang-thai', 'Dropdown Trạng thái mở (8 trạng thái đúng thứ tự: Nháp, Bị từ chối, Chờ duyệt, Đang phát, Chờ phát, Đã dừng, Hết hạn, Đã huỷ)', G2, true);
+  await full('ds-ban-tin-loc-trang-thai', 'Dropdown Trạng thái mở (8 trạng thái đúng thứ tự: Nháp, Bị từ chối, Chờ duyệt, Đang phát, Chờ phát, Đã dừng, Hết hạn, Đã huỷ)', G2, true);
 
   // 3. Dropdown Vùng phát dạng cây mở + chọn tỉnh
   await open('U1');
   await p.click('#mfVpBtn'); await p.waitForTimeout(150);
-  await full('4.2.1-danh-sach-ban-tin-mo-loc-vung-phat', 'Dropdown Vùng phát dạng cây 2 cấp Tỉnh/Thành phố – Xã/Phường + Ô tìm kiếm', G2, true);
+  await full('ds-ban-tin-loc-vung-phat', 'Dropdown Vùng phát dạng cây 2 cấp Tỉnh/Thành phố – Xã/Phường + Ô tìm kiếm', G2, true);
 
   // 4. Tìm kiếm trong dropdown Vùng phát
   await p.fill('#mfVpQ', 'Quảng Ninh'); await p.waitForTimeout(150);
-  await full('4.2.1-danh-sach-ban-tin-mo-loc-vung-phat-tim-kiem', 'Tìm kiếm "Quảng Ninh" trong dropdown cây Vùng phát', G2, true);
+  await full('ds-ban-tin-tim-vung-phat', 'Tìm kiếm "Quảng Ninh" trong dropdown cây Vùng phát', G2, true);
 
   // 5. Dropdown Người soạn mở
   await open('U1');
   await p.click('#mfByBtn'); await p.waitForTimeout(150);
-  await full('4.2.1-danh-sach-ban-tin-mo-loc-nguoi-soan', 'Dropdown Người soạn + Ô tìm kiếm (tài khoản từng soạn bản tin, sắp xếp A–Z)', G2, true);
+  await full('ds-ban-tin-loc-nguoi-soan', 'Dropdown Người soạn + Ô tìm kiếm (tài khoản từng soạn bản tin, sắp xếp A–Z)', G2, true);
 
   // 5b. Dropdown Mức ưu tiên mở
   await open('U1');
   await p.click('select[name=mi]'); await p.waitForTimeout(150);
-  await full('4.2.1-danh-sach-ban-tin-mo-loc-muc-uu-tien', 'Dropdown Mức ưu tiên mở (các mức ưu tiên của bảng CMAS)', G2, true);
+  await full('ds-ban-tin-loc-muc-uu-tien', 'Dropdown Mức ưu tiên mở (các mức ưu tiên của bảng CMAS)', G2, true);
 
   // 6. Lỗi Từ ngày > Đến ngày
   await open('U1');
@@ -84,14 +84,14 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await p.fill('input[name=to]', '10/12/2026');
   await p.click('form[data-form=msgFilter] button[class*="pri"]');
   await p.waitForTimeout(200);
-  await full('4.2.1-danh-sach-ban-tin-loi-tu-ngay-den-ngay', 'Bấm Lọc khi Từ ngày > Đến ngày: hiện Alert lỗi, giữ nguyên bảng dữ liệu', G3);
+  await full('ds-ban-tin-loi-ngay', 'Bấm Lọc khi Từ ngày > Đến ngày: hiện Alert lỗi, giữ nguyên bảng dữ liệu', G3);
 
   // 7. Không có bản tin phù hợp
   await open('U1');
   await p.fill('input[name=q]', 'KHONG_CO_KET_QUA_XYZ');
   await p.click('form[data-form=msgFilter] button[class*="pri"]');
   await p.waitForTimeout(200);
-  await full('4.2.1-danh-sach-ban-tin-khong-co-ket-qua', 'Tìm kiếm không khớp bản tin nào: hiển thị "Không có bản tin phù hợp."', G3);
+  await full('ds-ban-tin-rong', 'Tìm kiếm không khớp bản tin nào: hiển thị "Không có bản tin phù hợp."', G3);
 
   // 8. Kiểm tra nhanh 4.2.5: Gửi duyệt trên màn Chi tiết khi thiếu thông tin -> ở lại màn Chi tiết báo Alert lỗi
   await open('U1', '#/messages/new');
