@@ -295,7 +295,6 @@ select option{color:var(--text)}
 .acts{justify-content:flex-start}
 .btn.link{border-color:transparent;background:none;color:var(--pri);text-decoration:underline;text-underline-offset:3px;padding-left:8px;padding-right:8px}
 .btn.link:hover{background:none;color:var(--pri-d)}
-.btn[aria-busy=true]{opacity:.6;cursor:progress}
 </style>
 </head>
 <body>
@@ -304,7 +303,7 @@ select option{color:var(--text)}
 <div id="sms" data-demo></div>
 <div id="modal"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="lib/xlsx-js-style-1.2.0.min.js"></script>
 <script>
 'use strict';
 /* =========================================================================
@@ -1454,6 +1453,7 @@ function validate(forSubmit){
 }
 let detailSubmitErrs = null;
 function saveCompose(submit){
+  if (!F) return;   // bấm đúp: lần đầu đã lưu xong
   if (!need(F.id ? (submit ? 'BT_GUI_DUYET' : 'BT_SUA') : (submit ? 'BT_GUI_DUYET' : 'BT_TAO'))) return;
   F.act = submit ? 'submit' : 'draft';
   let m = F.id ? S.messages.find(x => x.id===F.id) : null;
@@ -1809,7 +1809,15 @@ function exportOne(m){
       ['Danh sách cell'], ['STT','Cell name','Mã cell','Trạm','Xã/Phường','Kết quả','Thời điểm phản hồi'],
       ...m.cells.slice().sort().map((c, i) => { const cc = S.cells.find(x => x.id===c) || {}, x = cr[c] || {v:'pending'}; return [i+1, cc.cellName||c, c, cc.enbName||'–', (XA(cc.xaId)||{}).name||'–', CELL_RES_LABEL[x.v], x.at ? fmt(x.at) : '–']; }),
       [], [`Thời điểm số liệu: ${fmt(+t)}`], [`Người xuất: ${me.name}`]];
-    const ws = XLSX.utils.aoa_to_sheet(rows), wb = XLSX.utils.book_new(); ws['!cols'] = [22,26,18,22,24,18,20].map(wch => ({wch}));
+    const ws = XLSX.utils.aoa_to_sheet(rows), wb = XLSX.utils.book_new(); ws['!cols'] = [24,24,18,22,28,18,24].map(wch => ({wch}));
+    // Định dạng: tiêu đề phần và nhãn in đậm, giá trị dài xuống dòng, bảng cell có viền
+    const LAST = 6, iHd = rows.findIndex(x => x[0]==='STT'), iEnd = iHd + m.cells.length, line = {style:'thin', color:{rgb:'BFBFBF'}}, border = {top:line, bottom:line, left:line, right:line};
+    ws['!merges'] = []; ws['!rows'] = [];
+    rows.forEach((row, i) => { const isTb = i >= iHd && i <= iEnd, isInfo = i > 0 && i <= d.info.length;
+      if (isInfo){ ws['!merges'].push({s:{r:i,c:1}, e:{r:i,c:LAST}}); ws['!rows'][i] = {hpt: 16 * Math.ceil(String(row[1]).length / 115 || 1)}; }
+      row.forEach((_, c) => { const x = ws[XLSX.utils.encode_cell({r:i, c})]; if (!x) return; const font = {name:'Arial', sz:10};
+        if (row.length===1 && i < iHd){ font.bold = true; font.sz = 13; } else if (i===iHd || (!isTb && c===0 && row.length > 1)) font.bold = true;
+        x.s = {font, alignment:{vertical:isInfo ? 'top' : 'center', wrapText:isInfo && c===1, horizontal:isTb && c===0 ? 'center' : 'left'}, ...(isTb ? {border} : {}), ...(i===iHd ? {fill:{patternType:'solid', fgColor:{rgb:'E3E9F4'}}} : {})}; }); });
     XLSX.utils.book_append_sheet(wb, ws, 'Báo cáo'); XLSX.writeFile(wb, name);
   } catch (e){ return toast('Xuất báo cáo không thành công. Thử lại sau.', 'err'); }
   log('Theo dõi và báo cáo', 'Xuất báo cáo', '', 'Thông tin', null, 'Bản tin', m.code); save(); toast('Đã xuất báo cáo.', 'ok');
@@ -3144,9 +3152,9 @@ window.addEventListener('storage', ev => { if (ev.key === LS_KEY) sessionCheck()
   new MutationObserver(sweep).observe(document.body, {childList:true, subtree:true});
   document.addEventListener('click', e => {
     const b = e.target.closest('button.btn.pri, button.btn.ok, button.btn.dangerfill');
-    if (!b) return;
-    if (b.getAttribute('aria-busy') === 'true'){ e.preventDefault(); e.stopImmediatePropagation(); return; }
-    setTimeout(() => { if (!b.isConnected) return; b.setAttribute('aria-busy','true'); b.disabled = true; setTimeout(() => { b.removeAttribute('aria-busy'); b.disabled = false; }, 1200); }, 0);
+    // Bấm đúp chỉ tính 1 lần, không khoá và không làm mờ nút. Xuất báo cáo và Lọc bấm liên tiếp bao nhiêu lần cũng được (anna 29/12).
+    if (!b || b.dataset.act === 'exportOne' || b.closest('form[data-form$=Filter]')) return;
+    if (e.detail > 1){ e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   sweep();
 })();
