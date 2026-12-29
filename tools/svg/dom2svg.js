@@ -58,7 +58,7 @@ window.dom2svg = function () {
       return '';
     }
     if (tag === 'svg') { if (!(r.w > 0 && r.h > 0)) return ''; const vb = el.getAttribute('viewBox'); // hình minh hoạ SVG: nhúng nguyên
-      return `<svg id="${nameOf(el)}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"${vb ? ` viewBox="${vb}"` : ''}>${el.innerHTML}</svg>`; }
+      return `<svg id="${nameOf(el)}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"${vb ? ` viewBox="${vb}"` : ''}>${el.innerHTML.replace(/currentColor/g, col(cs.color).c)}</svg>`; }
     let out = '';
     const op = +cs.opacity < 1 ? ` opacity="${cs.opacity}"` : '';
     if (r.w > 0 && r.h > 0) {

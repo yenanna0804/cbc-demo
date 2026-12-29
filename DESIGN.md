@@ -118,6 +118,8 @@ Always use `<StatusBadge status="..." />`. Do not build a status badge by hand.
 - **Shadows:** cards have **no shadow**, only a 1px border. Only dialogs and popovers have a shadow.
 - **Spacing:** card padding is 14px (`p-3.5`), the gap between fields is 12px (`gap-3`), and the gap between label and input is 6px (`gap-1.5`).
 - **Icons:** lucide-react at 16px (`size-4`), placed before the button text.
+- **Back icon (29/12):** every "Quay lại" button that has an icon uses this one arrow, 16px, in the text colour. Do not use the "←" character or another arrow.
+  `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M21 11H6.414l5.293-5.293l-1.414-1.414L2.586 12l7.707 7.707l1.414-1.414L6.414 13H21z"/></svg>`
 
 ## 4. Components
 
