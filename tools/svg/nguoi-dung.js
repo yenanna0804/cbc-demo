@@ -126,12 +126,22 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
     'ten_dang_nhap,ho_ten,don_vi,so_dien_thoai,vai_tro',
     'soanthao3,Nguyễn Thị Lan,VNPT-VinaPhone,0912345201,Người soạn thảo',
     'vanhanh2,Lê Văn Hùng,TT Điều hành mạng,0912345202,Người soạn thảo; Người phê duyệt',
-    'soanthao1,Trùng tên đăng nhập,VNPT-VinaPhone,0912345203,Người soạn thảo',
-    'loi_sdt,Phạm Thị Mai,VNPT-VinaPhone,09123,Trực ban'
+    'soanthao1,Trần Thị Bích,VNPT-VinaPhone,0912345203,Người soạn thảo',
+    'soanthao4,Phạm Thị Mai,,0912345204,Trực ban'
   ].join('\n');
   await p.setInputFiles('#userFile', { name: 'tai-khoan-import.csv', mimeType: 'text/csv', buffer: Buffer.from(csvSample, 'utf8') });
   await p.waitForTimeout(300);
   await full('import-tai-khoan', 'Hộp thoại Import tài khoản kèm bảng kết quả kiểm tra (dòng hợp lệ, dòng lỗi, hỗ trợ nhiều vai trò ngăn cách ";")', G1, { png: '/tmp/verify_466_import.png' });
+
+  // 4.6.6 file mẫu và file lỗi thật tải từ demo
+  const [dlLoi] = await Promise.all([p.waitForEvent('download'), p.click('[data-act=userImportErr]')]);
+  await p.click('[data-act=userImportSave]'); await p.waitForTimeout(250);
+  await full('import-con-dong-loi', 'Sau khi Nhập tài khoản: hộp thoại giữ các dòng lỗi và nút Tải file lỗi', G1);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act=userImportTpl]')]);
+  fs.writeFileSync(path.join(OUT, 'file-excel-mau-import.svg'), await require('./excel.js')(p, await dl.path(), dl.suggestedFilename()));
+  list.push({ file: 'file-excel-mau-import', title: 'File Excel mẫu để import tài khoản', group: G1 }); console.log('file-excel-mau-import');
+  fs.writeFileSync(path.join(OUT, 'file-excel-loi-import.svg'), await require('./excel.js')(p, await dlLoi.path(), dlLoi.suggestedFilename()));
+  list.push({ file: 'file-excel-loi-import', title: 'File Excel lỗi tải về để sửa và import lại', group: G1 }); console.log('file-excel-loi-import');
 
   // 2-01: 4.6.7 Danh sách vai trò & ma trận 38 quyền
   await boot('U5', seedRichUsers);

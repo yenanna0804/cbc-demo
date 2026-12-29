@@ -211,7 +211,10 @@ MODULES = [
             ('nguoi-dung/dat-lai-mat-khau.svg', 'Hộp thoại Đặt lại mật khẩu'),
         ]),
         ('4.6.6', 'Import tài khoản', 'import-tai-khoan', [
-            ('nguoi-dung/import-tai-khoan.svg', 'Hộp thoại Import tài khoản kèm bảng xem trước'),
+            ('nguoi-dung/import-tai-khoan.svg', 'Hộp thoại Import tài khoản, bảng kết quả kiểm tra có dòng lỗi'),
+            ('nguoi-dung/import-con-dong-loi.svg', 'Sau khi Nhập tài khoản, còn các dòng lỗi'),
+            ('nguoi-dung/file-excel-mau-import.svg', 'File Excel mẫu tải từ nút Tải file mẫu'),
+            ('nguoi-dung/file-excel-loi-import.svg', 'File Excel lỗi tải từ nút Tải file lỗi'),
         ]),
         ('4.6.7', 'Xem danh sách vai trò', 'xem-danh-sach-vai-tro', [
             ('nguoi-dung/ds-vai-tro.svg', 'Danh sách vai trò & Ma trận 38 quyền'),
