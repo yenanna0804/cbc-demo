@@ -93,7 +93,7 @@ ${groups.map(g => `<h2>${g}</h2><div class="g">${list.filter(x => x.group === g)
   await loginOpen(() => { const u = S.users.find(x => x.id === 'U1'), t = now(); otpSendLog[u.id + '|dang nhap'] = Array.from({ length: S.settings.otpSendMax }, (_, i) => t - (S.settings.otpSendMax - i) * 60000 + 30000); }); await loginAs();
   await shotLogin('dang-nhap-qua-so-lan-gui-otp', '07-dang-nhap-loi-gui-otp-qua-so-lan.svg', 'Xác thực OTP – lỗi gửi mã quá số lần cho phép');
   await loginOpen(); await loginAs();
-  await shotLogin('otp', '08-xac-thuc-otp-khi-dang-nhap-kem-sms-mo-phong.svg', 'Màn hình Xác thực OTP (kèm tin nhắn SMS mô phỏng)');
+  await shotLogin('otp', '08-xac-thuc-otp-khi-dang-nhap-kem-sms-mo-phong.svg', 'Màn hình Xác thực OTP');
   await otpEnter(WRONG_OTP);
   await shotLogin('otp-sai', '09-xac-thuc-otp-loi-ma-otp-khong-dung.svg', 'Xác thực OTP – lỗi mã OTP không đúng');
   await loginOpen(); await loginAs(); await p.evaluate(() => { otpCtx.exp = 0; }); await otpEnter(WRONG_OTP);
