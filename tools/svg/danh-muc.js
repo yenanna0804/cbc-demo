@@ -104,7 +104,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   // 3-01: 4.5.3 Tra cứu danh sách Cell
   await boot('U5');
   await goHash('#/catalog/cells');
-  await full('ds-cell', 'Màn hình Tra cứu danh sách Cell (bảng phẳng 15 cột theo sheet 4. Danh sách nodeB va CellID + Trạng thái, tổng số cell, bộ lọc Tỉnh/Xã/Loại mạng/MME/Trạng thái, phân trang 20/trang)', G3, { alsoRoot: '57-anh-xa-xa-cell-id.svg', png: '/tmp/verify_453_cells.png' });
+  await full('ds-cell', 'Màn hình Tra cứu danh sách Cell (bảng 16 cột theo sheet 4. Danh sách nodeB va CellID + Trạng thái, tổng số cell, bộ lọc Tỉnh/Xã/Loại mạng/MME/Trạng thái, phân trang 20/trang)', G3, { alsoRoot: '57-anh-xa-xa-cell-id.svg', png: '/tmp/verify_453_cells.png' });
 
   // 3-02: 4.5.3 Tra cứu danh sách Cell (lọc Tỉnh Đà Nẵng + 4G)
   await p.click('#cfProvBtn'); await p.click('#cfProvList [data-id=P05]'); await p.waitForTimeout(100);

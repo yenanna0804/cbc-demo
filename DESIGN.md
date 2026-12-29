@@ -130,7 +130,7 @@ Always use `<StatusBadge status="..." />`. Do not build a status badge by hand.
 | `Button` | `variant`:<br>• `default`: primary button, #4767a4<br>• `outline`: secondary button with white background and border<br>• `secondary`<br>• `destructive`: red outline (Dừng, Từ chối)<br>• `destructive-solid`: solid red, for confirming inside a dialog<br>• `success`<br>• `ghost`<br>• `link`<br>`size`: `default`, `sm`, `lg`, `icon`. Supports `asChild` to wrap `<a>`. `loading` disables the button and sets `aria-busy` while sending. |
 | `Input`, `Textarea` | 1px grey border. Focus gives a light-blue border with a light halo. `readOnly` gives a grey background. `aria-invalid` gives a red border. |
 | `Label` | Bold, 16px. |
-| `Select` | Radix Select. Put the `id` on `SelectTrigger`. Every select box, searchable or not, uses the same look: 42px high, one chevron (16px, `#666`) at the right, grey placeholder, long value cut with "…", the same open list. |
+| `Select` | Radix Select. Put the `id` on `SelectTrigger`. Every select box, searchable or not, uses the same look: 42px high, one chevron (16px, `#666`) at the right, grey placeholder, long value cut with "…", the same open list. With nothing chosen it shows "— Chọn … —"; there is no "Tất cả" option. |
 | `Checkbox`, `RadioGroup` | 18px, primary colour when checked. |
 | `Card` (+ `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`) | Very light grey header, buttons in the footer aligned right. |
 | `Badge` | `default`, `neutral`, `success`, `warning`, `destructive`, `info`, `violet`, `slate`, `muted`, `outline`. |

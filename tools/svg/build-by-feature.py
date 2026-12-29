@@ -180,7 +180,7 @@ MODULES = [
             ('danh-muc/trang-thai-muc-uu-tien-loi.svg', 'Báo lỗi – trạng thái đã bị người khác đổi'),
         ]),
         ('4.5.3', 'Tra cứu danh sách Cell', 'tra-cuu-danh-sach-cell', [
-            ('danh-muc/ds-cell.svg', 'Màn hình Tra cứu danh sách Cell (15 cột phẳng)'),
+            ('danh-muc/ds-cell.svg', 'Màn hình Tra cứu danh sách Cell'),
             ('danh-muc/ds-cell-da-loc.svg', 'Lọc theo Tỉnh Đà Nẵng & 4G'),
         ]),
     ]),
