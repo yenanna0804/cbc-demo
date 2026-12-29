@@ -49,6 +49,11 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
     console.log(file, (svg.length / 1024).toFixed(0) + ' KB');
   }
 
+  async function wide(file, title, group, pick) {
+    const svg = await require('./wide.js')(p, conv, pick);
+    fs.writeFileSync(path.join(OUT, file + '.svg'), svg); list.push({ file, title, group }); console.log(file, (svg.length / 1024).toFixed(0) + ' KB');
+  }
+
   const G1 = '1. Các trạng thái bản tin chính (SRS 4.2.10)';
   const G2 = '2. Lọc kết quả theo cell, yêu cầu cập nhật & thông báo lỗi';
 
@@ -181,6 +186,22 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   });
   await goHash('#/messages/' + updId);
   await full('chi-tiet-cap-nhat-cho-duyet', 'Đang phát có yêu cầu cập nhật nội dung chờ duyệt (Khung yêu cầu cập nhật + Khung Lịch sử phiên bản nội dung)', G2, { alsoRoot: '37-dang-phat-co-yeu-cau-cap-nhat-cho-duyet-nguoi-phe-duyet.svg', png: '/tmp/verify_4210_pending_upd.png' });
+
+  // 8b. Bảng Lịch sử phiên bản nội dung đủ 10 cột (4 phiên bản, đủ trạng thái Đã duyệt, Bị từ chối, Chờ duyệt)
+  const verId = await boot('U3', () => {
+    const s = JSON.parse(localStorage.getItem('cbc_demo_data_v1'));
+    const m = s.messages.find(x => x.status === 'expired'), t = Date.now(), M = 60e3, v = m.vers[0];
+    m.status = 'broadcasting'; m.startAt = t - 180 * M; m.endAt = t + 165 * M; m.endedAt = null;
+    Object.assign(v, { no: 1, st: 'approved', at: t - 240 * M, subAt: t - 230 * M, appBy: 'U3', appAt: t - 180 * M, reason: '' });
+    const add = (no, st, txt, at, subAt, appAt, reason) => m.vers.push({ no, header: v.header, body: v.body + ' ' + txt, st, by: null, upBy: 'U1', at: t - at * M, subAt: t - subAt * M, appBy: appAt ? 'U3' : null, appAt: appAt ? t - appAt * M : null, reason: reason || '' });
+    add(2, 'rejected', 'Di dời xong trước 17h00.', 150, 145, 130, 'Sai mốc giờ di dời, công điện ghi 16h00.');
+    add(3, 'approved', 'Di dời xong trước 16h00.', 120, 118, 100);
+    add(4, 'pending', 'Đã di dời xong, người dân không quay lại khu vực ven biển.', 20, 15, null);
+    localStorage.setItem('cbc_demo_data_v1', JSON.stringify(s));
+    return m.id;
+  });
+  await goHash('#/messages/' + verId);
+  await wide('lich-su-phien-ban-du-cot', 'Khung Lịch sử phiên bản nội dung – hiện đủ 10 cột (kéo hết thanh cuộn ngang)', G2, 'Lịch sử phiên bản nội dung');
 
   // 9. Bấm Gửi duyệt trên màn Chi tiết khi thiếu thông tin -> ở lại màn Chi tiết báo Alert lỗi
   await boot('U1');

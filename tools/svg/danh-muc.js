@@ -41,6 +41,11 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
     console.log(file, (svg.length / 1024).toFixed(0) + ' KB');
   }
 
+  async function wide(file, title, group, pick) {
+    const svg = await require('./wide.js')(p, conv, pick);
+    fs.writeFileSync(path.join(OUT, file + '.svg'), svg); list.push({ file, title, group }); console.log(file, (svg.length / 1024).toFixed(0) + ' KB');
+  }
+
   const G1 = '1. Module 4.4 – Quản lý mẫu tin (SRS 4.4.1–4.4.5)';
   const G2 = '2. Module 4.5 – Mức ưu tiên CMAS (SRS 4.5.1–4.5.2)';
   const G3 = '3. Module 4.5 – Tra cứu danh sách Cell (SRS 4.5.3)';
@@ -120,6 +125,11 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await p.click('[data-act=cellClear]'); await p.fill('[data-form=cellFilter] [name=q]', 'zzz');
   await p.click('[data-form=cellFilter] button.pri'); await p.waitForTimeout(300);
   await full('ds-cell-rong', 'Tra cứu danh sách Cell khi không có Cell phù hợp', G3);
+
+  // 3-05: 4.5.3 bảng đủ 16 cột
+  await boot('U5');
+  await goHash('#/catalog/cells');
+  await wide('ds-cell-du-cot', 'Bảng Danh sách Cell – hiện đủ các cột (kéo hết thanh cuộn ngang)', G3, 'Vendor MME');
 
   await b.close();
   if (errs.length) { console.error('PAGE ERRORS:', errs); process.exit(1); }
