@@ -26,7 +26,7 @@ await p.evaluate(()=>{
 for(const [i,pg] of pages.entries()){
   const r=await p.evaluate((body)=>{
     const c=document.getElementById('c');c.innerHTML='';
-    const g=new mxGraph(c);const ss=g.getStylesheet();const dv=ss.getDefaultVertexStyle();Object.assign(dv,{fillColor:'#ffffff',strokeColor:'#000000',fontColor:'#000000',fontFamily:'Helvetica',fontSize:12});const de=ss.getDefaultEdgeStyle();Object.assign(de,{strokeColor:'#000000',fontColor:'#000000',labelBackgroundColor:'#ffffff',endArrow:'classic',fontSize:11});ss.putCellStyle('text',{fillColor:'none',strokeColor:'none',align:'left',verticalAlign:'top'});ss.putCellStyle('swimlane',{shape:'swimlane',startSize:23,fontStyle:1});g.setHtmlLabels(true);g.foldingEnabled=false;g.setEnabled(false);
+    const g=new mxGraph(c);const ss=g.getStylesheet();const dv=ss.getDefaultVertexStyle();Object.assign(dv,{fillColor:'#ffffff',strokeColor:'#000000',fontColor:'#000000',fontFamily:'Helvetica',fontSize:12});const de=ss.getDefaultEdgeStyle();Object.assign(de,{strokeColor:'#000000',fontColor:'#000000',labelBackgroundColor:'#ffffff',endArrow:'classic',fontSize:11});ss.putCellStyle('text',{fillColor:'none',strokeColor:'none',align:'left',verticalAlign:'top'});ss.putCellStyle('ellipse',{shape:'ellipse',perimeter:mxPerimeter.EllipsePerimeter});ss.putCellStyle('rhombus',{shape:'rhombus',perimeter:mxPerimeter.RhombusPerimeter});ss.putCellStyle('swimlane',{shape:'swimlane',startSize:23,fontStyle:1});g.setHtmlLabels(true);g.foldingEnabled=false;g.setEnabled(false);
     const doc=mxUtils.parseXml(body);new mxCodec(doc).decode(doc.documentElement,g.getModel());
     g.refresh();const bb=g.getGraphBounds();
     g.view.setTranslate(-bb.x+15,-bb.y+15);
