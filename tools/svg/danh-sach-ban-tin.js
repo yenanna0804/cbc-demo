@@ -36,7 +36,7 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   }
 
   const G1 = '1. Màn hình chính & bộ lọc mặc định';
-  const G2 = '2. Dropdown bộ lọc (Trạng thái, Vùng phát cây, Người soạn)';
+  const G2 = '2. Dropdown bộ lọc (Trạng thái, Vùng phát cây, Người soạn, Mức ưu tiên)';
   const G3 = '3. Lọc, lỗi ngày & trạng thái rỗng';
 
   // 1. Màn mặc định (mọi trạng thái trừ Hết hạn, Đã huỷ)
@@ -72,6 +72,11 @@ const conv = fs.readFileSync(path.join(__dirname, 'dom2svg.js'), 'utf8');
   await open('U1');
   await p.click('#mfByBtn'); await p.waitForTimeout(150);
   await full('2-04-dropdown-nguoi-soan-mo', 'Dropdown Người soạn + Ô tìm kiếm (tài khoản từng soạn bản tin, sắp xếp A–Z)', G2, true);
+
+  // 5b. Dropdown Mức ưu tiên mở
+  await open('U1');
+  await p.click('select[name=mi]'); await p.waitForTimeout(150);
+  await full('2-05-dropdown-muc-uu-tien-mo', 'Dropdown Mức ưu tiên mở (các mức ưu tiên của bảng CMAS)', G2, true);
 
   // 6. Lỗi Từ ngày > Đến ngày
   await open('U1');

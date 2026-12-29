@@ -29,6 +29,7 @@ MODULES = [
             ('danh-sach-ban-tin/2-02-dropdown-vung-phat-mo.svg', 'Dropdown Vùng phát đang mở'),
             ('danh-sach-ban-tin/2-03-vung-phat-tim-kiem.svg', 'Tìm kiếm trong dropdown Vùng phát'),
             ('danh-sach-ban-tin/2-04-dropdown-nguoi-soan-mo.svg', 'Dropdown Người soạn đang mở'),
+            ('danh-sach-ban-tin/2-05-dropdown-muc-uu-tien-mo.svg', 'Dropdown Mức ưu tiên đang mở'),
             ('danh-sach-ban-tin/3-01-loi-tu-ngay-den-ngay.svg', 'Lỗi kiểm tra Từ ngày > Đến ngày'),
             ('danh-sach-ban-tin/3-02-khong-co-ket-qua.svg', 'Trạng thái không có bản tin phù hợp'),
         ]),
