@@ -1,4 +1,6 @@
 // Chạy trong trình duyệt: chuyển DOM đang hiển thị thành SVG (khối + viền + chữ thật), giữ cấu trúc lớp theo DOM.
+// Khối chỉ có ở bản demo (thuộc tính data-demo) không đưa vào SVG (anna 29/12).
+document.head.insertAdjacentHTML('beforeend', '<style>[data-demo]{display:none!important}</style>');
 window.dom2svg = function () {
   const W = Math.max(document.documentElement.scrollWidth, innerWidth), H = Math.max(document.documentElement.scrollHeight, innerHeight);
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
